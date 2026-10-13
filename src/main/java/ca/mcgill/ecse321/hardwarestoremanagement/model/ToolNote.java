@@ -1,11 +1,16 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 import java.sql.Date;
 
 // line 47 "model.ump"
 // line 207 "model.ump"
+@Entity
 public class ToolNote
 {
 
@@ -14,21 +19,24 @@ public class ToolNote
   //------------------------
 
   //ToolNote Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private Date date;
   private String contents;
 
   //ToolNote Associations
+  @ManyToOne
   private Tool tool;
+  @ManyToOne
   private Employee author;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public ToolNote(int aId, Date aDate, String aContents, Tool aTool, Employee aAuthor)
+  public ToolNote(Date aDate, String aContents, Tool aTool, Employee aAuthor)
   {
-    id = aId;
     date = aDate;
     contents = aContents;
     if (!setTool(aTool))
@@ -40,6 +48,8 @@ public class ToolNote
       throw new RuntimeException("Unable to create ToolNote due to aAuthor. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
   }
+
+  public ToolNote() {}
 
   //------------------------
   // INTERFACE

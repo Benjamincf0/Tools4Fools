@@ -1,6 +1,10 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 
 /**
@@ -8,6 +12,7 @@
  */
 // line 34 "model.ump"
 // line 197 "model.ump"
+@Entity
 public class Tool
 {
 
@@ -22,20 +27,23 @@ public class Tool
   //------------------------
 
   //Tool Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private String serialNumber;
+  @Enumerated(EnumType.STRING)
   private ToolStatus status;
 
   //Tool Associations
+  @ManyToOne
   private ToolType type;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Tool(int aId, String aSerialNumber, ToolStatus aStatus, ToolType aType)
+  public Tool(String aSerialNumber, ToolStatus aStatus, ToolType aType)
   {
-    id = aId;
     serialNumber = aSerialNumber;
     status = aStatus;
     if (!setType(aType))
@@ -43,6 +51,8 @@ public class Tool
       throw new RuntimeException("Unable to create Tool due to aType. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
   }
+
+  public Tool() {}
 
   //------------------------
   // INTERFACE

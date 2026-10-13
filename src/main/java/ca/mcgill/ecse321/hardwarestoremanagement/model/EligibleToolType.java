@@ -1,12 +1,16 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
 
+import jakarta.persistence.*;
+import java.io.Serializable;
 
 /**
  * Replaces: 0..* Discount -> 0..* ToolType
  */
 // line 154 "model.ump"
+@Entity
 public class EligibleToolType
 {
 
@@ -14,14 +18,9 @@ public class EligibleToolType
   // MEMBER VARIABLES
   //------------------------
 
-  //EligibleToolType Associations
-  private Discount discount;
-  private ToolType toolType;
-
-  //Helper Variables
-  private int cachedHashCode;
-  private boolean canSetDiscount;
-  private boolean canSetToolType;
+  //EligibleToolType Associations (composite primary key)
+  @EmbeddedId
+  private Key key;
 
   //------------------------
   // CONSTRUCTOR
@@ -29,119 +28,84 @@ public class EligibleToolType
 
   public EligibleToolType(Discount aDiscount, ToolType aToolType)
   {
-    cachedHashCode = -1;
-    canSetDiscount = true;
-    canSetToolType = true;
-    if (!setDiscount(aDiscount))
+    if (aDiscount == null)
     {
       throw new RuntimeException("Unable to create EligibleToolType due to aDiscount. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
-    if (!setToolType(aToolType))
+    if (aToolType == null)
     {
       throw new RuntimeException("Unable to create EligibleToolType due to aToolType. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
+    key = new Key(aDiscount, aToolType);
   }
+
+  public EligibleToolType() {}
 
   //------------------------
   // INTERFACE
   //------------------------
-  /* Code from template association_GetOne */
+
+  public Key getKey()
+  {
+    return key;
+  }
+
   public Discount getDiscount()
   {
-    return discount;
+    return key.getDiscount();
   }
-  /* Code from template association_GetOne */
+
   public ToolType getToolType()
   {
-    return toolType;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setDiscount(Discount aNewDiscount)
-  {
-    boolean wasSet = false;
-    if (!canSetDiscount) { return false; }
-    if (aNewDiscount != null)
-    {
-      discount = aNewDiscount;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setToolType(ToolType aNewToolType)
-  {
-    boolean wasSet = false;
-    if (!canSetToolType) { return false; }
-    if (aNewToolType != null)
-    {
-      toolType = aNewToolType;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-
-  public boolean equals(Object obj)
-  {
-    if (obj == null) { return false; }
-    if (!getClass().equals(obj.getClass())) { return false; }
-
-    EligibleToolType compareTo = (EligibleToolType)obj;
-  
-    if (getDiscount() == null && compareTo.getDiscount() != null)
-    {
-      return false;
-    }
-    else if (getDiscount() != null && !getDiscount().equals(compareTo.getDiscount()))
-    {
-      return false;
-    }
-
-    if (getToolType() == null && compareTo.getToolType() != null)
-    {
-      return false;
-    }
-    else if (getToolType() != null && !getToolType().equals(compareTo.getToolType()))
-    {
-      return false;
-    }
-
-    return true;
-  }
-
-  public int hashCode()
-  {
-    if (cachedHashCode != -1)
-    {
-      return cachedHashCode;
-    }
-    cachedHashCode = 17;
-    if (getDiscount() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getDiscount().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-    if (getToolType() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getToolType().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-
-    canSetDiscount = false;
-    canSetToolType = false;
-    return cachedHashCode;
+    return key.getToolType();
   }
 
   public void delete()
   {
-    discount = null;
-    toolType = null;
+    key = null;
+  }
+
+  @Embeddable
+  public static class Key implements Serializable
+  {
+    @ManyToOne
+    private Discount discount;
+
+    @ManyToOne
+    private ToolType toolType;
+
+    public Key() {}
+
+    public Key(Discount aDiscount, ToolType aToolType)
+    {
+      discount = aDiscount;
+      toolType = aToolType;
+    }
+
+    public Discount getDiscount()
+    {
+      return discount;
+    }
+
+    public ToolType getToolType()
+    {
+      return toolType;
+    }
+
+    @Override
+    public boolean equals(Object obj)
+    {
+      if (this == obj) { return true; }
+      if (!(obj instanceof Key)) { return false; }
+      Key other = (Key) obj;
+      return discount.getId() == other.discount.getId() && toolType.getId() == other.toolType.getId();
+    }
+
+    @Override
+    public int hashCode()
+    {
+      return 31 * discount.getId() + toolType.getId();
+    }
   }
 
 }
-
