@@ -25,6 +25,7 @@ public class Account
   @Id
   @GeneratedValue
   private int id;
+  @Column(unique = true)
   private String username;
   private String passwordHash;
   private String email;
