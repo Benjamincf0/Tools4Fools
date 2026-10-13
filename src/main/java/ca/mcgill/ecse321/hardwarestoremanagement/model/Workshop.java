@@ -1,0 +1,132 @@
+/*PLEASE DO NOT EDIT THIS CODE*/
+/*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
+
+
+import java.sql.Time;
+import java.sql.Date;
+
+// line 99 "model.ump"
+// line 222 "model.ump"
+public class Workshop extends Service
+{
+
+  //------------------------
+  // MEMBER VARIABLES
+  //------------------------
+
+  //Workshop Attributes
+  private Time startTime;
+  private Time endTime;
+  private int capacity;
+  private double price;
+
+  //Workshop Associations
+  private Employee teacher;
+
+  //------------------------
+  // CONSTRUCTOR
+  //------------------------
+
+  public Workshop(int aId, Date aStartDate, Date aEndDate, ToolNote aToolNote, Time aStartTime, Time aEndTime, int aCapacity, double aPrice, Employee aTeacher)
+  {
+    super(aId, aStartDate, aEndDate, aToolNote);
+    startTime = aStartTime;
+    endTime = aEndTime;
+    capacity = aCapacity;
+    price = aPrice;
+    if (!setTeacher(aTeacher))
+    {
+      throw new RuntimeException("Unable to create Workshop due to aTeacher. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
+    }
+  }
+
+  //------------------------
+  // INTERFACE
+  //------------------------
+
+  public boolean setStartTime(Time aStartTime)
+  {
+    boolean wasSet = false;
+    startTime = aStartTime;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public boolean setEndTime(Time aEndTime)
+  {
+    boolean wasSet = false;
+    endTime = aEndTime;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public boolean setCapacity(int aCapacity)
+  {
+    boolean wasSet = false;
+    capacity = aCapacity;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public boolean setPrice(double aPrice)
+  {
+    boolean wasSet = false;
+    price = aPrice;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public Time getStartTime()
+  {
+    return startTime;
+  }
+
+  public Time getEndTime()
+  {
+    return endTime;
+  }
+
+  public int getCapacity()
+  {
+    return capacity;
+  }
+
+  public double getPrice()
+  {
+    return price;
+  }
+  /* Code from template association_GetOne */
+  public Employee getTeacher()
+  {
+    return teacher;
+  }
+  /* Code from template association_SetUnidirectionalOne */
+  public boolean setTeacher(Employee aNewTeacher)
+  {
+    boolean wasSet = false;
+    if (aNewTeacher != null)
+    {
+      teacher = aNewTeacher;
+      wasSet = true;
+    }
+    return wasSet;
+  }
+
+  public void delete()
+  {
+    teacher = null;
+    super.delete();
+  }
+
+
+  public String toString()
+  {
+    return super.toString() + "["+
+            "capacity" + ":" + getCapacity()+ "," +
+            "price" + ":" + getPrice()+ "]" + System.getProperties().getProperty("line.separator") +
+            "  " + "startTime" + "=" + (getStartTime() != null ? !getStartTime().equals(this)  ? getStartTime().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
+            "  " + "endTime" + "=" + (getEndTime() != null ? !getEndTime().equals(this)  ? getEndTime().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
+            "  " + "teacher = "+(getTeacher()!=null?Integer.toHexString(System.identityHashCode(getTeacher())):"null");
+  }
+}
+
