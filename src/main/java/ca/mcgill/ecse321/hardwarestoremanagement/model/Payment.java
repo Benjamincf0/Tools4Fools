@@ -1,6 +1,10 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 import java.sql.Date;
 import java.sql.Time;
@@ -11,6 +15,7 @@ import java.sql.Time;
  */
 // line 114 "model.ump"
 // line 227 "model.ump"
+@Entity
 public class Payment
 {
 
@@ -19,22 +24,25 @@ public class Payment
   //------------------------
 
   //Payment Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private double amount;
   private Date date;
   private Time time;
 
   //Payment Associations
+  @ManyToOne
   private Customer customer;
+  @ManyToOne
   private Service service;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Payment(int aId, double aAmount, Date aDate, Time aTime, Customer aCustomer, Service aService)
+  public Payment(double aAmount, Date aDate, Time aTime, Customer aCustomer, Service aService)
   {
-    id = aId;
     amount = aAmount;
     date = aDate;
     time = aTime;
@@ -47,6 +55,8 @@ public class Payment
       throw new RuntimeException("Unable to create Payment due to aService. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
   }
+
+  public Payment() {}
 
   //------------------------
   // INTERFACE

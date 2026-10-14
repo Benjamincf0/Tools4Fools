@@ -1,10 +1,15 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 
 // line 40 "model.ump"
 // line 202 "model.ump"
+@Entity
 public class ToolType
 {
 
@@ -13,6 +18,8 @@ public class ToolType
   //------------------------
 
   //ToolType Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private String name;
   private double dailyRate;
@@ -22,13 +29,14 @@ public class ToolType
   // CONSTRUCTOR
   //------------------------
 
-  public ToolType(int aId, String aName, double aDailyRate, boolean aRequiresCertification)
+  public ToolType(String aName, double aDailyRate, boolean aRequiresCertification)
   {
-    id = aId;
     name = aName;
     dailyRate = aDailyRate;
     requiresCertification = aRequiresCertification;
   }
+
+  public ToolType() {}
 
   //------------------------
   // INTERFACE

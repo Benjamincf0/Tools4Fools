@@ -1,13 +1,17 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
 
+import jakarta.persistence.*;
+import java.io.Serializable;
 
 /**
  * Replaces: 1..* Tool reservedFor -- 0..* Service reserves
  */
 // line 81 "model.ump"
 // line 237 "model.ump"
+@Entity
 public class ToolReservation
 {
 
@@ -15,14 +19,9 @@ public class ToolReservation
   // MEMBER VARIABLES
   //------------------------
 
-  //ToolReservation Associations
-  private Tool reservedFor;
-  private Service reserves;
-
-  //Helper Variables
-  private int cachedHashCode;
-  private boolean canSetReservedFor;
-  private boolean canSetReserves;
+  //ToolReservation Associations (composite primary key)
+  @EmbeddedId
+  private Key key;
 
   //------------------------
   // CONSTRUCTOR
@@ -30,119 +29,84 @@ public class ToolReservation
 
   public ToolReservation(Tool aReservedFor, Service aReserves)
   {
-    cachedHashCode = -1;
-    canSetReservedFor = true;
-    canSetReserves = true;
-    if (!setReservedFor(aReservedFor))
+    if (aReservedFor == null)
     {
       throw new RuntimeException("Unable to create ToolReservation due to aReservedFor. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
-    if (!setReserves(aReserves))
+    if (aReserves == null)
     {
       throw new RuntimeException("Unable to create ToolReservation due to aReserves. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
+    key = new Key(aReservedFor, aReserves);
   }
+
+  public ToolReservation() {}
 
   //------------------------
   // INTERFACE
   //------------------------
-  /* Code from template association_GetOne */
+
+  public Key getKey()
+  {
+    return key;
+  }
+
   public Tool getReservedFor()
   {
-    return reservedFor;
+    return key.getReservedFor();
   }
-  /* Code from template association_GetOne */
+
   public Service getReserves()
   {
-    return reserves;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setReservedFor(Tool aNewReservedFor)
-  {
-    boolean wasSet = false;
-    if (!canSetReservedFor) { return false; }
-    if (aNewReservedFor != null)
-    {
-      reservedFor = aNewReservedFor;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setReserves(Service aNewReserves)
-  {
-    boolean wasSet = false;
-    if (!canSetReserves) { return false; }
-    if (aNewReserves != null)
-    {
-      reserves = aNewReserves;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-
-  public boolean equals(Object obj)
-  {
-    if (obj == null) { return false; }
-    if (!getClass().equals(obj.getClass())) { return false; }
-
-    ToolReservation compareTo = (ToolReservation)obj;
-  
-    if (getReservedFor() == null && compareTo.getReservedFor() != null)
-    {
-      return false;
-    }
-    else if (getReservedFor() != null && !getReservedFor().equals(compareTo.getReservedFor()))
-    {
-      return false;
-    }
-
-    if (getReserves() == null && compareTo.getReserves() != null)
-    {
-      return false;
-    }
-    else if (getReserves() != null && !getReserves().equals(compareTo.getReserves()))
-    {
-      return false;
-    }
-
-    return true;
-  }
-
-  public int hashCode()
-  {
-    if (cachedHashCode != -1)
-    {
-      return cachedHashCode;
-    }
-    cachedHashCode = 17;
-    if (getReservedFor() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getReservedFor().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-    if (getReserves() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getReserves().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-
-    canSetReservedFor = false;
-    canSetReserves = false;
-    return cachedHashCode;
+    return key.getReserves();
   }
 
   public void delete()
   {
-    reservedFor = null;
-    reserves = null;
+    key = null;
+  }
+
+  @Embeddable
+  public static class Key implements Serializable
+  {
+    @ManyToOne
+    private Tool reservedFor;
+
+    @ManyToOne
+    private Service reserves;
+
+    public Key() {}
+
+    public Key(Tool aReservedFor, Service aReserves)
+    {
+      reservedFor = aReservedFor;
+      reserves = aReserves;
+    }
+
+    public Tool getReservedFor()
+    {
+      return reservedFor;
+    }
+
+    public Service getReserves()
+    {
+      return reserves;
+    }
+
+    @Override
+    public boolean equals(Object obj)
+    {
+      if (this == obj) { return true; }
+      if (!(obj instanceof Key)) { return false; }
+      Key other = (Key) obj;
+      return reservedFor.getId() == other.reservedFor.getId() && reserves.getId() == other.reserves.getId();
+    }
+
+    @Override
+    public int hashCode()
+    {
+      return 31 * reservedFor.getId() + reserves.getId();
+    }
   }
 
 }
-

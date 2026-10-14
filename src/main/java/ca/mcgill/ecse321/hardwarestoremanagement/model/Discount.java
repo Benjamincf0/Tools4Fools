@@ -1,11 +1,16 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 import java.sql.Date;
 
 // line 129 "model.ump"
 // line 232 "model.ump"
+@Entity
 public class Discount
 {
 
@@ -20,9 +25,12 @@ public class Discount
   //------------------------
 
   //Discount Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private double percentageDiscount;
   private double fixedDiscount;
+  @Enumerated(EnumType.STRING)
   private DiscountRuleType ruleType;
   private double threshold;
   private Date startDate;
@@ -33,9 +41,8 @@ public class Discount
   // CONSTRUCTOR
   //------------------------
 
-  public Discount(int aId, double aPercentageDiscount, double aFixedDiscount, DiscountRuleType aRuleType, double aThreshold, Date aStartDate, Date aEndDate, boolean aCombinable)
+  public Discount(double aPercentageDiscount, double aFixedDiscount, DiscountRuleType aRuleType, double aThreshold, Date aStartDate, Date aEndDate, boolean aCombinable)
   {
-    id = aId;
     percentageDiscount = aPercentageDiscount;
     fixedDiscount = aFixedDiscount;
     ruleType = aRuleType;
@@ -44,6 +51,8 @@ public class Discount
     endDate = aEndDate;
     combinable = aCombinable;
   }
+
+  public Discount() {}
 
   //------------------------
   // INTERFACE

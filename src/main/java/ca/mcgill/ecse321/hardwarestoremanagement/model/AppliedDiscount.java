@@ -1,13 +1,17 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
 
+import jakarta.persistence.*;
+import java.io.Serializable;
 
 /**
  * Replaces: 0..* Payment -- 0..* Discount
  */
 // line 141 "model.ump"
 // line 242 "model.ump"
+@Entity
 public class AppliedDiscount
 {
 
@@ -15,14 +19,9 @@ public class AppliedDiscount
   // MEMBER VARIABLES
   //------------------------
 
-  //AppliedDiscount Associations
-  private Payment payment;
-  private Discount discount;
-
-  //Helper Variables
-  private int cachedHashCode;
-  private boolean canSetPayment;
-  private boolean canSetDiscount;
+  //AppliedDiscount Associations (composite primary key)
+  @EmbeddedId
+  private Key key;
 
   //------------------------
   // CONSTRUCTOR
@@ -30,119 +29,84 @@ public class AppliedDiscount
 
   public AppliedDiscount(Payment aPayment, Discount aDiscount)
   {
-    cachedHashCode = -1;
-    canSetPayment = true;
-    canSetDiscount = true;
-    if (!setPayment(aPayment))
+    if (aPayment == null)
     {
       throw new RuntimeException("Unable to create AppliedDiscount due to aPayment. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
-    if (!setDiscount(aDiscount))
+    if (aDiscount == null)
     {
       throw new RuntimeException("Unable to create AppliedDiscount due to aDiscount. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
+    key = new Key(aPayment, aDiscount);
   }
+
+  public AppliedDiscount() {}
 
   //------------------------
   // INTERFACE
   //------------------------
-  /* Code from template association_GetOne */
+
+  public Key getKey()
+  {
+    return key;
+  }
+
   public Payment getPayment()
   {
-    return payment;
+    return key.getPayment();
   }
-  /* Code from template association_GetOne */
+
   public Discount getDiscount()
   {
-    return discount;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setPayment(Payment aNewPayment)
-  {
-    boolean wasSet = false;
-    if (!canSetPayment) { return false; }
-    if (aNewPayment != null)
-    {
-      payment = aNewPayment;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setDiscount(Discount aNewDiscount)
-  {
-    boolean wasSet = false;
-    if (!canSetDiscount) { return false; }
-    if (aNewDiscount != null)
-    {
-      discount = aNewDiscount;
-      wasSet = true;
-    }
-    return wasSet;
-  }
-
-  public boolean equals(Object obj)
-  {
-    if (obj == null) { return false; }
-    if (!getClass().equals(obj.getClass())) { return false; }
-
-    AppliedDiscount compareTo = (AppliedDiscount)obj;
-  
-    if (getPayment() == null && compareTo.getPayment() != null)
-    {
-      return false;
-    }
-    else if (getPayment() != null && !getPayment().equals(compareTo.getPayment()))
-    {
-      return false;
-    }
-
-    if (getDiscount() == null && compareTo.getDiscount() != null)
-    {
-      return false;
-    }
-    else if (getDiscount() != null && !getDiscount().equals(compareTo.getDiscount()))
-    {
-      return false;
-    }
-
-    return true;
-  }
-
-  public int hashCode()
-  {
-    if (cachedHashCode != -1)
-    {
-      return cachedHashCode;
-    }
-    cachedHashCode = 17;
-    if (getPayment() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getPayment().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-    if (getDiscount() != null)
-    {
-      cachedHashCode = cachedHashCode * 23 + getDiscount().hashCode();
-    }
-    else
-    {
-      cachedHashCode = cachedHashCode * 23;
-    }
-
-    canSetPayment = false;
-    canSetDiscount = false;
-    return cachedHashCode;
+    return key.getDiscount();
   }
 
   public void delete()
   {
-    payment = null;
-    discount = null;
+    key = null;
+  }
+
+  @Embeddable
+  public static class Key implements Serializable
+  {
+    @ManyToOne
+    private Payment payment;
+
+    @ManyToOne
+    private Discount discount;
+
+    public Key() {}
+
+    public Key(Payment aPayment, Discount aDiscount)
+    {
+      payment = aPayment;
+      discount = aDiscount;
+    }
+
+    public Payment getPayment()
+    {
+      return payment;
+    }
+
+    public Discount getDiscount()
+    {
+      return discount;
+    }
+
+    @Override
+    public boolean equals(Object obj)
+    {
+      if (this == obj) { return true; }
+      if (!(obj instanceof Key)) { return false; }
+      Key other = (Key) obj;
+      return payment.getId() == other.payment.getId() && discount.getId() == other.discount.getId();
+    }
+
+    @Override
+    public int hashCode()
+    {
+      return 31 * payment.getId() + discount.getId();
+    }
   }
 
 }
-

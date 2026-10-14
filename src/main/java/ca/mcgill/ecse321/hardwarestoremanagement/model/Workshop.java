@@ -1,12 +1,17 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 import java.sql.Time;
 import java.sql.Date;
 
 // line 99 "model.ump"
 // line 222 "model.ump"
+@Entity
 public class Workshop extends Service
 {
 
@@ -21,15 +26,16 @@ public class Workshop extends Service
   private double price;
 
   //Workshop Associations
+  @ManyToOne
   private Employee teacher;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Workshop(int aId, Date aStartDate, Date aEndDate, ToolNote aToolNote, Time aStartTime, Time aEndTime, int aCapacity, double aPrice, Employee aTeacher)
+  public Workshop(Date aStartDate, Date aEndDate, ToolNote aToolNote, Time aStartTime, Time aEndTime, int aCapacity, double aPrice, Employee aTeacher)
   {
-    super(aId, aStartDate, aEndDate, aToolNote);
+    super(aStartDate, aEndDate, aToolNote);
     startTime = aStartTime;
     endTime = aEndTime;
     capacity = aCapacity;
@@ -39,6 +45,8 @@ public class Workshop extends Service
       throw new RuntimeException("Unable to create Workshop due to aTeacher. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
   }
+
+  public Workshop() {}
 
   //------------------------
   // INTERFACE

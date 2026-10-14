@@ -1,6 +1,10 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
 /*This code was generated using the UMPLE 1.37.1.8901.ebf0373b2 modeling language!*/
 
+package ca.mcgill.ecse321.hardwarestoremanagement.model;
+
+import jakarta.persistence.*;
+
 
 import java.sql.Date;
 
@@ -9,6 +13,8 @@ import java.sql.Date;
  */
 // line 73 "model.ump"
 // line 212 "model.ump"
+@Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 public abstract class Service
 {
 
@@ -17,20 +23,22 @@ public abstract class Service
   //------------------------
 
   //Service Attributes
+  @Id
+  @GeneratedValue
   private int id;
   private Date startDate;
   private Date endDate;
 
   //Service Associations
+  @ManyToOne
   private ToolNote toolNote;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Service(int aId, Date aStartDate, Date aEndDate, ToolNote aToolNote)
+  public Service(Date aStartDate, Date aEndDate, ToolNote aToolNote)
   {
-    id = aId;
     startDate = aStartDate;
     endDate = aEndDate;
     if (!setToolNote(aToolNote))
@@ -38,6 +46,8 @@ public abstract class Service
       throw new RuntimeException("Unable to create Service due to aToolNote. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
   }
+
+  protected Service() {}
 
   //------------------------
   // INTERFACE
