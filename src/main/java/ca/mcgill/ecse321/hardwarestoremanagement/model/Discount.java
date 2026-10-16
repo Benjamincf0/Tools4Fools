@@ -18,7 +18,7 @@ public class Discount
   // ENUMERATIONS
   //------------------------
 
-  public enum DiscountRuleType { TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH }
+  public enum DiscountRuleType { TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH, WORKSHOPS_ATTENDED_IN_LAST_YEAR }
 
   //------------------------
   // MEMBER VARIABLES
@@ -36,12 +36,13 @@ public class Discount
   private Date startDate;
   private Date endDate;
   private boolean combinable;
+  private boolean appliesToWorkshop;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Discount(double aPercentageDiscount, double aFixedDiscount, DiscountRuleType aRuleType, double aThreshold, Date aStartDate, Date aEndDate, boolean aCombinable)
+  public Discount(double aPercentageDiscount, double aFixedDiscount, DiscountRuleType aRuleType, double aThreshold, Date aStartDate, Date aEndDate, boolean aCombinable, boolean aAppliesToWorkshop)
   {
     percentageDiscount = aPercentageDiscount;
     fixedDiscount = aFixedDiscount;
@@ -50,6 +51,7 @@ public class Discount
     startDate = aStartDate;
     endDate = aEndDate;
     combinable = aCombinable;
+    appliesToWorkshop = aAppliesToWorkshop;
   }
 
   public Discount() {}
@@ -122,6 +124,14 @@ public class Discount
     return wasSet;
   }
 
+  public boolean setAppliesToWorkshop(boolean aAppliesToWorkshop)
+  {
+    boolean wasSet = false;
+    appliesToWorkshop = aAppliesToWorkshop;
+    wasSet = true;
+    return wasSet;
+  }
+
   public int getId()
   {
     return id;
@@ -167,6 +177,16 @@ public class Discount
     return combinable;
   }
 
+  public boolean getAppliesToWorkshop()
+  {
+    return appliesToWorkshop;
+  }
+  /* Code from template attribute_IsBoolean */
+  public boolean isAppliesToWorkshop()
+  {
+    return appliesToWorkshop;
+  }
+
   public void delete()
   {}
 
@@ -178,7 +198,8 @@ public class Discount
             "percentageDiscount" + ":" + getPercentageDiscount()+ "," +
             "fixedDiscount" + ":" + getFixedDiscount()+ "," +
             "threshold" + ":" + getThreshold()+ "," +
-            "combinable" + ":" + getCombinable()+ "]" + System.getProperties().getProperty("line.separator") +
+            "combinable" + ":" + getCombinable()+ "," +
+            "appliesToWorkshop" + ":" + getAppliesToWorkshop()+ "]" + System.getProperties().getProperty("line.separator") +
             "  " + "ruleType" + "=" + (getRuleType() != null ? !getRuleType().equals(this)  ? getRuleType().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
             "  " + "startDate" + "=" + (getStartDate() != null ? !getStartDate().equals(this)  ? getStartDate().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
             "  " + "endDate" + "=" + (getEndDate() != null ? !getEndDate().equals(this)  ? getEndDate().toString().replaceAll("  ","    ") : "this" : "null");
