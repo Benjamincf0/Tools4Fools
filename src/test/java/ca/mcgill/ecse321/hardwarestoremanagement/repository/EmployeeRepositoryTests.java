@@ -14,6 +14,7 @@ public class EmployeeRepositoryTests {
   @Autowired
   private EmployeeRepository employeeRepository;
 
+  @BeforeEach
   @AfterEach
   public void clearDatabase() {
     employeeRepository.deleteAll();

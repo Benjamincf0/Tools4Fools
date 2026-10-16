@@ -14,6 +14,7 @@ public class ManagerRepositoryTests {
   @Autowired
   private ManagerRepository managerRepository;
 
+  @BeforeEach
   @AfterEach
   public void clearDatabase() {
     managerRepository.deleteAll();

@@ -24,6 +24,7 @@ public class AccountRepositoryTests {
   @Autowired
   private EntityManager entityManager;
 
+  @BeforeEach
   @AfterEach
   public void clearDatabase() {
     accountRepository.deleteAll();
