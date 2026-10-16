@@ -18,4 +18,4 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Jradi, Justin | Role | - | - | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
-| Rehman, Hamza | Role | - | - | - | - | - | - |
+| Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
