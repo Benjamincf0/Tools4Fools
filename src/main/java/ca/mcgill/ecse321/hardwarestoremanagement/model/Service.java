@@ -6,6 +6,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.model;
 import jakarta.persistence.*;
 
 
+import java.util.*;
 import java.sql.Date;
 
 /**
@@ -30,24 +31,24 @@ public abstract class Service
   private Date endDate;
 
   //Service Associations
-  @ManyToOne
-  private ToolNote toolNote;
+  @OneToMany
+  private List<ToolNote> toolNotes;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public Service(Date aStartDate, Date aEndDate, ToolNote aToolNote)
+  public Service(Date aStartDate, Date aEndDate)
   {
     startDate = aStartDate;
     endDate = aEndDate;
-    if (!setToolNote(aToolNote))
-    {
-      throw new RuntimeException("Unable to create Service due to aToolNote. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
-    }
+    toolNotes = new ArrayList<ToolNote>();
   }
 
-  protected Service() {}
+  protected Service()
+  {
+    toolNotes = new ArrayList<ToolNote>();
+  }
 
   //------------------------
   // INTERFACE
@@ -91,26 +92,97 @@ public abstract class Service
   {
     return endDate;
   }
-  /* Code from template association_GetOne */
-  public ToolNote getToolNote()
+  /* Code from template association_GetMany */
+  public ToolNote getToolNote(int index)
   {
-    return toolNote;
+    ToolNote aToolNote = toolNotes.get(index);
+    return aToolNote;
   }
-  /* Code from template association_SetUnidirectionalOne */
-  public boolean setToolNote(ToolNote aNewToolNote)
+
+  public List<ToolNote> getToolNotes()
   {
-    boolean wasSet = false;
-    if (aNewToolNote != null)
+    List<ToolNote> newToolNotes = Collections.unmodifiableList(toolNotes);
+    return newToolNotes;
+  }
+
+  public int numberOfToolNotes()
+  {
+    int number = toolNotes.size();
+    return number;
+  }
+
+  public boolean hasToolNotes()
+  {
+    boolean has = toolNotes.size() > 0;
+    return has;
+  }
+
+  public int indexOfToolNote(ToolNote aToolNote)
+  {
+    int index = toolNotes.indexOf(aToolNote);
+    return index;
+  }
+  /* Code from template association_MinimumNumberOfMethod */
+  public static int minimumNumberOfToolNotes()
+  {
+    return 0;
+  }
+  /* Code from template association_AddUnidirectionalMany */
+  public boolean addToolNote(ToolNote aToolNote)
+  {
+    boolean wasAdded = false;
+    if (toolNotes.contains(aToolNote)) { return false; }
+    toolNotes.add(aToolNote);
+    wasAdded = true;
+    return wasAdded;
+  }
+
+  public boolean removeToolNote(ToolNote aToolNote)
+  {
+    boolean wasRemoved = false;
+    if (toolNotes.contains(aToolNote))
     {
-      toolNote = aNewToolNote;
-      wasSet = true;
+      toolNotes.remove(aToolNote);
+      wasRemoved = true;
     }
-    return wasSet;
+    return wasRemoved;
+  }
+  /* Code from template association_AddIndexControlFunctions */
+  public boolean addToolNoteAt(ToolNote aToolNote, int index)
+  {  
+    boolean wasAdded = false;
+    if(addToolNote(aToolNote))
+    {
+      if(index < 0 ) { index = 0; }
+      if(index > numberOfToolNotes()) { index = numberOfToolNotes() - 1; }
+      toolNotes.remove(aToolNote);
+      toolNotes.add(index, aToolNote);
+      wasAdded = true;
+    }
+    return wasAdded;
+  }
+
+  public boolean addOrMoveToolNoteAt(ToolNote aToolNote, int index)
+  {
+    boolean wasAdded = false;
+    if(toolNotes.contains(aToolNote))
+    {
+      if(index < 0 ) { index = 0; }
+      if(index > numberOfToolNotes()) { index = numberOfToolNotes() - 1; }
+      toolNotes.remove(aToolNote);
+      toolNotes.add(index, aToolNote);
+      wasAdded = true;
+    } 
+    else 
+    {
+      wasAdded = addToolNoteAt(aToolNote, index);
+    }
+    return wasAdded;
   }
 
   public void delete()
   {
-    toolNote = null;
+    toolNotes.clear();
   }
 
 
@@ -119,8 +191,7 @@ public abstract class Service
     return super.toString() + "["+
             "id" + ":" + getId()+ "]" + System.getProperties().getProperty("line.separator") +
             "  " + "startDate" + "=" + (getStartDate() != null ? !getStartDate().equals(this)  ? getStartDate().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
-            "  " + "endDate" + "=" + (getEndDate() != null ? !getEndDate().equals(this)  ? getEndDate().toString().replaceAll("  ","    ") : "this" : "null") + System.getProperties().getProperty("line.separator") +
-            "  " + "toolNote = "+(getToolNote()!=null?Integer.toHexString(System.identityHashCode(getToolNote())):"null");
+            "  " + "endDate" + "=" + (getEndDate() != null ? !getEndDate().equals(this)  ? getEndDate().toString().replaceAll("  ","    ") : "this" : "null");
   }
 }
 

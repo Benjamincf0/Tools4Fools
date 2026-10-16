@@ -33,9 +33,9 @@ public class Workshop extends Service
   // CONSTRUCTOR
   //------------------------
 
-  public Workshop(Date aStartDate, Date aEndDate, ToolNote aToolNote, Time aStartTime, Time aEndTime, int aCapacity, double aPrice, Employee aTeacher)
+  public Workshop(Date aStartDate, Date aEndDate, Time aStartTime, Time aEndTime, int aCapacity, double aPrice, Employee aTeacher)
   {
-    super(aStartDate, aEndDate, aToolNote);
+    super(aStartDate, aEndDate);
     startTime = aStartTime;
     endTime = aEndTime;
     capacity = aCapacity;

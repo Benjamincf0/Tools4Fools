@@ -62,7 +62,7 @@ association {
 }
 
 association {
-  0..* Service -> 1 ToolNote;
+  1 Service -> 0..* ToolNote;
 }
 
 enum ToolStatus {IN_CIRCULATION, UNDER_REPAIR, REMOVED};

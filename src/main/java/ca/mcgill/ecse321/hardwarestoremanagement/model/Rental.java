@@ -26,9 +26,9 @@ public class Rental extends Service
   // CONSTRUCTOR
   //------------------------
 
-  public Rental(Date aStartDate, Date aEndDate, ToolNote aToolNote, Date aDatePickedUp, Date aDateReturned)
+  public Rental(Date aStartDate, Date aEndDate, Date aDatePickedUp, Date aDateReturned)
   {
-    super(aStartDate, aEndDate, aToolNote);
+    super(aStartDate, aEndDate);
     datePickedUp = aDatePickedUp;
     dateReturned = aDateReturned;
   }
