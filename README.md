@@ -17,5 +17,5 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Curis-Friedman, Benjamin | Role | - | - | - | - | - | - |
 | Jradi, Justin | Role | - | - | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
-| Patel, Ayush | Role | - | - | - | - | - | - |
+| Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
 | Rehman, Hamza | Role | - | - | - | - | - | - |
