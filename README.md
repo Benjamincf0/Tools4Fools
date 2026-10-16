@@ -20,3 +20,32 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
+
+## Testing
+
+### Required local configuration
+
+The persistence tests use the PostgreSQL database configured in
+`src/main/resources/application.properties`.
+
+- Java 27
+- PostgreSQL running locally
+- Database named `hardware_store_manager`
+- PostgreSQL username: `postgres`
+- PostgreSQL password: `123456`
+
+The configured datasource URL is:
+
+```text
+jdbc:postgresql://localhost:5432/hardware_store_manager
+```
+
+### Testing summary
+
+The repository test suite covers all project repositories. Each test verifies
+that the persistence layer can save and retrieve an object, its attributes,
+and its applicable entity references.
+
+Each repository test clears the database before and after execution so that
+test data does not affect other tests.
+

@@ -3,6 +3,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 import java.sql.Date;
 import java.sql.Time;
 
+import org.springframework.transaction.annotation.Transactional;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
@@ -44,6 +45,7 @@ public class WorkshopRepositoryTests {
   }
 
   @Test
+  @Transactional
   public void testCreateAndReadWorkshop() {
     // Arrange
     ToolType drillType = toolTypeRepository.save(
@@ -68,13 +70,14 @@ public class WorkshopRepositoryTests {
     Workshop workshop = new Workshop(
       Date.valueOf("2026-10-10"),
       Date.valueOf("2026-10-10"),
-      note,
       Time.valueOf("10:00:00"),
       Time.valueOf("12:00:00"),
       12,
       49.99,
       employee
     );
+
+    workshop.addToolNote(note);
 
     // Act
     workshop = repository.save(workshop);
@@ -84,7 +87,6 @@ public class WorkshopRepositoryTests {
     // Assert
     assertNotNull(workshop);
     assertNotNull(workshopFromDB);
-    assertNotNull(workshopFromDB.getToolNote());
     assertNotNull(workshopFromDB.getTeacher());
 
     assertEquals(workshop.getId(), workshopFromDB.getId());
@@ -95,7 +97,8 @@ public class WorkshopRepositoryTests {
     assertEquals(12, workshopFromDB.getCapacity());
     assertEquals(49.99, workshopFromDB.getPrice());
 
-    assertEquals(note.getId(), workshopFromDB.getToolNote().getId());
     assertEquals(employee.getId(), workshopFromDB.getTeacher().getId());
+    assertEquals(1, workshopFromDB.numberOfToolNotes());
+    assertEquals(note.getId(), workshopFromDB.getToolNote(0).getId());
   }
 }
