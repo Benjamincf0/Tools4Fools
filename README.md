@@ -1,10 +1,11 @@
 # ECSE 321 Project - Team 7
 
-This README file contains information about our team organization, and project hours per team member for each deliverable. 
+Our project is a hardware-store management system for tool rentals and training workshops. Customers and employees can browse and rent tools, register for workshops, and receive applicable bundle discounts and loyalty incentives. Employees record tool returns and inspections, while the manager maintains inventory and schedules workshops. Deliverable 1 covers the requirements, use cases, domain model, PostgreSQL persistence, persistence tests, and build system.
 
 Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki) provides important information about our system, including 
 - use-case diagrams
 - a UML class diagram
+- [D1 project report: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
 
 The above list will be updated in the (likely) scenario our wiki gets updated with more information.
 
