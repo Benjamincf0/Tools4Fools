@@ -147,6 +147,7 @@ public class Account
   public boolean addRole(UserRole aRole)
   {
     boolean wasAdded = false;
+    // An account can have up to two roles, with no duplicates.
     if (role.contains(aRole)) { return false; }
     if (numberOfRole() < maximumNumberOfRole())
     {
@@ -180,6 +181,7 @@ public class Account
       verifiedRole.add(aRole);
     }
 
+    // Check the new roles before replacing the current ones.
     if (verifiedRole.size() != newRole.length || verifiedRole.size() > maximumNumberOfRole())
     {
       return wasSet;
@@ -196,6 +198,7 @@ public class Account
     boolean wasAdded = false;
     if(addRole(aRole))
     {
+      // Keep the position within the list bounds.
       if(index < 0 ) { index = 0; }
       if(index > numberOfRole()) { index = numberOfRole() - 1; }
       role.remove(aRole);
@@ -210,6 +213,7 @@ public class Account
     boolean wasAdded = false;
     if(role.contains(aRole))
     {
+      // Keep the position within the list bounds.
       if(index < 0 ) { index = 0; }
       if(index > numberOfRole()) { index = numberOfRole() - 1; }
       role.remove(aRole);

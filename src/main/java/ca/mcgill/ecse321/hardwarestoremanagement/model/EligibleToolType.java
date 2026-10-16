@@ -92,6 +92,7 @@ public class EligibleToolType
       return toolType;
     }
 
+    // Keys match when both linked records have the same IDs.
     @Override
     public boolean equals(Object obj)
     {
@@ -101,6 +102,7 @@ public class EligibleToolType
       return discount.getId() == other.discount.getId() && toolType.getId() == other.toolType.getId();
     }
 
+    // Use the same IDs as equals so matching keys have matching hashes.
     @Override
     public int hashCode()
     {
