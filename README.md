@@ -14,7 +14,7 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Name | Role | Total Time Spend | D1 | D2 | D3 | D4 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Role | - | - | - | - | - | - |
-| Curis-Friedman, Benjamin | Role | - | - | - | - | - | - |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 6h | 6h | - | - | - | - |
 | Jradi, Justin | Role | - | - | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
