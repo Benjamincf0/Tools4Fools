@@ -93,6 +93,7 @@ public class AppliedDiscount
       return discount;
     }
 
+    // Keys match when both linked records have the same IDs.
     @Override
     public boolean equals(Object obj)
     {
@@ -102,6 +103,7 @@ public class AppliedDiscount
       return payment.getId() == other.payment.getId() && discount.getId() == other.discount.getId();
     }
 
+    // Use the same IDs as equals so matching keys have matching hashes.
     @Override
     public int hashCode()
     {

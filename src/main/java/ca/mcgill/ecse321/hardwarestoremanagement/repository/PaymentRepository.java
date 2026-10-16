@@ -6,6 +6,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 
 public interface PaymentRepository extends CrudRepository<Payment, Integer> {
 
+    /** Finds the payment by ID, or returns null if not found. */
     Payment findPaymentById(int id);
 
 }

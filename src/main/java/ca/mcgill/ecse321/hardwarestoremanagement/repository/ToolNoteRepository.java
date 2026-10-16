@@ -6,6 +6,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 
 public interface ToolNoteRepository extends CrudRepository<ToolNote, Integer> {
 
+    /** Finds the tool note by ID, or returns null if not found. */
     ToolNote findToolNoteById(int id);
 
 }
