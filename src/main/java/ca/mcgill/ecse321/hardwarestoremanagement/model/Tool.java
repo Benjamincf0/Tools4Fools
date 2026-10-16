@@ -35,7 +35,7 @@ public class Tool
   private ToolStatus status;
 
   //Tool Associations
-  @ManyToOne
+  @ManyToOne(optional = false)
   private ToolType type;
 
   //------------------------
