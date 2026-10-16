@@ -1,0 +1,174 @@
+// USERS
+
+class Account {
+  int id;
+  String username;
+  String passwordHash;
+  String email;
+}
+
+association {
+  1 Account -> 0..2 UserRole role;
+}
+
+class UserRole {
+  abstract;
+  int id;
+}
+
+class Customer {
+  isA UserRole;
+}
+
+class Employee {
+  isA UserRole;
+}
+
+class Manager {
+  isA UserRole;
+}
+
+// TOOLS
+
+class Tool {
+  int id;
+  String serialNumber;
+  ToolStatus status;
+}
+
+class ToolType {
+  int id;
+  String name;
+  double dailyRate;
+  boolean requiresCertification;
+}
+
+class ToolNote {
+  int id;
+  Date date;
+  String contents;
+}
+
+association {
+  0..* Tool -> 1 ToolType type;
+}
+
+association {
+  0..* ToolNote note -> 1 Tool;
+}
+
+association {
+  0..* ToolNote authoredBy -> 1 Employee author;
+}
+
+association {
+  0..* Service -> 1 ToolNote;
+}
+
+enum ToolStatus {IN_CIRCULATION, UNDER_REPAIR, REMOVED};
+
+// SERVICES
+
+class Service {
+  abstract;
+  int id;
+  Date startDate;
+  Date endDate;
+}
+
+// Replaces: 1..* Tool reservedFor -- 0..* Service reserves
+class ToolReservation {
+  key { reservedFor, reserves }
+}
+
+association {
+  0..* ToolReservation reservations -> 1 Tool reservedFor;
+}
+
+association {
+  0..* ToolReservation reservations -> 1 Service reserves;
+}
+
+class Rental {
+  isA Service;
+  Date datePickedUp;
+  Date dateReturned;
+}
+
+class Workshop {
+  isA Service;
+  Time startTime;
+  Time endTime;
+  int capacity;
+  double price;
+}
+
+// Replaces: 0..* Workshop taughtBy -- 1..* Employee teacher
+class TeachingAssignment {
+  key { taughtBy, teacher }
+}
+
+association {
+  0..* TeachingAssignment assignments -> 1 Workshop taughtBy;
+}
+
+association {
+  0..* TeachingAssignment assignments -> 1 Employee teacher;
+}
+
+// Payments and Discounts
+
+// Replaces: associationClass Payment between Customer and Service
+class Payment {
+  int id;
+  double amount;
+  Date date;
+  Time time;
+}
+
+association {
+  0..* Payment payments -> 1 Customer;
+}
+
+association {
+  0..* Payment payments -> 1 Service;
+}
+
+class Discount {
+  int id;
+  double percentageDiscount;
+  double fixedDiscount;
+  DiscountRuleType ruleType;
+  double threshold;
+  Date startDate;
+  Date endDate;
+  Boolean combinable;
+}
+
+// Replaces: 0..* Payment -- 0..* Discount
+class AppliedDiscount {
+  key { payment, discount }
+}
+
+association {
+  0..* AppliedDiscount appliedDiscounts -> 1 Payment;
+}
+
+association {
+  0..* AppliedDiscount appliedDiscounts -> 1 Discount;
+}
+
+// Replaces: 0..* Discount -> 0..* ToolType
+class EligibleToolType {
+  key { discount, toolType }
+}
+
+association {
+  0..* EligibleToolType eligibleToolTypes -> 1 Discount;
+}
+
+association {
+  0..* EligibleToolType eligibleToolTypes -> 1 ToolType;
+}
+
+enum DiscountRuleType {TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH};
