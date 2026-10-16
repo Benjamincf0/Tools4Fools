@@ -103,17 +103,8 @@ class Workshop {
   double price;
 }
 
-// Replaces: 0..* Workshop taughtBy -- 1..* Employee teacher
-class TeachingAssignment {
-  key { taughtBy, teacher }
-}
-
 association {
-  0..* TeachingAssignment assignments -> 1 Workshop taughtBy;
-}
-
-association {
-  0..* TeachingAssignment assignments -> 1 Employee teacher;
+  0..* Workshop taughtBy -> 1 Employee teacher;
 }
 
 // Payments and Discounts
@@ -143,6 +134,7 @@ class Discount {
   Date startDate;
   Date endDate;
   Boolean combinable;
+  Boolean appliesToWorkshop;
 }
 
 // Replaces: 0..* Payment -- 0..* Discount
@@ -171,4 +163,4 @@ association {
   0..* EligibleToolType eligibleToolTypes -> 1 ToolType;
 }
 
-enum DiscountRuleType {TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH};
+enum DiscountRuleType {TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH, WORKSHOPS_ATTENDED_IN_LAST_YEAR};
