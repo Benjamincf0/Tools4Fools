@@ -16,7 +16,7 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Pesistence Layer QA | 7h | 7h | - | - | - |
 | Curis-Friedman, Benjamin | Fullstack dev, QA | 6h | 6h | - | - | - | - |
-| Jradi, Justin | Role | - | - | - | - | - | - |
+| Jradi, Justin | Pesistence Layer QA | 10 | 10 | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
