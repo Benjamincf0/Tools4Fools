@@ -14,9 +14,9 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 **Team Organization**
 | Name | Role | Total Time Spend | D1 | D2 | D3 | D4 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cloutier, Dominic | Pesistence Layer QA | 7h | 7h | - | - | - |
+| Cloutier, Dominic | Persistence Layer QA | 7h | 7h | - | - | - |
 | Curis-Friedman, Benjamin | Fullstack dev, QA | 6h | 6h | - | - | - | - |
-| Jradi, Justin | Pesistence Layer QA | 10 | 10 | - | - | - | - |
+| Jradi, Justin | Persistence Layer QA | 10h | 10h | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
