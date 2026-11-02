@@ -28,12 +28,30 @@ class Manager {
   isA UserRole;
 }
 
+class Certificate {
+  int id;
+  Date dateIssued;
+}
+
+association {
+  1 Customer holder <@>- 0..* Certificate certificates;
+}
+
+association {
+  0..* Certificate certificates -> 1 ToolType certifiedFor;
+}
+
+association {
+  0..* Certificate certificatesIssued -> 1 Workshop earnedFrom;
+}
+
 // TOOLS
 
 class Tool {
   int id;
   String serialNumber;
   ToolStatus status;
+  ToolCondition condition;
 }
 
 class ToolType {
@@ -47,6 +65,7 @@ class ToolNote {
   int id;
   Date date;
   String contents;
+  ToolCondition conditionObserved;
 }
 
 association {
@@ -54,7 +73,7 @@ association {
 }
 
 association {
-  0..* ToolNote note -> 1 Tool;
+  1 Tool <@>- 0..* ToolNote note;
 }
 
 association {
@@ -66,6 +85,8 @@ association {
 }
 
 enum ToolStatus {IN_CIRCULATION, UNDER_REPAIR, REMOVED};
+
+enum ToolCondition {NEW, GOOD, FAIR, POOR, DAMAGED};
 
 // SERVICES
 
@@ -107,6 +128,10 @@ association {
   0..* Workshop taughtBy -> 1 Employee teacher;
 }
 
+association {
+  0..* Workshop workshops -> 0..1 ToolType teaches;
+}
+
 // Payments and Discounts
 
 // Replaces: associationClass Payment between Customer and Service
@@ -143,7 +168,7 @@ class AppliedDiscount {
 }
 
 association {
-  0..* AppliedDiscount appliedDiscounts -> 1 Payment;
+  1 Payment <@>- 0..* AppliedDiscount appliedDiscounts;
 }
 
 association {

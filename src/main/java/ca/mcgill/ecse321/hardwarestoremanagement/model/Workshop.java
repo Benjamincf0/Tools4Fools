@@ -28,6 +28,8 @@ public class Workshop extends Service
   //Workshop Associations
   @ManyToOne
   private Employee teacher;
+  @ManyToOne
+  private ToolType teaches;
 
   //------------------------
   // CONSTRUCTOR
@@ -120,9 +122,30 @@ public class Workshop extends Service
     return wasSet;
   }
 
+  /* Code from template association_GetOne */
+  public ToolType getTeaches()
+  {
+    return teaches;
+  }
+
+  public boolean hasTeaches()
+  {
+    boolean has = teaches != null;
+    return has;
+  }
+  /* Code from template association_SetUnidirectionalOptionalOne */
+  public boolean setTeaches(ToolType aNewTeaches)
+  {
+    boolean wasSet = false;
+    teaches = aNewTeaches;
+    wasSet = true;
+    return wasSet;
+  }
+
   public void delete()
   {
     teacher = null;
+    teaches = null;
     super.delete();
   }
 

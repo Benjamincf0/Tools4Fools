@@ -24,9 +24,11 @@ public class ToolNote
   private int id;
   private Date date;
   private String contents;
+  @Enumerated(EnumType.STRING)
+  private ToolCondition conditionObserved;
 
   //ToolNote Associations
-  @ManyToOne
+  @ManyToOne(optional = false)
   private Tool tool;
   @ManyToOne
   private Employee author;
@@ -35,14 +37,16 @@ public class ToolNote
   // CONSTRUCTOR
   //------------------------
 
-  public ToolNote(Date aDate, String aContents, Tool aTool, Employee aAuthor)
+  public ToolNote(Date aDate, String aContents, ToolCondition aConditionObserved, Tool aTool, Employee aAuthor)
   {
     date = aDate;
     contents = aContents;
-    if (!setTool(aTool))
+    conditionObserved = aConditionObserved;
+    if (aTool == null)
     {
       throw new RuntimeException("Unable to create ToolNote due to aTool. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
+    aTool.addNote(this);
     if (!setAuthor(aAuthor))
     {
       throw new RuntimeException("Unable to create ToolNote due to aAuthor. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
@@ -79,9 +83,22 @@ public class ToolNote
     return wasSet;
   }
 
+  public boolean setConditionObserved(ToolCondition aConditionObserved)
+  {
+    boolean wasSet = false;
+    conditionObserved = aConditionObserved;
+    wasSet = true;
+    return wasSet;
+  }
+
   public int getId()
   {
     return id;
+  }
+
+  public ToolCondition getConditionObserved()
+  {
+    return conditionObserved;
   }
 
   public Date getDate()
@@ -103,15 +120,21 @@ public class ToolNote
   {
     return author;
   }
-  /* Code from template association_SetUnidirectionalOne */
+  /* Code from template association_SetOneToMany */
   public boolean setTool(Tool aNewTool)
   {
     boolean wasSet = false;
-    if (aNewTool != null)
+    if (aNewTool == null)
     {
-      tool = aNewTool;
-      wasSet = true;
+      return wasSet;
     }
+    tool = aNewTool;
+    // Also add this note to the new tool's list (addNote returns false if it is already there).
+    if (aNewTool.indexOfNote(this) == -1)
+    {
+      aNewTool.addNote(this);
+    }
+    wasSet = true;
     return wasSet;
   }
   /* Code from template association_SetUnidirectionalOne */

@@ -38,6 +38,7 @@ public class AppliedDiscount
       throw new RuntimeException("Unable to create AppliedDiscount due to aDiscount. See https://manual.umple.org?RE002ViolationofAssociationMultiplicity.html");
     }
     key = new Key(aPayment, aDiscount);
+    aPayment.addAppliedDiscount(this);
   }
 
   public AppliedDiscount() {}

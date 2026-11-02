@@ -8,6 +8,7 @@ import jakarta.persistence.*;
 
 import java.sql.Date;
 import java.sql.Time;
+import java.util.*;
 
 /**
  * Payments and Discounts
@@ -36,6 +37,9 @@ public class Payment
   private Customer customer;
   @ManyToOne
   private Service service;
+  // Composition: deleting a payment also deletes its applied discounts.
+  @OneToMany(mappedBy = "key.payment", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<AppliedDiscount> appliedDiscounts = new ArrayList<AppliedDiscount>();
 
   //------------------------
   // CONSTRUCTOR
@@ -146,10 +150,72 @@ public class Payment
     return wasSet;
   }
 
+  /* Code from template association_GetMany */
+  public AppliedDiscount getAppliedDiscount(int index)
+  {
+    AppliedDiscount aAppliedDiscount = appliedDiscounts.get(index);
+    return aAppliedDiscount;
+  }
+
+  public List<AppliedDiscount> getAppliedDiscounts()
+  {
+    List<AppliedDiscount> newAppliedDiscounts = Collections.unmodifiableList(appliedDiscounts);
+    return newAppliedDiscounts;
+  }
+
+  public int numberOfAppliedDiscounts()
+  {
+    int number = appliedDiscounts.size();
+    return number;
+  }
+
+  public boolean hasAppliedDiscounts()
+  {
+    boolean has = appliedDiscounts.size() > 0;
+    return has;
+  }
+
+  public int indexOfAppliedDiscount(AppliedDiscount aAppliedDiscount)
+  {
+    int index = appliedDiscounts.indexOf(aAppliedDiscount);
+    return index;
+  }
+  /* Code from template association_MinimumNumberOfMethod */
+  public static int minimumNumberOfAppliedDiscounts()
+  {
+    return 0;
+  }
+
+  // An applied discount's payment is part of its key and can't change, so this only accepts discounts made for this payment.
+  public boolean addAppliedDiscount(AppliedDiscount aAppliedDiscount)
+  {
+    boolean wasAdded = false;
+    if (appliedDiscounts.contains(aAppliedDiscount) || aAppliedDiscount.getPayment() != this)
+    {
+      return wasAdded;
+    }
+    appliedDiscounts.add(aAppliedDiscount);
+    wasAdded = true;
+    return wasAdded;
+  }
+
+  public boolean removeAppliedDiscount(AppliedDiscount aAppliedDiscount)
+  {
+    boolean wasRemoved = false;
+    // An applied discount needs its payment, so removing it here deletes it (orphanRemoval).
+    if (appliedDiscounts.contains(aAppliedDiscount))
+    {
+      appliedDiscounts.remove(aAppliedDiscount);
+      wasRemoved = true;
+    }
+    return wasRemoved;
+  }
+
   public void delete()
   {
     customer = null;
     service = null;
+    appliedDiscounts.clear();
   }
 
 

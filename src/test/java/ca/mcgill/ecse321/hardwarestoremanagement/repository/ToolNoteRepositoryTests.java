@@ -4,6 +4,7 @@ import java.sql.Date;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import org.junit.jupiter.api.*;
@@ -45,7 +46,7 @@ public class ToolNoteRepositoryTests {
     );
 
     Tool drill = toolRepository.save(
-      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, drillType)
+      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType)
     );
 
     Employee employee = employeeRepository.save(new Employee());
@@ -53,6 +54,7 @@ public class ToolNoteRepositoryTests {
     ToolNote note = new ToolNote(
       Date.valueOf("2026-10-13"),
       "Returned in good condition",
+      ToolCondition.GOOD,
       drill,
       employee
     );
@@ -71,6 +73,7 @@ public class ToolNoteRepositoryTests {
     assertEquals(note.getId(), noteFromDB.getId());
     assertEquals(Date.valueOf("2026-10-13"), noteFromDB.getDate());
     assertEquals("Returned in good condition", noteFromDB.getContents());
+    assertEquals(ToolCondition.GOOD, noteFromDB.getConditionObserved());
 
     assertEquals(drill.getId(), noteFromDB.getTool().getId());
     assertEquals("001DRILL", noteFromDB.getTool().getSerialNumber());
