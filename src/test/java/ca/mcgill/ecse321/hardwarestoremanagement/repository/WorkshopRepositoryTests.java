@@ -6,6 +6,7 @@ import java.sql.Time;
 import org.springframework.transaction.annotation.Transactional;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
@@ -53,7 +54,7 @@ public class WorkshopRepositoryTests {
     );
 
     Tool drill = toolRepository.save(
-      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, drillType)
+      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType)
     );
 
     Employee employee = employeeRepository.save(new Employee());
@@ -62,6 +63,7 @@ public class WorkshopRepositoryTests {
       new ToolNote(
         Date.valueOf("2026-10-10"),
         "Drill used during workshop with no issues",
+        ToolCondition.GOOD,
         drill,
         employee
       )
@@ -78,6 +80,7 @@ public class WorkshopRepositoryTests {
     );
 
     workshop.addToolNote(note);
+    workshop.setTeaches(drillType);
 
     // Act
     workshop = repository.save(workshop);
@@ -98,6 +101,7 @@ public class WorkshopRepositoryTests {
     assertEquals(49.99, workshopFromDB.getPrice());
 
     assertEquals(employee.getId(), workshopFromDB.getTeacher().getId());
+    assertEquals(drillType.getId(), workshopFromDB.getTeaches().getId());
     assertEquals(1, workshopFromDB.numberOfToolNotes());
     assertEquals(note.getId(), workshopFromDB.getToolNote(0).getId());
   }

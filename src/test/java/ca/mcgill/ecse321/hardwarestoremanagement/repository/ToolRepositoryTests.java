@@ -1,6 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,7 @@ public class ToolRepositoryTests {
     Tool drill = new Tool(
       "001DRILL",
       Tool.ToolStatus.IN_CIRCULATION,
+      ToolCondition.NEW,
       drillType
     );
 
@@ -53,6 +55,7 @@ public class ToolRepositoryTests {
     assertEquals(drill.getId(), drillFromDB.getId());
     assertEquals("001DRILL", drillFromDB.getSerialNumber());
     assertEquals(Tool.ToolStatus.IN_CIRCULATION, drillFromDB.getStatus());
+    assertEquals(ToolCondition.NEW, drillFromDB.getCondition());
 
     assertEquals(drillType.getId(), drillFromDB.getType().getId());
     assertEquals("Drill", drillFromDB.getType().getName());

@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import org.junit.jupiter.api.*;
@@ -52,7 +53,7 @@ public class RentalRepositoryTests {
     );
 
     Tool drill = toolRepository.save(
-      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, drillType)
+      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType)
     );
 
     Employee employee = employeeRepository.save(new Employee());
@@ -61,6 +62,7 @@ public class RentalRepositoryTests {
       new ToolNote(
         Date.valueOf("2026-10-01"),
         "Tool rented in good condition",
+        ToolCondition.GOOD,
         drill,
         employee
       )

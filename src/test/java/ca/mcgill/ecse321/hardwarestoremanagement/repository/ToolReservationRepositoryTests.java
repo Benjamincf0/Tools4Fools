@@ -4,6 +4,7 @@ import java.sql.Date;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import org.junit.jupiter.api.*;
@@ -45,7 +46,7 @@ public class ToolReservationRepositoryTests {
     );
 
     Tool drill = toolRepository.save(
-      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, drillType)
+      new Tool("001DRILL", Tool.ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType)
     );
 
     Rental rental = rentalRepository.save(
