@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
@@ -25,29 +24,28 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
 
 @Service
-public class ToolCirculationService {
+public class RentalService {
 
   private final RentalRepository rentalRepository;
   private final ToolRepository toolRepository;
   private final ToolNoteRepository toolNoteRepository;
   private final ToolReservationRepository toolReservationRepository;
-  private final EmployeeRepository employeeRepository;
+  private final EmployeeService employeeService;
 
-  public ToolCirculationService(RentalRepository rentalRepository, ToolRepository toolRepository,
+  public RentalService(RentalRepository rentalRepository, ToolRepository toolRepository,
       ToolNoteRepository toolNoteRepository, ToolReservationRepository toolReservationRepository,
-      EmployeeRepository employeeRepository) {
+      EmployeeService employeeService) {
     this.rentalRepository = rentalRepository;
     this.toolRepository = toolRepository;
     this.toolNoteRepository = toolNoteRepository;
     this.toolReservationRepository = toolReservationRepository;
-    this.employeeRepository = employeeRepository;
+    this.employeeService = employeeService;
   }
 
   @Transactional(readOnly = true)
@@ -65,12 +63,6 @@ public class ToolCirculationService {
     return findReservedTools(rentalId);
   }
 
-  @Transactional(readOnly = true)
-  public List<ToolNote> getToolNotes(int toolId) {
-    findTool(toolId);
-    return toolNoteRepository.findByToolId(toolId);
-  }
-
   @Transactional
   public Rental recordCheckout(int rentalId, ToolCheckoutRequestDto request) {
     Rental rental = getRental(rentalId);
@@ -80,7 +72,7 @@ public class ToolCirculationService {
     if (rental.getDatePickedUp() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been picked up");
     }
-    Employee employee = findEmployee(request.getEmployeeId());
+    Employee employee = employeeService.findEmployee(request.getEmployeeId());
 
     Map<Integer, Tool> reservedTools = toolsById(findReservedTools(rentalId));
     List<ToolConditionEntryDto> entries = request.getTools() == null ? List.of() : request.getTools();
@@ -128,7 +120,7 @@ public class ToolCirculationService {
     if (rental.getDatePickedUp() == null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has not been picked up");
     }
-    Employee employee = findEmployee(request.getEmployeeId());
+    Employee employee = employeeService.findEmployee(request.getEmployeeId());
 
     Map<Integer, Tool> reservedTools = toolsById(findReservedTools(rentalId));
     List<ToolConditionEntryDto> entries = request.getTools() == null ? List.of() : request.getTools();
@@ -180,35 +172,6 @@ public class ToolCirculationService {
     return rentalRepository.save(rental);
   }
 
-  @Transactional
-  public Tool verifyToolReady(int toolId, ToolVerificationRequestDto request) {
-    Tool tool = findTool(toolId);
-    Employee employee = findEmployee(request.getEmployeeId());
-    if (tool.getStatus() != ToolStatus.AWAITING_INSPECTION && tool.getStatus() != ToolStatus.UNDER_REPAIR) {
-      throw new HardwareStoreException(HttpStatus.CONFLICT,
-          "Tool " + toolId + " is not awaiting inspection or repair (status: " + tool.getStatus() + ")");
-    }
-
-    List<String> errors = new ArrayList<>();
-    if (request.getCondition() == null) {
-      errors.add("Condition is required");
-    }
-    if (!request.isPassed() && isBlank(request.getNotes())) {
-      errors.add("A reason is required when a tool fails verification");
-    }
-    if (request.isPassed() && request.getCondition() == ToolCondition.DAMAGED) {
-      errors.add("A damaged tool cannot be made available for rental");
-    }
-    if (!errors.isEmpty()) {
-      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
-    }
-
-    tool.setCondition(request.getCondition());
-    tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
-    recordNote(tool, employee, Date.valueOf(LocalDate.now()), request.getNotes(), request.getCondition());
-    return toolRepository.save(tool);
-  }
-
   private List<String> validateToolEntries(List<ToolConditionEntryDto> entries, Map<Integer, Tool> reservedTools,
       int rentalId) {
     List<String> errors = new ArrayList<>();
@@ -244,25 +207,6 @@ public class ToolCirculationService {
     return toolReservationRepository.findByKeyReservesId(rentalId).stream()
         .map(ToolReservation::getReservedFor)
         .toList();
-  }
-
-  private Tool findTool(int toolId) {
-    Tool tool = toolRepository.findToolById(toolId);
-    if (tool == null) {
-      throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool " + toolId + " not found");
-    }
-    return tool;
-  }
-
-  private Employee findEmployee(Integer employeeId) {
-    if (employeeId == null) {
-      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Employee ID is required");
-    }
-    Employee employee = employeeRepository.findEmployeeById(employeeId);
-    if (employee == null) {
-      throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Employee " + employeeId + " not found");
-    }
-    return employee;
   }
 
   private static Map<Integer, Tool> toolsById(List<Tool> tools) {

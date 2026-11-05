@@ -27,7 +27,6 @@ import org.springframework.http.HttpStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
@@ -37,14 +36,13 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
 
 @ExtendWith(MockitoExtension.class)
-public class ToolCirculationServiceTests {
+public class RentalServiceTests {
 
   private static final int RENTAL_ID = 42;
   private static final int EMPLOYEE_ID = 7;
@@ -60,10 +58,10 @@ public class ToolCirculationServiceTests {
   @Mock
   private ToolReservationRepository toolReservationRepository;
   @Mock
-  private EmployeeRepository employeeRepository;
+  private EmployeeService employeeService;
 
   @InjectMocks
-  private ToolCirculationService service;
+  private RentalService service;
 
   private Rental rental;
   private Tool drill;
@@ -92,7 +90,7 @@ public class ToolCirculationServiceTests {
   }
 
   private void stubEmployee() {
-    when(employeeRepository.findEmployeeById(EMPLOYEE_ID)).thenReturn(employee);
+    when(employeeService.findEmployee(EMPLOYEE_ID)).thenReturn(employee);
   }
 
   private void stubReservations() {
@@ -141,23 +139,6 @@ public class ToolCirculationServiceTests {
     stubReservations();
 
     assertEquals(List.of(drill, saw), service.getReservedTools(RENTAL_ID));
-  }
-
-  @Test
-  public void testGetToolNotes() {
-    ToolNote note = new ToolNote(Date.valueOf("2026-10-04"), "Clean", ToolCondition.GOOD, drill, employee);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    when(toolNoteRepository.findByToolId(DRILL_ID)).thenReturn(List.of(note));
-
-    assertEquals(List.of(note), service.getToolNotes(DRILL_ID));
-  }
-
-  @Test
-  public void testGetToolNotesToolNotFound() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getToolNotes(99));
-
-    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
-    verify(toolNoteRepository, never()).findByToolId(99);
   }
 
   // Checkout
@@ -329,6 +310,8 @@ public class ToolCirculationServiceTests {
   @Test
   public void testProcessReturnEmployeeNotFound() {
     stubRental();
+    when(employeeService.findEmployee(EMPLOYEE_ID))
+        .thenThrow(new HardwareStoreException(HttpStatus.NOT_FOUND, "Employee 7 not found"));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
         () -> service.processReturn(RENTAL_ID, validReturnRequest()));
@@ -343,6 +326,8 @@ public class ToolCirculationServiceTests {
     stubRental();
     ToolReturnRequestDto request = validReturnRequest();
     request.setEmployeeId(null);
+    when(employeeService.findEmployee(null))
+        .thenThrow(new HardwareStoreException(HttpStatus.BAD_REQUEST, "Employee ID is required"));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
         () -> service.processReturn(RENTAL_ID, request));
@@ -481,120 +466,6 @@ public class ToolCirculationServiceTests {
     assertTrue(e.getErrors().contains("Return date is required"));
     assertTrue(e.getErrors().contains("Condition is required for tool 1"));
     assertTrue(e.getErrors().contains("Tool 2 from rental 42 is missing from the return"));
-    assertNothingSaved();
-  }
-
-  // Verification
-
-  @Test
-  public void testVerifyToolReadyPassed() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-    when(toolNoteRepository.save(any(ToolNote.class))).thenAnswer(returnsFirstArg());
-    when(toolRepository.save(any(Tool.class))).thenAnswer(returnsFirstArg());
-
-    Tool result = service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null));
-
-    assertEquals(ToolStatus.IN_CIRCULATION, result.getStatus());
-    assertEquals(ToolCondition.GOOD, result.getCondition());
-    assertEquals(1, drill.numberOfNote());
-    assertEquals(Date.valueOf(LocalDate.now()), drill.getNote(0).getDate());
-    verify(toolNoteRepository).save(any(ToolNote.class));
-    verify(toolRepository).save(drill);
-  }
-
-  @Test
-  public void testVerifyToolReadyFailed() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-    when(toolNoteRepository.save(any(ToolNote.class))).thenAnswer(returnsFirstArg());
-    when(toolRepository.save(any(Tool.class))).thenAnswer(returnsFirstArg());
-
-    Tool result = service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.POOR, false, "Chuck wobbles"));
-
-    assertEquals(ToolStatus.UNDER_REPAIR, result.getStatus());
-    assertEquals("Chuck wobbles", drill.getNote(0).getContents());
-  }
-
-  @Test
-  public void testVerifyToolReadyAfterRepair() {
-    drill.setStatus(ToolStatus.UNDER_REPAIR);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-    when(toolNoteRepository.save(any(ToolNote.class))).thenAnswer(returnsFirstArg());
-    when(toolRepository.save(any(Tool.class))).thenAnswer(returnsFirstArg());
-
-    Tool result = service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, "Repaired"));
-
-    assertEquals(ToolStatus.IN_CIRCULATION, result.getStatus());
-  }
-
-  @Test
-  public void testVerifyToolReadyNotAwaitingInspection() {
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null)));
-
-    assertEquals(HttpStatus.CONFLICT, e.getStatus());
-    assertEquals(List.of("Tool 1 is not awaiting inspection or repair (status: IN_CIRCULATION)"), e.getErrors());
-    assertNothingSaved();
-  }
-
-  @Test
-  public void testVerifyToolReadyFailedWithoutReason() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.POOR, false, "")));
-
-    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
-    assertEquals(List.of("A reason is required when a tool fails verification"), e.getErrors());
-    assertEquals(ToolStatus.AWAITING_INSPECTION, drill.getStatus());
-    assertNothingSaved();
-  }
-
-  @Test
-  public void testVerifyToolReadyDamagedCannotPass() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.DAMAGED, true, null)));
-
-    assertEquals(List.of("A damaged tool cannot be made available for rental"), e.getErrors());
-    assertNothingSaved();
-  }
-
-  @Test
-  public void testVerifyToolReadyMissingCondition() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    when(toolRepository.findToolById(DRILL_ID)).thenReturn(drill);
-    stubEmployee();
-
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(DRILL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, null, true, null)));
-
-    assertEquals(List.of("Condition is required"), e.getErrors());
-    assertNothingSaved();
-  }
-
-  @Test
-  public void testVerifyToolReadyToolNotFound() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(99,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null)));
-
-    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
-    assertEquals(List.of("Tool 99 not found"), e.getErrors());
     assertNothingSaved();
   }
 }

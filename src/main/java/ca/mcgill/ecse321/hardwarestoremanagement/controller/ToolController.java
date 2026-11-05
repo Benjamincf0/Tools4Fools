@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolService;
 
 @RestController
@@ -53,5 +55,16 @@ public class ToolController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable int id) {
         toolService.removeTool(id);
+    }
+
+    @PostMapping("/{toolId}/verification")
+    public ToolResponseDto verifyToolReady(@PathVariable("toolId") int toolId,
+            @RequestBody ToolVerificationRequestDto request) {
+        return new ToolResponseDto(toolService.verifyToolReady(toolId, request));
+    }
+
+    @GetMapping("/{toolId}/notes")
+    public List<ToolNoteResponseDto> getToolNotes(@PathVariable("toolId") int toolId) {
+        return toolService.getToolNotes(toolId).stream().map(ToolNoteResponseDto::new).toList();
     }
 }

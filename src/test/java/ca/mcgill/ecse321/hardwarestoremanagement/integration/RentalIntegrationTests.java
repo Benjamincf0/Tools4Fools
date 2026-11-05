@@ -26,14 +26,11 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
@@ -47,7 +44,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
-public class ToolCirculationIntegrationTests {
+public class RentalIntegrationTests {
 
   private static final int UNKNOWN_ID = Integer.MAX_VALUE;
 
@@ -220,57 +217,5 @@ public class ToolCirculationIntegrationTests {
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(List.of("Request body is missing or malformed"), response.getBody().getErrors());
     assertNull(rentalRepository.findRentalById(rental.getId()).getDateReturned());
-  }
-
-  @Test
-  public void testVerifyToolReady() {
-    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
-    drill = toolRepository.save(drill);
-    ToolVerificationRequestDto request =
-        new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
-
-    ResponseEntity<ToolResponseDto> response =
-        client.postForEntity("/tools/" + drill.getId() + "/verification", request, ToolResponseDto.class);
-
-    assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
-    assertEquals(ToolStatus.IN_CIRCULATION, toolRepository.findToolById(drill.getId()).getStatus());
-    assertEquals(1, toolNoteRepository.findByToolId(drill.getId()).size());
-  }
-
-  @Test
-  public void testVerifyToolReadyNotAwaitingInspection() {
-    ToolVerificationRequestDto request =
-        new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
-
-    ResponseEntity<ErrorResponseDto> response =
-        client.postForEntity("/tools/" + drill.getId() + "/verification", request, ErrorResponseDto.class);
-
-    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals(List.of("Tool " + drill.getId() + " is not awaiting inspection or repair (status: IN_CIRCULATION)"),
-        response.getBody().getErrors());
-    assertTrue(toolNoteRepository.findByToolId(drill.getId()).isEmpty());
-  }
-
-  @Test
-  public void testGetToolNotes() {
-    toolNoteRepository.save(new ToolNote(Date.valueOf("2026-10-04"), "Clean", ToolCondition.GOOD, drill, employee));
-
-    ResponseEntity<ToolNoteResponseDto[]> response =
-        client.getForEntity("/tools/" + drill.getId() + "/notes", ToolNoteResponseDto[].class);
-
-    assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(1, response.getBody().length);
-    assertEquals("Clean", response.getBody()[0].getContents());
-    assertEquals(employee.getId(), response.getBody()[0].getAuthorId());
-  }
-
-  @Test
-  public void testGetToolNotesToolNotFound() {
-    ResponseEntity<ErrorResponseDto> response =
-        client.getForEntity("/tools/" + UNKNOWN_ID + "/notes", ErrorResponseDto.class);
-
-    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals(List.of("Tool " + UNKNOWN_ID + " not found"), response.getBody().getErrors());
   }
 }
