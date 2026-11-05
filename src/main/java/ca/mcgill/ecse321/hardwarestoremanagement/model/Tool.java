@@ -31,6 +31,7 @@ public class Tool
   @Id
   @GeneratedValue
   private int id;
+  @Column(unique=true)
   private String serialNumber;
   @Enumerated(EnumType.STRING)
   private ToolStatus status;

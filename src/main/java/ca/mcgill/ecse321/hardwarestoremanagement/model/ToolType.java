@@ -21,6 +21,7 @@ public class ToolType
   @Id
   @GeneratedValue
   private int id;
+  @Column(unique=true)
   private String name;
   private double dailyRate;
   private boolean requiresCertification;
