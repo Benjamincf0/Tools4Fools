@@ -84,7 +84,7 @@ association {
   1 Service -> 0..* ToolNote;
 }
 
-enum ToolStatus {IN_CIRCULATION, UNDER_REPAIR, REMOVED};
+enum ToolStatus {IN_CIRCULATION, AWAITING_INSPECTION, UNDER_REPAIR, REMOVED};
 
 enum ToolCondition {NEW, GOOD, FAIR, POOR, DAMAGED};
 
