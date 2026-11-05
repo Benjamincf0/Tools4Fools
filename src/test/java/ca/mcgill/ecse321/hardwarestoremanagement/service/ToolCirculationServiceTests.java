@@ -274,6 +274,23 @@ public class ToolCirculationServiceTests {
   }
 
   @Test
+  public void testProcessReturnKeepsRemovedStatus() {
+    drill.setStatus(ToolStatus.REMOVED);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+    stubSaves();
+
+    Rental result = service.processReturn(RENTAL_ID, validReturnRequest());
+
+    assertEquals(ToolStatus.REMOVED, drill.getStatus());
+    assertEquals(ToolCondition.GOOD, drill.getCondition());
+    assertEquals(2, result.numberOfToolNotes());
+    assertEquals(Date.valueOf("2026-10-04"), result.getDateReturned());
+    assertEquals(ToolStatus.UNDER_REPAIR, saw.getStatus());
+  }
+
+  @Test
   public void testProcessReturnRentalNotFound() {
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
         () -> service.processReturn(RENTAL_ID, validReturnRequest()));

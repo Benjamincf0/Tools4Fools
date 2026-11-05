@@ -233,7 +233,7 @@ public class ToolCirculationIntegrationTests {
         client.postForEntity("/tools/" + drill.getId() + "/verification", request, ToolResponseDto.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().getStatus());
+    assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
     assertEquals(ToolStatus.IN_CIRCULATION, toolRepository.findToolById(drill.getId()).getStatus());
     assertEquals(1, toolNoteRepository.findByToolId(drill.getId()).size());
   }

@@ -1,0 +1,57 @@
+package ca.mcgill.ecse321.hardwarestoremanagement.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolService;
+
+@RestController
+@RequestMapping("/tools")
+public class ToolController {
+
+    @Autowired
+    private ToolService toolService;
+
+    @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ToolResponseDto get(@PathVariable int id) {
+        return new ToolResponseDto(toolService.getToolById(id));
+    }
+
+    @GetMapping
+    @ResponseStatus(HttpStatus.OK)
+    public List<ToolResponseDto> getAll() {
+        return toolService.getAllTools().stream().map(ToolResponseDto::new).toList();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ToolResponseDto create(@RequestBody ToolRequestDto req) {
+        return new ToolResponseDto(toolService.createTool(req.serialNumber(), req.status(), req.condition(), req.typeId()));
+    }
+
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
+    public ToolResponseDto update(@PathVariable int id, @RequestBody ToolRequestDto req) {
+        return new ToolResponseDto(toolService.updateTool(id, req.serialNumber(), req.status(), req.condition(), req.typeId()));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable int id) {
+        toolService.removeTool(id);
+    }
+}

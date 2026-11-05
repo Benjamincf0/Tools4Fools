@@ -170,7 +170,10 @@ public class ToolCirculationService {
     for (ToolConditionEntryDto entry : entries) {
       Tool tool = reservedTools.get(entry.getToolId());
       tool.setCondition(entry.getCondition());
-      tool.setStatus(entry.isNeedsRepair() ? ToolStatus.UNDER_REPAIR : ToolStatus.AWAITING_INSPECTION);
+      // A tool removed from inventory while it was out stays removed.
+      if (tool.getStatus() != ToolStatus.REMOVED) {
+        tool.setStatus(entry.isNeedsRepair() ? ToolStatus.UNDER_REPAIR : ToolStatus.AWAITING_INSPECTION);
+      }
       rental.addToolNote(recordNote(tool, employee, dateReturned, entry.getNotes(), entry.getCondition()));
       toolRepository.save(tool);
     }
