@@ -13,10 +13,6 @@ public interface ToolRepository extends CrudRepository<Tool, Integer> {
 
     boolean existsByType(ToolType type);
 
-    List<Tool> findByStatus(Tool.ToolStatus status);
-
-    List<Tool> findByType(ToolType type);
-
     /** Finds the tool by ID, or returns null if not found. */
     Tool findToolById(int id);
 }
