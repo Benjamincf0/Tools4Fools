@@ -9,5 +9,5 @@ public interface ToolTypeRepository extends CrudRepository<ToolType, Integer> {
     /** Finds the tool type by ID, or returns null if not found. */
     ToolType findToolTypeById(int id);
 
-    boolean existsByNameIgnoreCase(String name);
+    boolean existsByName(String name);
 }

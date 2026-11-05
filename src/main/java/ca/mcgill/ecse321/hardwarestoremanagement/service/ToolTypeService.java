@@ -30,7 +30,7 @@ public class ToolTypeService {
     private EligibleToolTypeRepository eligibleToolTypeRepo;
 
     private void validateToolType(String name, double dailyRate) {
-        if (name == null || name.isBlank())
+        if (name == null || name.isEmpty())
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Name is required.");
         if (dailyRate <= 0)
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Daily rate must be positive.");
@@ -39,8 +39,7 @@ public class ToolTypeService {
     @Transactional
     public ToolType createToolType(String name, double dailyRate, boolean requiresCert) {
         validateToolType(name, dailyRate);
-        name = name.trim();
-        if (toolTypeRepo.existsByNameIgnoreCase(name))
+        if (toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
         return toolTypeRepo.save(new ToolType(name, dailyRate, requiresCert));
     }
@@ -48,9 +47,8 @@ public class ToolTypeService {
     @Transactional
     public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert) {
         validateToolType(name, dailyRate);
-        name = name.trim();
         ToolType updatedToolType = getToolType(id);
-        if (!updatedToolType.getName().equalsIgnoreCase(name) && toolTypeRepo.existsByNameIgnoreCase(name))
+        if (!updatedToolType.getName().equals(name) && toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
         updatedToolType.setName(name);
         updatedToolType.setDailyRate(dailyRate);
