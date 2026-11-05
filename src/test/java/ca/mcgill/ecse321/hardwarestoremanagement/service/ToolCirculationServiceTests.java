@@ -24,15 +24,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.CheckoutRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ReturnRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
@@ -112,8 +112,8 @@ public class ToolCirculationServiceTests {
     verify(rentalRepository, never()).save(any());
   }
 
-  private ReturnRequestDto validReturnRequest() {
-    return new ReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"), List.of(
+  private ToolReturnRequestDto validReturnRequest() {
+    return new ToolReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"), List.of(
         new ToolConditionEntryDto(DRILL_ID, ToolCondition.GOOD, "Clean", false),
         new ToolConditionEntryDto(SAW_ID, ToolCondition.DAMAGED, "Blade cracked", true)));
   }
@@ -169,7 +169,7 @@ public class ToolCirculationServiceTests {
     stubEmployee();
     stubReservations();
     stubSaves();
-    CheckoutRequestDto request = new CheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"),
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"),
         List.of(new ToolConditionEntryDto(DRILL_ID, ToolCondition.FAIR, "Scuffed casing", false)));
 
     Rental result = service.recordCheckout(RENTAL_ID, request);
@@ -192,7 +192,7 @@ public class ToolCirculationServiceTests {
     stubRental();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new CheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Rental 42 has already been picked up"), e.getErrors());
@@ -208,7 +208,7 @@ public class ToolCirculationServiceTests {
     stubReservations();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new CheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Tool 2 is not available for checkout (status: AWAITING_INSPECTION)"), e.getErrors());
@@ -225,7 +225,7 @@ public class ToolCirculationServiceTests {
     when(toolReservationRepository.isCheckedOutByAnotherRental(DRILL_ID, RENTAL_ID)).thenReturn(true);
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new CheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Tool 1 is currently checked out with another rental"), e.getErrors());
@@ -241,7 +241,7 @@ public class ToolCirculationServiceTests {
     stubReservations();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new CheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-09-30"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-09-30"), List.of())));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("Pickup date cannot be before the rental start date"), e.getErrors());
@@ -324,7 +324,7 @@ public class ToolCirculationServiceTests {
   @Test
   public void testProcessReturnMissingEmployeeId() {
     stubRental();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.setEmployeeId(null);
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -340,7 +340,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.getTools().get(0).setToolId(null);
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -357,7 +357,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = new ReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"),
+    ToolReturnRequestDto request = new ToolReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"),
         List.of(new ToolConditionEntryDto(DRILL_ID, ToolCondition.GOOD, null, false)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -375,7 +375,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.setTools(List.of(request.getTools().get(0), request.getTools().get(1),
         new ToolConditionEntryDto(99, ToolCondition.GOOD, null, false)));
 
@@ -392,7 +392,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.setTools(List.of(request.getTools().get(0), request.getTools().get(1), request.getTools().get(0)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -407,7 +407,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.getTools().get(1).setNotes("  ");
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -423,7 +423,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.setDateReturned(Date.valueOf("2026-09-30"));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -438,7 +438,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = validReturnRequest();
+    ToolReturnRequestDto request = validReturnRequest();
     request.setDateReturned(Date.valueOf(LocalDate.now().plusDays(1)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
@@ -453,7 +453,7 @@ public class ToolCirculationServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ReturnRequestDto request = new ReturnRequestDto(EMPLOYEE_ID, null,
+    ToolReturnRequestDto request = new ToolReturnRequestDto(EMPLOYEE_ID, null,
         List.of(new ToolConditionEntryDto(DRILL_ID, null, null, false)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,

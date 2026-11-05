@@ -4,18 +4,18 @@ import java.sql.Date;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ReturnRequestDto {
+public class ToolCheckoutRequestDto {
 
   private Integer employeeId;
-  private Date dateReturned;
+  private Date datePickedUp;
   private List<ToolConditionEntryDto> tools = new ArrayList<>();
 
-  public ReturnRequestDto() {
+  public ToolCheckoutRequestDto() {
   }
 
-  public ReturnRequestDto(Integer employeeId, Date dateReturned, List<ToolConditionEntryDto> tools) {
+  public ToolCheckoutRequestDto(Integer employeeId, Date datePickedUp, List<ToolConditionEntryDto> tools) {
     this.employeeId = employeeId;
-    this.dateReturned = dateReturned;
+    this.datePickedUp = datePickedUp;
     this.tools = tools;
   }
 
@@ -27,12 +27,12 @@ public class ReturnRequestDto {
     this.employeeId = employeeId;
   }
 
-  public Date getDateReturned() {
-    return dateReturned;
+  public Date getDatePickedUp() {
+    return datePickedUp;
   }
 
-  public void setDateReturned(Date dateReturned) {
-    this.dateReturned = dateReturned;
+  public void setDatePickedUp(Date datePickedUp) {
+    this.datePickedUp = datePickedUp;
   }
 
   public List<ToolConditionEntryDto> getTools() {

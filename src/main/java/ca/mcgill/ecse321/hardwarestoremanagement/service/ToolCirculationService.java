@@ -13,15 +13,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.CheckoutRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ReturnRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
@@ -72,7 +72,7 @@ public class ToolCirculationService {
   }
 
   @Transactional
-  public Rental recordCheckout(int rentalId, CheckoutRequestDto request) {
+  public Rental recordCheckout(int rentalId, ToolCheckoutRequestDto request) {
     Rental rental = getRental(rentalId);
     if (rental.getDateReturned() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been returned");
@@ -120,7 +120,7 @@ public class ToolCirculationService {
   }
 
   @Transactional
-  public Rental processReturn(int rentalId, ReturnRequestDto request) {
+  public Rental processReturn(int rentalId, ToolReturnRequestDto request) {
     Rental rental = getRental(rentalId);
     if (rental.getDateReturned() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been returned");

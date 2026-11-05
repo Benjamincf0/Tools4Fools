@@ -22,18 +22,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.CheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.ReturnRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
@@ -123,7 +123,7 @@ public class ToolCirculationIntegrationTests {
 
   @Test
   public void testRecordCheckout() {
-    CheckoutRequestDto request = new CheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"),
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"),
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.FAIR, "Scuffed casing", false)));
 
     ResponseEntity<RentalResponseDto> response =
@@ -141,7 +141,7 @@ public class ToolCirculationIntegrationTests {
   @Test
   public void testRecordCheckoutAlreadyPickedUp() {
     markPickedUp();
-    CheckoutRequestDto request = new CheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-02"), List.of());
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-02"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
         client.postForEntity("/rentals/" + rental.getId() + "/checkout", request, ErrorResponseDto.class);
@@ -156,7 +156,7 @@ public class ToolCirculationIntegrationTests {
     Rental otherRental = rentalRepository.save(
         new Rental(Date.valueOf("2026-09-28"), Date.valueOf("2026-10-03"), Date.valueOf("2026-09-28"), null));
     toolReservationRepository.save(new ToolReservation(drill, otherRental));
-    CheckoutRequestDto request = new CheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"), List.of());
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
         client.postForEntity("/rentals/" + rental.getId() + "/checkout", request, ErrorResponseDto.class);
@@ -170,7 +170,7 @@ public class ToolCirculationIntegrationTests {
   @Test
   public void testProcessReturn() {
     markPickedUp();
-    ReturnRequestDto request = new ReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"), List.of(
+    ToolReturnRequestDto request = new ToolReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"), List.of(
         new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, "Clean", false),
         new ToolConditionEntryDto(saw.getId(), ToolCondition.DAMAGED, "Blade cracked", true)));
 
@@ -191,7 +191,7 @@ public class ToolCirculationIntegrationTests {
   @Test
   public void testProcessReturnMissingTool() {
     markPickedUp();
-    ReturnRequestDto request = new ReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"),
+    ToolReturnRequestDto request = new ToolReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"),
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, null, false)));
 
     ResponseEntity<ErrorResponseDto> response =
