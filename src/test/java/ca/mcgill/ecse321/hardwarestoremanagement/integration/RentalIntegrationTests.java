@@ -14,16 +14,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
@@ -31,7 +34,6 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
@@ -52,12 +54,9 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   private ToolReservationRepository toolReservationRepository;
   @Autowired
   private RentalRepository rentalRepository;
-  @Autowired
-  private EmployeeRepository employeeRepository;
 
   private Tool drill;
   private Tool saw;
-  private Employee employee;
   private Rental rental;
 
   @BeforeEach
@@ -66,7 +65,6 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     ToolType toolType = toolTypeRepository.save(new ToolType("Drill", 24.99, false));
     drill = toolRepository.save(new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, toolType));
     saw = toolRepository.save(new Tool("002DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, toolType));
-    employee = employeeRepository.save(new Employee());
     rental = rentalRepository.save(new Rental(Date.valueOf("2026-10-01"), Date.valueOf("2026-10-05"), null, null));
     toolReservationRepository.save(new ToolReservation(drill, rental));
     toolReservationRepository.save(new ToolReservation(saw, rental));
@@ -78,7 +76,6 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     rentalRepository.deleteAll();
     toolNoteRepository.deleteAll();
     toolRepository.deleteAll();
-    employeeRepository.deleteAll();
     toolTypeRepository.deleteAll();
   }
 
@@ -111,7 +108,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   @Test
   public void testRecordCheckout() {
-    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"),
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"),
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.FAIR, "Scuffed casing", false)));
 
     ResponseEntity<RentalResponseDto> response =
@@ -124,12 +121,13 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     List<ToolNote> notes = toolNoteRepository.findByToolId(drill.getId());
     assertEquals(1, notes.size());
     assertEquals("Scuffed casing", notes.get(0).getContents());
+    assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
   }
 
   @Test
   public void testRecordCheckoutAlreadyPickedUp() {
     markPickedUp();
-    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-02"), List.of());
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-02"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
         client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
@@ -144,7 +142,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     Rental otherRental = rentalRepository.save(
         new Rental(Date.valueOf("2026-09-28"), Date.valueOf("2026-10-03"), Date.valueOf("2026-09-28"), null));
     toolReservationRepository.save(new ToolReservation(drill, otherRental));
-    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"), List.of());
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
         client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
@@ -158,7 +156,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   @Test
   public void testProcessReturn() {
     markPickedUp();
-    ToolReturnRequestDto request = new ToolReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"), List.of(
+    ToolReturnRequestDto request = new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of(
         new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, "Clean", false),
         new ToolConditionEntryDto(saw.getId(), ToolCondition.DAMAGED, "Blade cracked", true)));
 
@@ -179,7 +177,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   @Test
   public void testProcessReturnMissingTool() {
     markPickedUp();
-    ToolReturnRequestDto request = new ToolReturnRequestDto(employee.getId(), Date.valueOf("2026-10-04"),
+    ToolReturnRequestDto request = new ToolReturnRequestDto(Date.valueOf("2026-10-04"),
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, null, false)));
 
     ResponseEntity<ErrorResponseDto> response =
@@ -197,14 +195,127 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   public void testProcessReturnInvalidCondition() {
     markPickedUp();
     String body = """
-        {"employeeId": %d, "dateReturned": "2026-10-04",
-         "tools": [{"toolId": %d, "condition": "BROKEN"}]}""".formatted(employee.getId(), drill.getId());
+        {"dateReturned": "2026-10-04",
+         "tools": [{"toolId": %d, "condition": "BROKEN"}]}""".formatted(drill.getId());
 
     ResponseEntity<ErrorResponseDto> response = client.postForEntity(
         "/rentals/" + rental.getId() + "/return", new HttpEntity<>(body, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(List.of("Request body is missing or malformed"), response.getBody().getErrors());
+    assertNull(rentalRepository.findRentalById(rental.getId()).getDateReturned());
+  }
+
+  private <T> ResponseEntity<T> post(String url, Object body, Class<T> responseType) {
+    return client.postForEntity(url, new HttpEntity<>(body, authHeaders), responseType);
+  }
+
+  private HttpStatus checkout(Rental target, String date) {
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf(date), List.of());
+    return HttpStatus.valueOf(post("/rentals/" + target.getId() + "/checkout", request, String.class).getStatusCode().value());
+  }
+
+  @Test
+  public void testToolLifecycle() {
+    Rental nextRental = rentalRepository.save(new Rental(Date.valueOf("2026-10-01"), Date.valueOf("2026-10-20"), null, null));
+    toolReservationRepository.save(new ToolReservation(drill, nextRental));
+
+    assertEquals(HttpStatus.OK, checkout(rental, "2026-10-01"));
+    assertEquals(HttpStatus.CONFLICT, checkout(nextRental, "2026-10-02"));
+
+    ToolReturnRequestDto firstReturn = new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of(
+        new ToolConditionEntryDto(drill.getId(), ToolCondition.FAIR, "Worn", false),
+        new ToolConditionEntryDto(saw.getId(), ToolCondition.GOOD, null, false)));
+    String firstReturnUrl = "/rentals/" + rental.getId() + "/return";
+    assertEquals(HttpStatus.OK, post(firstReturnUrl, firstReturn, RentalResponseDto.class).getStatusCode());
+    assertEquals(ToolStatus.AWAITING_INSPECTION, toolRepository.findToolById(drill.getId()).getStatus());
+    assertEquals(HttpStatus.CONFLICT, post(firstReturnUrl, firstReturn, ErrorResponseDto.class).getStatusCode());
+
+    assertEquals(HttpStatus.CONFLICT, checkout(nextRental, "2026-10-05"));
+
+    ToolRequestDto directUpdate =
+        new ToolRequestDto(drill.getType().getId(), "001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.FAIR);
+    ResponseEntity<ErrorResponseDto> updateResponse = client.exchange("/tools/" + drill.getId(), HttpMethod.PUT,
+        new HttpEntity<>(directUpdate, authHeaders), ErrorResponseDto.class);
+    assertEquals(HttpStatus.CONFLICT, updateResponse.getStatusCode());
+
+    ToolVerificationRequestDto verification =
+        new ToolVerificationRequestDto(ToolCondition.FAIR, true, null);
+    assertEquals(HttpStatus.OK,
+        post("/tools/" + drill.getId() + "/verification", verification, String.class).getStatusCode());
+
+    assertEquals(HttpStatus.OK, checkout(nextRental, "2026-10-06"));
+
+    ToolReturnRequestDto secondReturn = new ToolReturnRequestDto(Date.valueOf("2026-10-07"),
+        List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.DAMAGED, "Chuck broken", true)));
+    assertEquals(HttpStatus.OK,
+        post("/rentals/" + nextRental.getId() + "/return", secondReturn, String.class).getStatusCode());
+
+    Tool drillFromDB = toolRepository.findToolById(drill.getId());
+    assertEquals(ToolStatus.UNDER_REPAIR, drillFromDB.getStatus());
+    assertEquals(ToolCondition.DAMAGED, drillFromDB.getCondition());
+    assertEquals(3, toolNoteRepository.findByToolId(drill.getId()).size());
+  }
+
+  @Test
+  public void testProcessReturnKeepsToolRemovedWhileOut() {
+    assertEquals(HttpStatus.OK, checkout(rental, "2026-10-01"));
+    ResponseEntity<Void> removal = client.exchange("/tools/" + drill.getId(), HttpMethod.DELETE,
+        new HttpEntity<>(authHeaders), Void.class);
+    assertEquals(HttpStatus.NO_CONTENT, removal.getStatusCode());
+
+    ToolReturnRequestDto request = new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of(
+        new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, null, false),
+        new ToolConditionEntryDto(saw.getId(), ToolCondition.GOOD, null, false)));
+
+    assertEquals(HttpStatus.OK,
+        post("/rentals/" + rental.getId() + "/return", request, String.class).getStatusCode());
+    assertEquals(ToolStatus.REMOVED, toolRepository.findToolById(drill.getId()).getStatus());
+    assertEquals(ToolStatus.AWAITING_INSPECTION, toolRepository.findToolById(saw.getId()).getStatus());
+  }
+
+  @Test
+  public void testRequestsWithoutLoginAreRejected() {
+    assertEquals(HttpStatus.UNAUTHORIZED, client.getForEntity("/rentals/" + rental.getId(), String.class).getStatusCode());
+
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of());
+    ResponseEntity<String> response = client.postForEntity("/rentals/" + rental.getId() + "/checkout",
+        new HttpEntity<>(request, headers), String.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertNull(rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
+  }
+
+  @Test
+  public void testGetRentalInvalidId() {
+    ResponseEntity<ErrorResponseDto> response = client.exchange("/rentals/abc", HttpMethod.GET,
+        new HttpEntity<>(authHeaders), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("Invalid value for rentalId"), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testRentalEndpointsRequireEmployeeRole() {
+    HttpHeaders nonEmployee = logInWithoutEmployeeRole();
+    String url = "/rentals/" + rental.getId();
+
+    ResponseEntity<ErrorResponseDto> getResponse =
+        client.exchange(url, HttpMethod.GET, new HttpEntity<>(nonEmployee), ErrorResponseDto.class);
+    assertEquals(HttpStatus.FORBIDDEN, getResponse.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), getResponse.getBody().getErrors());
+
+    ToolCheckoutRequestDto checkout = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of());
+    assertEquals(HttpStatus.FORBIDDEN, client.postForEntity(url + "/checkout", new HttpEntity<>(checkout, nonEmployee),
+        ErrorResponseDto.class).getStatusCode());
+    assertNull(rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
+
+    markPickedUp();
+    ToolReturnRequestDto toolReturn = new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of());
+    assertEquals(HttpStatus.FORBIDDEN, client.postForEntity(url + "/return", new HttpEntity<>(toolReturn, nonEmployee),
+        ErrorResponseDto.class).getStatusCode());
     assertNull(rentalRepository.findRentalById(rental.getId()).getDateReturned());
   }
 }

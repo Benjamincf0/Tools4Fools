@@ -38,6 +38,7 @@ public class ToolServiceTests {
   private static final int TOOL_ID = 1;
   private static final int TYPE_ID = 5;
   private static final int EMPLOYEE_ID = 7;
+  private static final String USERNAME = "test-employee";
   private static final String SERIAL = "001DRILL";
 
   @Mock
@@ -72,7 +73,7 @@ public class ToolServiceTests {
   }
 
   private void stubEmployee() {
-    when(employeeService.findEmployee(EMPLOYEE_ID)).thenReturn(employee);
+    when(employeeService.findEmployee(USERNAME)).thenReturn(employee);
   }
 
   private void assertNothingSaved() {
@@ -134,12 +135,12 @@ public class ToolServiceTests {
     when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
     when(toolNoteRepo.findByToolId(TOOL_ID)).thenReturn(List.of(note));
 
-    assertEquals(List.of(note), service.getToolNotes(TOOL_ID));
+    assertEquals(List.of(note), service.getToolNotes(TOOL_ID, USERNAME));
   }
 
   @Test
   public void testGetToolNotesToolNotFound() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getToolNotes(99));
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getToolNotes(99, USERNAME));
 
     assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
     verify(toolNoteRepo, never()).findByToolId(99);
@@ -154,7 +155,7 @@ public class ToolServiceTests {
     when(toolRepo.save(any(Tool.class))).thenAnswer(returnsFirstArg());
 
     Tool result = service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null));
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null), USERNAME);
 
     assertEquals(ToolStatus.IN_CIRCULATION, result.getStatus());
     assertEquals(ToolCondition.GOOD, result.getCondition());
@@ -173,7 +174,7 @@ public class ToolServiceTests {
     when(toolRepo.save(any(Tool.class))).thenAnswer(returnsFirstArg());
 
     Tool result = service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.POOR, false, "Chuck wobbles"));
+        new ToolVerificationRequestDto(ToolCondition.POOR, false, "Chuck wobbles"), USERNAME);
 
     assertEquals(ToolStatus.UNDER_REPAIR, result.getStatus());
     assertEquals("Chuck wobbles", tool.getNote(0).getContents());
@@ -188,7 +189,7 @@ public class ToolServiceTests {
     when(toolRepo.save(any(Tool.class))).thenAnswer(returnsFirstArg());
 
     Tool result = service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, "Repaired"));
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, "Repaired"), USERNAME);
 
     assertEquals(ToolStatus.IN_CIRCULATION, result.getStatus());
   }
@@ -199,7 +200,7 @@ public class ToolServiceTests {
     stubEmployee();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null)));
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Tool 1 is not awaiting inspection or repair (status: IN_CIRCULATION)"), e.getErrors());
@@ -213,7 +214,7 @@ public class ToolServiceTests {
     stubEmployee();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.POOR, false, "")));
+        new ToolVerificationRequestDto(ToolCondition.POOR, false, ""), USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("A reason is required when a tool fails verification"), e.getErrors());
@@ -228,7 +229,7 @@ public class ToolServiceTests {
     stubEmployee();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.DAMAGED, true, null)));
+        new ToolVerificationRequestDto(ToolCondition.DAMAGED, true, null), USERNAME));
 
     assertEquals(List.of("A damaged tool cannot be made available for rental"), e.getErrors());
     assertNothingSaved();
@@ -241,16 +242,41 @@ public class ToolServiceTests {
     stubEmployee();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(TOOL_ID,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, null, true, null)));
+        new ToolVerificationRequestDto(null, true, null), USERNAME));
 
     assertEquals(List.of("Condition is required"), e.getErrors());
     assertNothingSaved();
   }
 
   @Test
+  public void testVerifyToolReadyNotAnEmployee() {
+    tool.setStatus(ToolStatus.AWAITING_INSPECTION);
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(TOOL_ID,
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null), USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertEquals(ToolStatus.AWAITING_INSPECTION, tool.getStatus());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testGetToolNotesNotAnEmployee() {
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getToolNotes(TOOL_ID, USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    verify(toolNoteRepo, never()).findByToolId(TOOL_ID);
+  }
+
+  @Test
   public void testVerifyToolReadyToolNotFound() {
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.verifyToolReady(99,
-        new ToolVerificationRequestDto(EMPLOYEE_ID, ToolCondition.GOOD, true, null)));
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null), USERNAME));
 
     assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
     assertEquals(List.of("Tool not found."), e.getErrors());

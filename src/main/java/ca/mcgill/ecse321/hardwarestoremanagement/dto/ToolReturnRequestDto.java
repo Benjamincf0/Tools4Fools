@@ -6,25 +6,15 @@ import java.util.List;
 
 public class ToolReturnRequestDto {
 
-  private Integer employeeId;
   private Date dateReturned;
   private List<ToolConditionEntryDto> tools = new ArrayList<>();
 
   public ToolReturnRequestDto() {
   }
 
-  public ToolReturnRequestDto(Integer employeeId, Date dateReturned, List<ToolConditionEntryDto> tools) {
-    this.employeeId = employeeId;
+  public ToolReturnRequestDto(Date dateReturned, List<ToolConditionEntryDto> tools) {
     this.dateReturned = dateReturned;
     this.tools = tools;
-  }
-
-  public Integer getEmployeeId() {
-    return employeeId;
-  }
-
-  public void setEmployeeId(Integer employeeId) {
-    this.employeeId = employeeId;
   }
 
   public Date getDateReturned() {

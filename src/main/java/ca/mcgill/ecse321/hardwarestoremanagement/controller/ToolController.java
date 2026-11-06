@@ -1,5 +1,6 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,12 +60,12 @@ public class ToolController {
 
     @PostMapping("/{toolId}/verification")
     public ToolResponseDto verifyToolReady(@PathVariable("toolId") int toolId,
-            @RequestBody ToolVerificationRequestDto request) {
-        return new ToolResponseDto(toolService.verifyToolReady(toolId, request));
+            @RequestBody ToolVerificationRequestDto request, Principal principal) {
+        return new ToolResponseDto(toolService.verifyToolReady(toolId, request, principal.getName()));
     }
 
     @GetMapping("/{toolId}/notes")
-    public List<ToolNoteResponseDto> getToolNotes(@PathVariable("toolId") int toolId) {
-        return toolService.getToolNotes(toolId).stream().map(ToolNoteResponseDto::new).toList();
+    public List<ToolNoteResponseDto> getToolNotes(@PathVariable("toolId") int toolId, Principal principal) {
+        return toolService.getToolNotes(toolId, principal.getName()).stream().map(ToolNoteResponseDto::new).toList();
     }
 }

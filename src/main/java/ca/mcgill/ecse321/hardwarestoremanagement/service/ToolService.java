@@ -108,15 +108,16 @@ public class ToolService {
     }
 
     @Transactional(readOnly = true)
-    public List<ToolNote> getToolNotes(int toolId) {
+    public List<ToolNote> getToolNotes(int toolId, String username) {
+        employeeService.findEmployee(username);
         getToolById(toolId);
         return toolNoteRepo.findByToolId(toolId);
     }
 
     @Transactional
-    public Tool verifyToolReady(int toolId, ToolVerificationRequestDto request) {
+    public Tool verifyToolReady(int toolId, ToolVerificationRequestDto request, String username) {
+        Employee employee = employeeService.findEmployee(username);
         Tool tool = getToolById(toolId);
-        Employee employee = employeeService.findEmployee(request.getEmployeeId());
         if (tool.getStatus() != ToolStatus.AWAITING_INSPECTION && tool.getStatus() != ToolStatus.UNDER_REPAIR) {
             throw new HardwareStoreException(HttpStatus.CONFLICT,
                     "Tool " + toolId + " is not awaiting inspection or repair (status: " + tool.getStatus() + ")");

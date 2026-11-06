@@ -3,9 +3,6 @@ package ca.mcgill.ecse321.hardwarestoremanagement.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -18,14 +15,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class EmployeeServiceTests {
 
+  private static final String USERNAME = "test-employee";
+
   @Mock
-  private EmployeeRepository employeeRepository;
+  private AccountRepository accountRepository;
 
   @InjectMocks
   private EmployeeService service;
@@ -33,25 +34,32 @@ public class EmployeeServiceTests {
   @Test
   public void testFindEmployee() {
     Employee employee = new Employee();
-    when(employeeRepository.findEmployeeById(7)).thenReturn(employee);
+    Account account = new Account(USERNAME, "hash", "employee@test.com");
+    account.addRole(new Customer());
+    account.addRole(employee);
+    when(accountRepository.findAccountByUsername(USERNAME)).thenReturn(account);
 
-    assertSame(employee, service.findEmployee(7));
+    assertSame(employee, service.findEmployee(USERNAME));
   }
 
   @Test
-  public void testFindEmployeeNotFound() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.findEmployee(7));
+  public void testFindEmployeeAccountWithoutEmployeeRole() {
+    Account account = new Account(USERNAME, "hash", "customer@test.com");
+    account.addRole(new Customer());
+    when(accountRepository.findAccountByUsername(USERNAME)).thenReturn(account);
 
-    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
-    assertEquals(List.of("Employee 7 not found"), e.getErrors());
+    assertForbidden();
   }
 
   @Test
-  public void testFindEmployeeMissingId() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.findEmployee(null));
+  public void testFindEmployeeAccountNotFound() {
+    assertForbidden();
+  }
 
-    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
-    assertEquals(List.of("Employee ID is required"), e.getErrors());
-    verify(employeeRepository, never()).findEmployeeById(anyInt());
+  private void assertForbidden() {
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.findEmployee(USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertEquals(List.of("Only employees can perform this action"), e.getErrors());
   }
 }

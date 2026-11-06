@@ -49,40 +49,46 @@ public class RentalService {
   }
 
   @Transactional(readOnly = true)
-  public Rental getRental(int rentalId) {
-    Rental rental = rentalRepository.findRentalById(rentalId);
-    if (rental == null) {
-      throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Rental " + rentalId + " not found");
-    }
-    return rental;
+  public Rental getRental(int rentalId, String username) {
+    employeeService.findEmployee(username);
+    return findRental(rentalId);
   }
 
   @Transactional(readOnly = true)
-  public List<Tool> getReservedTools(int rentalId) {
-    getRental(rentalId);
+  public List<Tool> getReservedTools(int rentalId, String username) {
+    employeeService.findEmployee(username);
+    findRental(rentalId);
     return findReservedTools(rentalId);
   }
 
   @Transactional
-  public Rental recordCheckout(int rentalId, ToolCheckoutRequestDto request) {
-    Rental rental = getRental(rentalId);
+  public Rental recordCheckout(int rentalId, ToolCheckoutRequestDto request, String username) {
+    Employee employee = employeeService.findEmployee(username);
+    Rental rental = findRental(rentalId);
     if (rental.getDateReturned() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been returned");
     }
     if (rental.getDatePickedUp() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been picked up");
     }
-    Employee employee = employeeService.findEmployee(request.getEmployeeId());
 
-    Map<Integer, Tool> reservedTools = toolsById(findReservedTools(rentalId));
+    Map<Integer, Tool> reservedTools = requireReservedTools(rentalId);
     List<ToolConditionEntryDto> entries = request.getTools() == null ? List.of() : request.getTools();
     List<String> errors = new ArrayList<>();
 
     Date datePickedUp = request.getDatePickedUp();
     if (datePickedUp == null) {
       errors.add("Pickup date is required");
-    } else if (rental.getStartDate() != null && datePickedUp.before(rental.getStartDate())) {
-      errors.add("Pickup date cannot be before the rental start date");
+    } else {
+      if (rental.getStartDate() != null && datePickedUp.before(rental.getStartDate())) {
+        errors.add("Pickup date cannot be before the rental start date");
+      }
+      if (rental.getEndDate() != null && datePickedUp.after(rental.getEndDate())) {
+        errors.add("Pickup date cannot be after the rental end date");
+      }
+      if (datePickedUp.toLocalDate().isAfter(LocalDate.now())) {
+        errors.add("Pickup date cannot be in the future");
+      }
     }
     errors.addAll(validateToolEntries(entries, reservedTools, rentalId));
     if (!errors.isEmpty()) {
@@ -112,17 +118,17 @@ public class RentalService {
   }
 
   @Transactional
-  public Rental processReturn(int rentalId, ToolReturnRequestDto request) {
-    Rental rental = getRental(rentalId);
+  public Rental processReturn(int rentalId, ToolReturnRequestDto request, String username) {
+    Employee employee = employeeService.findEmployee(username);
+    Rental rental = findRental(rentalId);
     if (rental.getDateReturned() != null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has already been returned");
     }
     if (rental.getDatePickedUp() == null) {
       throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has not been picked up");
     }
-    Employee employee = employeeService.findEmployee(request.getEmployeeId());
 
-    Map<Integer, Tool> reservedTools = toolsById(findReservedTools(rentalId));
+    Map<Integer, Tool> reservedTools = requireReservedTools(rentalId);
     List<ToolConditionEntryDto> entries = request.getTools() == null ? List.of() : request.getTools();
     List<String> errors = new ArrayList<>();
 
@@ -201,6 +207,22 @@ public class RentalService {
   private ToolNote recordNote(Tool tool, Employee author, Date date, String notes, ToolCondition condition) {
     ToolNote note = new ToolNote(date, notes == null ? "" : notes.trim(), condition, tool, author);
     return toolNoteRepository.save(note);
+  }
+
+  private Rental findRental(int rentalId) {
+    Rental rental = rentalRepository.findRentalById(rentalId);
+    if (rental == null) {
+      throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Rental " + rentalId + " not found");
+    }
+    return rental;
+  }
+
+  private Map<Integer, Tool> requireReservedTools(int rentalId) {
+    List<Tool> tools = findReservedTools(rentalId);
+    if (tools.isEmpty()) {
+      throw new HardwareStoreException(HttpStatus.CONFLICT, "Rental " + rentalId + " has no reserved tools");
+    }
+    return toolsById(tools);
   }
 
   private List<Tool> findReservedTools(int rentalId) {

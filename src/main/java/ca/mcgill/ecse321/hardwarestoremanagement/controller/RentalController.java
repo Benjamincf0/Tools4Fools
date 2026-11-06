@@ -1,5 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
+import java.security.Principal;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,22 +26,22 @@ public class RentalController {
   }
 
   @GetMapping("/{rentalId}")
-  public RentalResponseDto getRental(@PathVariable("rentalId") int rentalId) {
-    Rental rental = rentalService.getRental(rentalId);
-    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId));
+  public RentalResponseDto getRental(@PathVariable("rentalId") int rentalId, Principal principal) {
+    Rental rental = rentalService.getRental(rentalId, principal.getName());
+    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId, principal.getName()));
   }
 
   @PostMapping("/{rentalId}/checkout")
   public RentalResponseDto recordCheckout(@PathVariable("rentalId") int rentalId,
-      @RequestBody ToolCheckoutRequestDto request) {
-    Rental rental = rentalService.recordCheckout(rentalId, request);
-    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId));
+      @RequestBody ToolCheckoutRequestDto request, Principal principal) {
+    Rental rental = rentalService.recordCheckout(rentalId, request, principal.getName());
+    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId, principal.getName()));
   }
 
   @PostMapping("/{rentalId}/return")
   public RentalResponseDto processReturn(@PathVariable("rentalId") int rentalId,
-      @RequestBody ToolReturnRequestDto request) {
-    Rental rental = rentalService.processReturn(rentalId, request);
-    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId));
+      @RequestBody ToolReturnRequestDto request, Principal principal) {
+    Rental rental = rentalService.processReturn(rentalId, request, principal.getName());
+    return new RentalResponseDto(rental, rentalService.getReservedTools(rentalId, principal.getName()));
   }
 }

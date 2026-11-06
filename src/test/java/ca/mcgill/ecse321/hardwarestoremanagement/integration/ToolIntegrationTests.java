@@ -19,13 +19,11 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
@@ -40,25 +38,20 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
   private ToolRepository toolRepository;
   @Autowired
   private ToolNoteRepository toolNoteRepository;
-  @Autowired
-  private EmployeeRepository employeeRepository;
 
   private Tool drill;
-  private Employee employee;
 
   @BeforeEach
   public void setUp() {
     clearDatabase();
     ToolType toolType = toolTypeRepository.save(new ToolType("Drill", 24.99, false));
     drill = toolRepository.save(new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, toolType));
-    employee = employeeRepository.save(new Employee());
   }
 
   @AfterEach
   public void clearDatabase() {
     toolNoteRepository.deleteAll();
     toolRepository.deleteAll();
-    employeeRepository.deleteAll();
     toolTypeRepository.deleteAll();
   }
 
@@ -67,7 +60,7 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
     drill.setStatus(ToolStatus.AWAITING_INSPECTION);
     drill = toolRepository.save(drill);
     ToolVerificationRequestDto request =
-        new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
 
     ResponseEntity<ToolResponseDto> response =
         client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ToolResponseDto.class);
@@ -75,13 +68,15 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
     assertEquals(ToolStatus.IN_CIRCULATION, toolRepository.findToolById(drill.getId()).getStatus());
-    assertEquals(1, toolNoteRepository.findByToolId(drill.getId()).size());
+    List<ToolNote> notes = toolNoteRepository.findByToolId(drill.getId());
+    assertEquals(1, notes.size());
+    assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
   }
 
   @Test
   public void testVerifyToolReadyNotAwaitingInspection() {
     ToolVerificationRequestDto request =
-        new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
 
     ResponseEntity<ErrorResponseDto> response =
         client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
@@ -112,5 +107,29 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
 
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     assertEquals(List.of("Tool not found."), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testVerifyToolReadyNotAnEmployee() {
+    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
+    drill = toolRepository.save(drill);
+    ToolVerificationRequestDto request = new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
+
+    ResponseEntity<ErrorResponseDto> response = client.postForEntity("/tools/" + drill.getId() + "/verification",
+        new HttpEntity<>(request, logInWithoutEmployeeRole()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), response.getBody().getErrors());
+    assertEquals(ToolStatus.AWAITING_INSPECTION, toolRepository.findToolById(drill.getId()).getStatus());
+    assertTrue(toolNoteRepository.findByToolId(drill.getId()).isEmpty());
+  }
+
+  @Test
+  public void testGetToolNotesNotAnEmployee() {
+    ResponseEntity<ErrorResponseDto> response = client.exchange("/tools/" + drill.getId() + "/notes", HttpMethod.GET,
+        new HttpEntity<>(logInWithoutEmployeeRole()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), response.getBody().getErrors());
   }
 }

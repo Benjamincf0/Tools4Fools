@@ -46,6 +46,7 @@ public class RentalServiceTests {
 
   private static final int RENTAL_ID = 42;
   private static final int EMPLOYEE_ID = 7;
+  private static final String USERNAME = "test-employee";
   private static final int DRILL_ID = 1;
   private static final int SAW_ID = 2;
 
@@ -90,7 +91,7 @@ public class RentalServiceTests {
   }
 
   private void stubEmployee() {
-    when(employeeService.findEmployee(EMPLOYEE_ID)).thenReturn(employee);
+    when(employeeService.findEmployee(USERNAME)).thenReturn(employee);
   }
 
   private void stubReservations() {
@@ -111,7 +112,7 @@ public class RentalServiceTests {
   }
 
   private ToolReturnRequestDto validReturnRequest() {
-    return new ToolReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"), List.of(
+    return new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of(
         new ToolConditionEntryDto(DRILL_ID, ToolCondition.GOOD, "Clean", false),
         new ToolConditionEntryDto(SAW_ID, ToolCondition.DAMAGED, "Blade cracked", true)));
   }
@@ -122,12 +123,22 @@ public class RentalServiceTests {
   public void testGetRental() {
     stubRental();
 
-    assertSame(rental, service.getRental(RENTAL_ID));
+    assertSame(rental, service.getRental(RENTAL_ID, USERNAME));
+  }
+
+  @Test
+  public void testGetRentalNotAnEmployee() {
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getRental(RENTAL_ID, USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
   }
 
   @Test
   public void testGetRentalNotFound() {
-    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getRental(RENTAL_ID));
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.getRental(RENTAL_ID, USERNAME));
 
     assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
     assertEquals(List.of("Rental 42 not found"), e.getErrors());
@@ -138,7 +149,7 @@ public class RentalServiceTests {
     stubRental();
     stubReservations();
 
-    assertEquals(List.of(drill, saw), service.getReservedTools(RENTAL_ID));
+    assertEquals(List.of(drill, saw), service.getReservedTools(RENTAL_ID, USERNAME));
   }
 
   // Checkout
@@ -150,10 +161,10 @@ public class RentalServiceTests {
     stubEmployee();
     stubReservations();
     stubSaves();
-    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"),
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"),
         List.of(new ToolConditionEntryDto(DRILL_ID, ToolCondition.FAIR, "Scuffed casing", false)));
 
-    Rental result = service.recordCheckout(RENTAL_ID, request);
+    Rental result = service.recordCheckout(RENTAL_ID, request, USERNAME);
 
     assertEquals(Date.valueOf("2026-10-01"), result.getDatePickedUp());
     assertEquals(ToolCondition.FAIR, drill.getCondition());
@@ -173,7 +184,7 @@ public class RentalServiceTests {
     stubRental();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Rental 42 has already been picked up"), e.getErrors());
@@ -189,7 +200,7 @@ public class RentalServiceTests {
     stubReservations();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Tool 2 is not available for checkout (status: AWAITING_INSPECTION)"), e.getErrors());
@@ -206,7 +217,7 @@ public class RentalServiceTests {
     when(toolReservationRepository.isCheckedOutByAnotherRental(DRILL_ID, RENTAL_ID)).thenReturn(true);
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-01"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Tool 1 is currently checked out with another rental"), e.getErrors());
@@ -222,14 +233,136 @@ public class RentalServiceTests {
     stubReservations();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(EMPLOYEE_ID, Date.valueOf("2026-09-30"), List.of())));
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-09-30"), List.of()), USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("Pickup date cannot be before the rental start date"), e.getErrors());
     assertNothingSaved();
   }
 
+  @Test
+  public void testRecordCheckoutDateAfterRentalEnd() {
+    rental.setDatePickedUp(null);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-06"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Pickup date cannot be after the rental end date"), e.getErrors());
+    assertNull(rental.getDatePickedUp());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutDateInFuture() {
+    rental.setDatePickedUp(null);
+    rental.setEndDate(Date.valueOf(LocalDate.now().plusDays(10)));
+    stubRental();
+    stubEmployee();
+    stubReservations();
+    Date tomorrow = Date.valueOf(LocalDate.now().plusDays(1));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(tomorrow, List.of()), USERNAME));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Pickup date cannot be in the future"), e.getErrors());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutMissingDate() {
+    rental.setDatePickedUp(null);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(null, List.of()), USERNAME));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Pickup date is required"), e.getErrors());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutNotAnEmployee() {
+    rental.setDatePickedUp(null);
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertNull(rental.getDatePickedUp());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutAlreadyReturned() {
+    rental.setDateReturned(Date.valueOf("2026-10-03"));
+    stubRental();
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    assertEquals(List.of("Rental 42 has already been returned"), e.getErrors());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutToolNotInRental() {
+    rental.setDatePickedUp(null);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+    ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"),
+        List.of(new ToolConditionEntryDto(99, ToolCondition.GOOD, null, false)));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, request, USERNAME));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Tool 99 is not part of rental 42"), e.getErrors());
+    assertNull(rental.getDatePickedUp());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutNoReservedTools() {
+    rental.setDatePickedUp(null);
+    stubRental();
+    stubEmployee();
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID, new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    assertEquals(List.of("Rental 42 has no reserved tools"), e.getErrors());
+    assertNull(rental.getDatePickedUp());
+    assertNothingSaved();
+  }
+
   // Return
+
+  @Test
+  public void testProcessReturnNoReservedTools() {
+    stubRental();
+    stubEmployee();
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.processReturn(RENTAL_ID, new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    assertEquals(List.of("Rental 42 has no reserved tools"), e.getErrors());
+    assertNull(rental.getDateReturned());
+    assertNothingSaved();
+  }
 
   @Test
   public void testProcessReturn() {
@@ -238,7 +371,7 @@ public class RentalServiceTests {
     stubReservations();
     stubSaves();
 
-    Rental result = service.processReturn(RENTAL_ID, validReturnRequest());
+    Rental result = service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME);
 
     assertEquals(Date.valueOf("2026-10-04"), result.getDateReturned());
     assertEquals(ToolStatus.AWAITING_INSPECTION, drill.getStatus());
@@ -262,7 +395,7 @@ public class RentalServiceTests {
     stubReservations();
     stubSaves();
 
-    Rental result = service.processReturn(RENTAL_ID, validReturnRequest());
+    Rental result = service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME);
 
     assertEquals(ToolStatus.REMOVED, drill.getStatus());
     assertEquals(ToolCondition.GOOD, drill.getCondition());
@@ -274,7 +407,7 @@ public class RentalServiceTests {
   @Test
   public void testProcessReturnRentalNotFound() {
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, validReturnRequest()));
+        () -> service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME));
 
     assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
     assertNothingSaved();
@@ -286,7 +419,7 @@ public class RentalServiceTests {
     stubRental();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, validReturnRequest()));
+        () -> service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Rental 42 has already been returned"), e.getErrors());
@@ -300,7 +433,7 @@ public class RentalServiceTests {
     stubRental();
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, validReturnRequest()));
+        () -> service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME));
 
     assertEquals(HttpStatus.CONFLICT, e.getStatus());
     assertEquals(List.of("Rental 42 has not been picked up"), e.getErrors());
@@ -308,32 +441,15 @@ public class RentalServiceTests {
   }
 
   @Test
-  public void testProcessReturnEmployeeNotFound() {
-    stubRental();
-    when(employeeService.findEmployee(EMPLOYEE_ID))
-        .thenThrow(new HardwareStoreException(HttpStatus.NOT_FOUND, "Employee 7 not found"));
+  public void testProcessReturnNotAnEmployee() {
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, validReturnRequest()));
+        () -> service.processReturn(RENTAL_ID, validReturnRequest(), USERNAME));
 
-    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
-    assertEquals(List.of("Employee 7 not found"), e.getErrors());
-    assertNothingSaved();
-  }
-
-  @Test
-  public void testProcessReturnMissingEmployeeId() {
-    stubRental();
-    ToolReturnRequestDto request = validReturnRequest();
-    request.setEmployeeId(null);
-    when(employeeService.findEmployee(null))
-        .thenThrow(new HardwareStoreException(HttpStatus.BAD_REQUEST, "Employee ID is required"));
-
-    HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
-
-    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
-    assertEquals(List.of("Employee ID is required"), e.getErrors());
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertNull(rental.getDateReturned());
     assertNothingSaved();
   }
 
@@ -346,7 +462,7 @@ public class RentalServiceTests {
     request.getTools().get(0).setToolId(null);
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertTrue(e.getErrors().contains("Tool ID is required for every tool entry"));
@@ -359,11 +475,11 @@ public class RentalServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ToolReturnRequestDto request = new ToolReturnRequestDto(EMPLOYEE_ID, Date.valueOf("2026-10-04"),
+    ToolReturnRequestDto request = new ToolReturnRequestDto(Date.valueOf("2026-10-04"),
         List.of(new ToolConditionEntryDto(DRILL_ID, ToolCondition.GOOD, null, false)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("Tool 2 from rental 42 is missing from the return"), e.getErrors());
@@ -382,7 +498,7 @@ public class RentalServiceTests {
         new ToolConditionEntryDto(99, ToolCondition.GOOD, null, false)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("Tool 99 is not part of rental 42"), e.getErrors());
@@ -398,7 +514,7 @@ public class RentalServiceTests {
     request.setTools(List.of(request.getTools().get(0), request.getTools().get(1), request.getTools().get(0)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(List.of("Tool 1 is listed more than once"), e.getErrors());
     assertNothingSaved();
@@ -413,7 +529,7 @@ public class RentalServiceTests {
     request.getTools().get(1).setNotes("  ");
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("A repair reason is required for tool 2"), e.getErrors());
@@ -429,7 +545,7 @@ public class RentalServiceTests {
     request.setDateReturned(Date.valueOf("2026-09-30"));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(List.of("Return date cannot be before the pickup date"), e.getErrors());
     assertNothingSaved();
@@ -444,7 +560,7 @@ public class RentalServiceTests {
     request.setDateReturned(Date.valueOf(LocalDate.now().plusDays(1)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(List.of("Return date cannot be in the future"), e.getErrors());
     assertNothingSaved();
@@ -455,11 +571,11 @@ public class RentalServiceTests {
     stubRental();
     stubEmployee();
     stubReservations();
-    ToolReturnRequestDto request = new ToolReturnRequestDto(EMPLOYEE_ID, null,
+    ToolReturnRequestDto request = new ToolReturnRequestDto(null,
         List.of(new ToolConditionEntryDto(DRILL_ID, null, null, false)));
 
     HardwareStoreException e = assertThrows(HardwareStoreException.class,
-        () -> service.processReturn(RENTAL_ID, request));
+        () -> service.processReturn(RENTAL_ID, request, USERNAME));
 
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(3, e.getErrors().size());

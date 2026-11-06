@@ -4,7 +4,6 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 
 public class ToolVerificationRequestDto {
 
-  private Integer employeeId;
   private ToolCondition condition;
   private boolean passed;
   private String notes;
@@ -12,19 +11,10 @@ public class ToolVerificationRequestDto {
   public ToolVerificationRequestDto() {
   }
 
-  public ToolVerificationRequestDto(Integer employeeId, ToolCondition condition, boolean passed, String notes) {
-    this.employeeId = employeeId;
+  public ToolVerificationRequestDto(ToolCondition condition, boolean passed, String notes) {
     this.condition = condition;
     this.passed = passed;
     this.notes = notes;
-  }
-
-  public Integer getEmployeeId() {
-    return employeeId;
-  }
-
-  public void setEmployeeId(Integer employeeId) {
-    this.employeeId = employeeId;
   }
 
   public ToolCondition getCondition() {
