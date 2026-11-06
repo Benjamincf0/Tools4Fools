@@ -13,22 +13,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
@@ -37,7 +31,6 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
@@ -45,16 +38,9 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
-public class RentalIntegrationTests {
+public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   private static final int UNKNOWN_ID = Integer.MAX_VALUE;
-  private static final String USERNAME = "test-employee";
-  private static final String PASSWORD = "test-password";
-
-  @Autowired
-  private TestRestTemplate client;
 
   @Autowired
   private ToolTypeRepository toolTypeRepository;
@@ -68,15 +54,10 @@ public class RentalIntegrationTests {
   private RentalRepository rentalRepository;
   @Autowired
   private EmployeeRepository employeeRepository;
-  @Autowired
-  private AccountRepository accountRepository;
-  @Autowired
-  private PasswordEncoder passwordEncoder;
 
   private Tool drill;
   private Tool saw;
   private Employee employee;
-  private HttpHeaders authHeaders;
   private Rental rental;
 
   @BeforeEach
@@ -89,13 +70,10 @@ public class RentalIntegrationTests {
     rental = rentalRepository.save(new Rental(Date.valueOf("2026-10-01"), Date.valueOf("2026-10-05"), null, null));
     toolReservationRepository.save(new ToolReservation(drill, rental));
     toolReservationRepository.save(new ToolReservation(saw, rental));
-    accountRepository.save(new Account(USERNAME, passwordEncoder.encode(PASSWORD), "employee@test.com"));
-    authHeaders = new LoginTestDriver(client).login(USERNAME, PASSWORD).headers();
   }
 
   @AfterEach
   public void clearDatabase() {
-    accountRepository.deleteAll();
     toolReservationRepository.deleteAll();
     rentalRepository.deleteAll();
     toolNoteRepository.deleteAll();
