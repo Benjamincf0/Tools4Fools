@@ -18,15 +18,17 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
@@ -35,6 +37,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
@@ -47,6 +50,8 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 public class RentalIntegrationTests {
 
   private static final int UNKNOWN_ID = Integer.MAX_VALUE;
+  private static final String USERNAME = "test-employee";
+  private static final String PASSWORD = "test-password";
 
   @Autowired
   private TestRestTemplate client;
@@ -63,10 +68,15 @@ public class RentalIntegrationTests {
   private RentalRepository rentalRepository;
   @Autowired
   private EmployeeRepository employeeRepository;
+  @Autowired
+  private AccountRepository accountRepository;
+  @Autowired
+  private PasswordEncoder passwordEncoder;
 
   private Tool drill;
   private Tool saw;
   private Employee employee;
+  private HttpHeaders authHeaders;
   private Rental rental;
 
   @BeforeEach
@@ -79,10 +89,13 @@ public class RentalIntegrationTests {
     rental = rentalRepository.save(new Rental(Date.valueOf("2026-10-01"), Date.valueOf("2026-10-05"), null, null));
     toolReservationRepository.save(new ToolReservation(drill, rental));
     toolReservationRepository.save(new ToolReservation(saw, rental));
+    accountRepository.save(new Account(USERNAME, passwordEncoder.encode(PASSWORD), "employee@test.com"));
+    authHeaders = new LoginTestDriver(client).login(USERNAME, PASSWORD).headers();
   }
 
   @AfterEach
   public void clearDatabase() {
+    accountRepository.deleteAll();
     toolReservationRepository.deleteAll();
     rentalRepository.deleteAll();
     toolNoteRepository.deleteAll();
@@ -99,7 +112,7 @@ public class RentalIntegrationTests {
   @Test
   public void testGetRental() {
     ResponseEntity<RentalResponseDto> response =
-        client.getForEntity("/rentals/" + rental.getId(), RentalResponseDto.class);
+        client.exchange("/rentals/" + rental.getId(), HttpMethod.GET, new HttpEntity<>(authHeaders), RentalResponseDto.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     RentalResponseDto body = response.getBody();
@@ -112,7 +125,7 @@ public class RentalIntegrationTests {
   @Test
   public void testGetRentalNotFound() {
     ResponseEntity<ErrorResponseDto> response =
-        client.getForEntity("/rentals/" + UNKNOWN_ID, ErrorResponseDto.class);
+        client.exchange("/rentals/" + UNKNOWN_ID, HttpMethod.GET, new HttpEntity<>(authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     assertEquals(List.of("Rental " + UNKNOWN_ID + " not found"), response.getBody().getErrors());
@@ -124,7 +137,7 @@ public class RentalIntegrationTests {
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.FAIR, "Scuffed casing", false)));
 
     ResponseEntity<RentalResponseDto> response =
-        client.postForEntity("/rentals/" + rental.getId() + "/checkout", request, RentalResponseDto.class);
+        client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(request, authHeaders), RentalResponseDto.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertNotNull(response.getBody().getDatePickedUp());
@@ -141,7 +154,7 @@ public class RentalIntegrationTests {
     ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-02"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
-        client.postForEntity("/rentals/" + rental.getId() + "/checkout", request, ErrorResponseDto.class);
+        client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     assertEquals(List.of("Rental " + rental.getId() + " has already been picked up"), response.getBody().getErrors());
@@ -156,7 +169,7 @@ public class RentalIntegrationTests {
     ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(employee.getId(), Date.valueOf("2026-10-01"), List.of());
 
     ResponseEntity<ErrorResponseDto> response =
-        client.postForEntity("/rentals/" + rental.getId() + "/checkout", request, ErrorResponseDto.class);
+        client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     assertEquals(List.of("Tool " + drill.getId() + " is currently checked out with another rental"),
@@ -172,7 +185,7 @@ public class RentalIntegrationTests {
         new ToolConditionEntryDto(saw.getId(), ToolCondition.DAMAGED, "Blade cracked", true)));
 
     ResponseEntity<RentalResponseDto> response =
-        client.postForEntity("/rentals/" + rental.getId() + "/return", request, RentalResponseDto.class);
+        client.postForEntity("/rentals/" + rental.getId() + "/return", new HttpEntity<>(request, authHeaders), RentalResponseDto.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertTrue(response.getBody().isReturned());
@@ -192,7 +205,7 @@ public class RentalIntegrationTests {
         List.of(new ToolConditionEntryDto(drill.getId(), ToolCondition.GOOD, null, false)));
 
     ResponseEntity<ErrorResponseDto> response =
-        client.postForEntity("/rentals/" + rental.getId() + "/return", request, ErrorResponseDto.class);
+        client.postForEntity("/rentals/" + rental.getId() + "/return", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(List.of("Tool " + saw.getId() + " from rental " + rental.getId() + " is missing from the return"),
@@ -205,14 +218,12 @@ public class RentalIntegrationTests {
   @Test
   public void testProcessReturnInvalidCondition() {
     markPickedUp();
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(MediaType.APPLICATION_JSON);
     String body = """
         {"employeeId": %d, "dateReturned": "2026-10-04",
          "tools": [{"toolId": %d, "condition": "BROKEN"}]}""".formatted(employee.getId(), drill.getId());
 
     ResponseEntity<ErrorResponseDto> response = client.postForEntity(
-        "/rentals/" + rental.getId() + "/return", new HttpEntity<>(body, headers), ErrorResponseDto.class);
+        "/rentals/" + rental.getId() + "/return", new HttpEntity<>(body, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(List.of("Request body is missing or malformed"), response.getBody().getErrors());

@@ -13,19 +13,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
@@ -36,6 +42,8 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 public class ToolIntegrationTests {
 
   private static final int UNKNOWN_ID = Integer.MAX_VALUE;
+  private static final String USERNAME = "test-employee";
+  private static final String PASSWORD = "test-password";
 
   @Autowired
   private TestRestTemplate client;
@@ -48,9 +56,14 @@ public class ToolIntegrationTests {
   private ToolNoteRepository toolNoteRepository;
   @Autowired
   private EmployeeRepository employeeRepository;
+  @Autowired
+  private AccountRepository accountRepository;
+  @Autowired
+  private PasswordEncoder passwordEncoder;
 
   private Tool drill;
   private Employee employee;
+  private HttpHeaders authHeaders;
 
   @BeforeEach
   public void setUp() {
@@ -58,10 +71,13 @@ public class ToolIntegrationTests {
     ToolType toolType = toolTypeRepository.save(new ToolType("Drill", 24.99, false));
     drill = toolRepository.save(new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, toolType));
     employee = employeeRepository.save(new Employee());
+    accountRepository.save(new Account(USERNAME, passwordEncoder.encode(PASSWORD), "employee@test.com"));
+    authHeaders = new LoginTestDriver(client).login(USERNAME, PASSWORD).headers();
   }
 
   @AfterEach
   public void clearDatabase() {
+    accountRepository.deleteAll();
     toolNoteRepository.deleteAll();
     toolRepository.deleteAll();
     employeeRepository.deleteAll();
@@ -76,7 +92,7 @@ public class ToolIntegrationTests {
         new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
 
     ResponseEntity<ToolResponseDto> response =
-        client.postForEntity("/tools/" + drill.getId() + "/verification", request, ToolResponseDto.class);
+        client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ToolResponseDto.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
@@ -90,7 +106,7 @@ public class ToolIntegrationTests {
         new ToolVerificationRequestDto(employee.getId(), ToolCondition.GOOD, true, null);
 
     ResponseEntity<ErrorResponseDto> response =
-        client.postForEntity("/tools/" + drill.getId() + "/verification", request, ErrorResponseDto.class);
+        client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     assertEquals(List.of("Tool " + drill.getId() + " is not awaiting inspection or repair (status: IN_CIRCULATION)"),
@@ -103,7 +119,7 @@ public class ToolIntegrationTests {
     toolNoteRepository.save(new ToolNote(Date.valueOf("2026-10-04"), "Clean", ToolCondition.GOOD, drill, employee));
 
     ResponseEntity<ToolNoteResponseDto[]> response =
-        client.getForEntity("/tools/" + drill.getId() + "/notes", ToolNoteResponseDto[].class);
+        client.exchange("/tools/" + drill.getId() + "/notes", HttpMethod.GET, new HttpEntity<>(authHeaders), ToolNoteResponseDto[].class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertEquals(1, response.getBody().length);
@@ -114,7 +130,7 @@ public class ToolIntegrationTests {
   @Test
   public void testGetToolNotesToolNotFound() {
     ResponseEntity<ErrorResponseDto> response =
-        client.getForEntity("/tools/" + UNKNOWN_ID + "/notes", ErrorResponseDto.class);
+        client.exchange("/tools/" + UNKNOWN_ID + "/notes", HttpMethod.GET, new HttpEntity<>(authHeaders), ErrorResponseDto.class);
 
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     assertEquals(List.of("Tool not found."), response.getBody().getErrors());
