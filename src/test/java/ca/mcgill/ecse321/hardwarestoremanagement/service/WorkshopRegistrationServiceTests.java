@@ -12,11 +12,12 @@ import java.time.*;
 import org.junit.jupiter.api.*;
 
 class WorkshopRegistrationServiceTests {
-  final String actor = "alice";
+  final int actor = 1;
   WorkshopRepository workshops;
   WorkshopRegistrationRepository registrations;
   PaymentRepository payments;
   AccountRepository accounts;
+  CustomerRepository customers;
   WorkshopPaymentGateway gateway;
   WorkshopRegistrationService service;
   Workshop workshop;
@@ -28,15 +29,16 @@ class WorkshopRegistrationServiceTests {
     registrations = mock(WorkshopRegistrationRepository.class);
     payments = mock(PaymentRepository.class);
     accounts = mock(AccountRepository.class);
+    customers = mock(CustomerRepository.class);
     gateway = mock(WorkshopPaymentGateway.class);
     service =
         new WorkshopRegistrationService(
-            workshops, registrations, payments, accounts, gateway, clock);
+            workshops, registrations, payments, accounts, customers, gateway, clock);
     Account a = new Account("alice", "hash", "a@example.com");
     Customer c = new Customer();
     c.setId(3);
     a.addRole(c);
-    when(accounts.findAccountByUsername(actor)).thenReturn(a);
+    when(accounts.findForWorkshopRegistration(actor)).thenReturn(a);
     workshop =
         new Workshop(
             Date.valueOf("2026-11-09"),

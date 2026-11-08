@@ -1,8 +1,9 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
-import java.security.Principal;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopDtos;
+import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.WorkshopRegistrationService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -30,10 +31,12 @@ public class WorkshopRegistrationController {
   @PostMapping("/{id}/registrations")
   @ResponseStatus(HttpStatus.CREATED)
   public WorkshopDtos.Registration register(
-      Principal principal,
+      HttpSession session,
       @PathVariable int id,
       @Valid @RequestBody WorkshopDtos.Register request) {
-    return workshops.register(
-        principal.getName(), id, request.paymentToken());
+    Object accountId = session.getAttribute("accountId");
+    if (!(accountId instanceof Integer actorId))
+      throw new HardwareStoreException(HttpStatus.UNAUTHORIZED, "Please log in again");
+    return workshops.register(actorId, id, request.paymentToken());
   }
 }

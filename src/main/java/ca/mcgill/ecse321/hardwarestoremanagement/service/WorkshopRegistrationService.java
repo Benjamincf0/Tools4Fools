@@ -19,6 +19,7 @@ public class WorkshopRegistrationService {
   private final WorkshopRegistrationRepository registrations;
   private final PaymentRepository payments;
   private final AccountRepository accounts;
+  private final CustomerRepository customers;
   private final WorkshopPaymentGateway gateway;
   private final Clock clock;
 
@@ -27,12 +28,14 @@ public class WorkshopRegistrationService {
       WorkshopRegistrationRepository registrations,
       PaymentRepository payments,
       AccountRepository accounts,
+      CustomerRepository customers,
       WorkshopPaymentGateway gateway,
       Clock clock) {
     this.workshops = workshops;
     this.registrations = registrations;
     this.payments = payments;
     this.accounts = accounts;
+    this.customers = customers;
     this.gateway = gateway;
     this.clock = clock;
   }
@@ -55,7 +58,7 @@ public class WorkshopRegistrationService {
 
   /** Payment and registration records commit together; workshop lock protects seat availability. */
   @Transactional
-  public WorkshopDtos.Registration register(String actor, int id, String paymentToken) {
+  public WorkshopDtos.Registration register(int actor, int id, String paymentToken) {
     Customer customer = customer(actor);
     Workshop workshop = workshops.findForRegistration(id);
     if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
@@ -83,14 +86,24 @@ public class WorkshopRegistrationService {
         registrations.save(new WorkshopRegistration(customer, workshop, payment)));
   }
 
-  private Customer customer(String username) {
-    Account account = accounts.findAccountByUsername(username);
+  /** Reuse one purchase identity per account, including employees created before FR10. */
+  private Customer customer(int accountId) {
+    Account account = accounts.findForWorkshopRegistration(accountId);
     if (account == null) throw error(HttpStatus.UNAUTHORIZED, "Login required");
-    return account.getRole().stream()
-        .filter(Customer.class::isInstance)
-        .map(Customer.class::cast)
-        .findFirst()
-        .orElseThrow(() -> error(HttpStatus.FORBIDDEN, "A customer role is required"));
+    Customer existing =
+        account.getRole().stream()
+            .filter(Customer.class::isInstance)
+            .map(Customer.class::cast)
+            .findFirst()
+            .orElse(null);
+    if (existing != null) return existing;
+    if (account.getRole().stream().noneMatch(Employee.class::isInstance))
+      throw error(HttpStatus.FORBIDDEN, "Only customers and employees can register for workshops");
+    Customer customer = customers.save(new Customer());
+    if (!account.addRole(customer))
+      throw error(HttpStatus.CONFLICT, "Account roles are inconsistent");
+    accounts.save(account);
+    return customer;
   }
 
   private Instant start(Workshop workshop) {

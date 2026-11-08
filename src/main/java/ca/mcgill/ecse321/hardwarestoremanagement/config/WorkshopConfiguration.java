@@ -13,22 +13,15 @@ public class WorkshopConfiguration {
     return Clock.system(java.time.ZoneId.of("America/Toronto"));
   }
 
-  /** Explicit local demonstration mode; does not charge money. */
+  /** Course simulation: confirms a test payment without charging real money. */
   @Bean
-  @Profile("demo-payments")
-  public WorkshopPaymentGateway demoWorkshopPayments() {
+  public WorkshopPaymentGateway workshopPayments() {
     return (token, amount) -> {
-      if (!"demo-approved".equals(token))
-        throw new HardwareStoreException(HttpStatus.PAYMENT_REQUIRED, "Demo payment declined");
-    };
-  }
-
-  @Bean
-  @Profile("!demo-payments")
-  public WorkshopPaymentGateway unavailableWorkshopPayments() {
-    return (token, amount) -> {
-      throw new HardwareStoreException(
-          HttpStatus.SERVICE_UNAVAILABLE, "Payment provider is not configured");
+      if (!Double.isFinite(amount) || amount < 0)
+        throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Payment amount is invalid");
+      // Keep the original demo token accepted for existing test drivers and clients.
+      if (!"sim-approved".equals(token) && !"demo-approved".equals(token))
+        throw new HardwareStoreException(HttpStatus.PAYMENT_REQUIRED, "Simulated payment declined");
     };
   }
 }
