@@ -21,7 +21,7 @@ public class Tool
   // ENUMERATIONS
   //------------------------
 
-  public enum ToolStatus { IN_CIRCULATION, UNDER_REPAIR, REMOVED }
+  public enum ToolStatus { IN_CIRCULATION, AWAITING_INSPECTION, UNDER_REPAIR, REMOVED }
 
   //------------------------
   // MEMBER VARIABLES

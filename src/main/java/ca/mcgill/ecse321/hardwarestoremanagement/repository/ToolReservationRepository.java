@@ -1,6 +1,10 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
+import java.util.List;
+
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
@@ -9,6 +13,17 @@ public interface ToolReservationRepository extends CrudRepository<ToolReservatio
 
     /** Finds the tool reservation by its key, or returns null if not found. */
     ToolReservation findToolReservationByKey(ToolReservation.Key key);
+
+    List<ToolReservation> findByKeyReservesId(int serviceId);
+
+    @Query("""
+        SELECT COUNT(tr) > 0 FROM ToolReservation tr
+        JOIN Rental r ON r.id = tr.key.reserves.id
+        WHERE tr.key.reservedFor.id = :toolId
+          AND r.id <> :rentalId
+          AND r.datePickedUp IS NOT NULL
+          AND r.dateReturned IS NULL""")
+    boolean isCheckedOutByAnotherRental(@Param("toolId") int toolId, @Param("rentalId") int rentalId);
 
     boolean existsByKey_ReservedFor(Tool tool);
 
