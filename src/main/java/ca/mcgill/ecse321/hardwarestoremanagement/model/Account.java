@@ -94,6 +94,7 @@ public class Account
     return username;
   }
 
+  @com.fasterxml.jackson.annotation.JsonIgnore
   public String getPasswordHash()
   {
     return passwordHash;
@@ -238,7 +239,6 @@ public class Account
     return super.toString() + "["+
             "id" + ":" + getId()+ "," +
             "username" + ":" + getUsername()+ "," +
-            "passwordHash" + ":" + getPasswordHash()+ "," +
             "email" + ":" + getEmail()+ "]";
   }
 }
