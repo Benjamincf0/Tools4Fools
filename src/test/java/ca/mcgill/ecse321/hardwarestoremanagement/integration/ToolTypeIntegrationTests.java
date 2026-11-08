@@ -47,6 +47,11 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     return client.exchange(url, method, new HttpEntity<>(body, authHeaders), responseType);
   }
 
+  /** Sends a request as a logged-in manager, for the manager-only endpoints. */
+  private <T> ResponseEntity<T> sendAsManager(HttpMethod method, String url, Object body, Class<T> responseType) {
+    return client.exchange(url, method, new HttpEntity<>(body, logInAsManager()), responseType);
+  }
+
   /** Saves a tool type directly through the persistence layer and returns its generated ID. */
   private int existingToolType(String name) {
     return toolTypeRepo.save(new ToolType(name, 20.0, false)).getId();
@@ -61,7 +66,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response =
-        send(HttpMethod.POST, "/tool-types", request, ToolTypeResponseDto.class);
+        sendAsManager(HttpMethod.POST, "/tool-types", request, ToolTypeResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -80,7 +85,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 0, false);
 
     // Act
-    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
@@ -94,7 +99,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
 
     // Act
-    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -156,7 +161,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true);
 
     // Act
-    ResponseEntity<ToolTypeResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
+    ResponseEntity<ToolTypeResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -174,7 +179,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
 
     // Act
-    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + MISSING_ID, request, ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + MISSING_ID, request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
@@ -188,7 +193,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Saw", 20.0, false);
 
     // Act
-    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + id, request, ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + id, request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -203,7 +208,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     int id = existingToolType("Drill");
 
     // Act
-    ResponseEntity<Void> response = send(HttpMethod.DELETE, "/tool-types/" + id, null, Void.class);
+    ResponseEntity<Void> response = sendAsManager(HttpMethod.DELETE, "/tool-types/" + id, null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
@@ -218,7 +223,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
         toolTypeRepo.findToolTypeById(id)));
 
     // Act
-    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.DELETE, "/tool-types/" + id, null, ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.DELETE, "/tool-types/" + id, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -230,9 +235,52 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
   public void testDeleteToolTypeNotFound() {
     // Act
     ResponseEntity<ErrorResponseDto> response =
-        send(HttpMethod.DELETE, "/tool-types/" + MISSING_ID, null, ErrorResponseDto.class);
+        sendAsManager(HttpMethod.DELETE, "/tool-types/" + MISSING_ID, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+  }
+
+  // Manager-only writes: the logged-in test employee is not a manager
+
+  @Test
+  public void testCreateToolTypeNotManager() {
+    // Arrange
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only managers can perform this action"), response.getBody().getErrors());
+    assertEquals(0, toolTypeRepo.count());
+  }
+
+  @Test
+  public void testUpdateToolTypeNotManager() {
+    // Arrange
+    int id = existingToolType("Drill");
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true);
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + id, request, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals("Drill", toolTypeRepo.findToolTypeById(id).getName());
+  }
+
+  @Test
+  public void testDeleteToolTypeNotManager() {
+    // Arrange
+    int id = existingToolType("Drill");
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.DELETE, "/tool-types/" + id, null, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertNotNull(toolTypeRepo.findToolTypeById(id));
   }
 }
