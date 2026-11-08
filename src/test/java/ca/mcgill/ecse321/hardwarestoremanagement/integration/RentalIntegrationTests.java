@@ -236,7 +236,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     ToolRequestDto directUpdate =
         new ToolRequestDto(drill.getType().getId(), "001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.FAIR);
     ResponseEntity<ErrorResponseDto> updateResponse = client.exchange("/tools/" + drill.getId(), HttpMethod.PUT,
-        new HttpEntity<>(directUpdate, authHeaders), ErrorResponseDto.class);
+        new HttpEntity<>(directUpdate, logInAsManager()), ErrorResponseDto.class);
     assertEquals(HttpStatus.CONFLICT, updateResponse.getStatusCode());
 
     ToolVerificationRequestDto verification =
@@ -261,7 +261,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   public void testProcessReturnKeepsToolRemovedWhileOut() {
     assertEquals(HttpStatus.OK, checkout(rental, "2026-10-01"));
     ResponseEntity<Void> removal = client.exchange("/tools/" + drill.getId(), HttpMethod.DELETE,
-        new HttpEntity<>(authHeaders), Void.class);
+        new HttpEntity<>(logInAsManager()), Void.class);
     assertEquals(HttpStatus.NO_CONTENT, removal.getStatusCode());
 
     ToolReturnRequestDto request = new ToolReturnRequestDto(Date.valueOf("2026-10-04"), List.of(
