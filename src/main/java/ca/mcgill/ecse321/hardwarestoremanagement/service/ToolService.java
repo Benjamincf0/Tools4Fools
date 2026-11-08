@@ -39,6 +39,9 @@ public class ToolService {
     @Autowired
     private EmployeeService employeeService;
 
+    @Autowired
+    private ManagerService managerService;
+
     private void validateTool(String serialNumber, ToolStatus status, ToolCondition condition) {
         if (serialNumber == null || serialNumber.isEmpty() || status == null || condition == null) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST,
@@ -60,7 +63,9 @@ public class ToolService {
     }
 
     @Transactional
-    public Tool createTool(String serialNumber, ToolStatus status, ToolCondition condition, int typeId) {
+    public Tool createTool(String serialNumber, ToolStatus status, ToolCondition condition, int typeId,
+            String username) {
+        managerService.findManager(username);
         ToolType toolType = toolTypeService.getToolType(typeId);
         validateTool(serialNumber, status, condition);
         if (status == ToolStatus.AWAITING_INSPECTION) {
@@ -75,7 +80,9 @@ public class ToolService {
     }
 
     @Transactional
-    public Tool updateTool(int id, String serialNumber, ToolStatus status, ToolCondition condition, int typeId) {
+    public Tool updateTool(int id, String serialNumber, ToolStatus status, ToolCondition condition, int typeId,
+            String username) {
+        managerService.findManager(username);
         ToolType toolType = toolTypeService.getToolType(typeId);
         validateTool(serialNumber, status, condition);
         Tool t = getToolById(id);
@@ -96,7 +103,8 @@ public class ToolService {
     }
 
     @Transactional
-    public void removeTool(int id) {
+    public void removeTool(int id, String username) {
+        managerService.findManager(username);
         Tool t = getToolById(id); // 404 if missing
         if (toolNoteRepo.existsByTool(t) || toolReservationRepo.existsByKey_ReservedFor(t)) {
             // The tool has history, so keep it and mark it as removed from circulation
