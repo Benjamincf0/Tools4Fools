@@ -1,0 +1,108 @@
+package ca.mcgill.ecse321.hardwarestoremanagement.service;
+
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopDtos;
+import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.*;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.*;
+import java.sql.Date;
+import java.sql.Time;
+import java.time.*;
+import java.util.List;
+import java.util.stream.StreamSupport;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class WorkshopRegistrationService {
+  private final WorkshopRepository workshops;
+  private final WorkshopRegistrationRepository registrations;
+  private final PaymentRepository payments;
+  private final AccountRepository accounts;
+  private final WorkshopPaymentGateway gateway;
+  private final Clock clock;
+
+  public WorkshopRegistrationService(
+      WorkshopRepository workshops,
+      WorkshopRegistrationRepository registrations,
+      PaymentRepository payments,
+      AccountRepository accounts,
+      WorkshopPaymentGateway gateway,
+      Clock clock) {
+    this.workshops = workshops;
+    this.registrations = registrations;
+    this.payments = payments;
+    this.accounts = accounts;
+    this.gateway = gateway;
+    this.clock = clock;
+  }
+
+  @Transactional(readOnly = true)
+  public List<WorkshopDtos.Response> browse() {
+    return StreamSupport.stream(workshops.findAll().spliterator(), false)
+        .filter(w -> start(w).isAfter(clock.instant()))
+        .sorted(java.util.Comparator.comparing(this::start))
+        .map(w -> new WorkshopDtos.Response(w, registrations.countByWorkshopId(w.getId())))
+        .toList();
+  }
+
+  @Transactional(readOnly = true)
+  public WorkshopDtos.Response details(int id) {
+    Workshop workshop = workshops.findWorkshopById(id);
+    if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
+    return new WorkshopDtos.Response(workshop, registrations.countByWorkshopId(id));
+  }
+
+  /** Payment and registration records commit together; workshop lock protects seat availability. */
+  @Transactional
+  public WorkshopDtos.Registration register(String actor, int id, String paymentToken) {
+    Customer customer = customer(actor);
+    Workshop workshop = workshops.findForRegistration(id);
+    if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
+    if (!clock.instant().isBefore(start(workshop).minus(Duration.ofHours(24))))
+      throw error(HttpStatus.CONFLICT, "Registration closes 24 hours before the workshop");
+    if (registrations.existsByCustomerIdAndWorkshopId(customer.getId(), id))
+      throw error(HttpStatus.CONFLICT, "Already registered for this workshop");
+    if (registrations.countByWorkshopId(id) >= workshop.getCapacity())
+      throw error(HttpStatus.CONFLICT, "Workshop is full");
+    if (paymentToken == null || paymentToken.isBlank())
+      throw error(HttpStatus.BAD_REQUEST, "Payment token is required");
+    if (!Double.isFinite(workshop.getPrice()) || workshop.getPrice() < 0)
+      throw error(HttpStatus.CONFLICT, "Workshop price is invalid");
+    gateway.pay(paymentToken, workshop.getPrice());
+    LocalDateTime now = LocalDateTime.now(clock);
+    Payment payment =
+        payments.save(
+            new Payment(
+                workshop.getPrice(),
+                Date.valueOf(now.toLocalDate()),
+                Time.valueOf(now.toLocalTime()),
+                customer,
+                workshop));
+    return new WorkshopDtos.Registration(
+        registrations.save(new WorkshopRegistration(customer, workshop, payment)));
+  }
+
+  private Customer customer(String username) {
+    Account account = accounts.findAccountByUsername(username);
+    if (account == null) throw error(HttpStatus.UNAUTHORIZED, "Login required");
+    return account.getRole().stream()
+        .filter(Customer.class::isInstance)
+        .map(Customer.class::cast)
+        .findFirst()
+        .orElseThrow(() -> error(HttpStatus.FORBIDDEN, "A customer role is required"));
+  }
+
+  private Instant start(Workshop workshop) {
+    if (workshop.getStartDate() == null || workshop.getStartTime() == null)
+      throw error(HttpStatus.CONFLICT, "Workshop schedule is incomplete");
+    return LocalDateTime.of(
+            workshop.getStartDate().toLocalDate(), workshop.getStartTime().toLocalTime())
+        .atZone(clock.getZone())
+        .toInstant();
+  }
+
+  private static HardwareStoreException error(HttpStatus status, String message) {
+    return new HardwareStoreException(status, message);
+  }
+}

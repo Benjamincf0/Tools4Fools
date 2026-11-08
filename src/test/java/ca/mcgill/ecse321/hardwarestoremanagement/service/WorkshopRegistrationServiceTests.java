@@ -1,0 +1,118 @@
+package ca.mcgill.ecse321.hardwarestoremanagement.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.*;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.*;
+import java.sql.Date;
+import java.sql.Time;
+import java.time.*;
+import org.junit.jupiter.api.*;
+
+class WorkshopRegistrationServiceTests {
+  final String actor = "alice";
+  WorkshopRepository workshops;
+  WorkshopRegistrationRepository registrations;
+  PaymentRepository payments;
+  AccountRepository accounts;
+  WorkshopPaymentGateway gateway;
+  WorkshopRegistrationService service;
+  Workshop workshop;
+  Clock clock = Clock.fixed(Instant.parse("2026-11-07T15:00:00Z"), ZoneId.of("America/Toronto"));
+
+  @BeforeEach
+  void setup() {
+    workshops = mock(WorkshopRepository.class);
+    registrations = mock(WorkshopRegistrationRepository.class);
+    payments = mock(PaymentRepository.class);
+    accounts = mock(AccountRepository.class);
+    gateway = mock(WorkshopPaymentGateway.class);
+    service =
+        new WorkshopRegistrationService(
+            workshops, registrations, payments, accounts, gateway, clock);
+    Account a = new Account("alice", "hash", "a@example.com");
+    Customer c = new Customer();
+    c.setId(3);
+    a.addRole(c);
+    when(accounts.findAccountByUsername(actor)).thenReturn(a);
+    workshop =
+        new Workshop(
+            Date.valueOf("2026-11-09"),
+            Date.valueOf("2026-11-09"),
+            Time.valueOf("10:00:00"),
+            Time.valueOf("12:00:00"),
+            2,
+            40,
+            new Employee());
+    workshop.setId(1);
+    when(workshops.findForRegistration(1)).thenReturn(workshop);
+    when(payments.save(any())).thenAnswer(i -> i.getArgument(0));
+    when(registrations.save(any())).thenAnswer(i -> i.getArgument(0));
+  }
+
+  @Test
+  void successfulRegistrationRecordsServerPrice() {
+    var result = service.register(actor, 1, "token");
+    assertEquals(40, result.amount());
+    verify(gateway).pay("token", 40);
+    verify(registrations).save(any());
+    verify(payments).save(any());
+  }
+
+  @Test
+  void exactCutoffAndLaterAreClosed() {
+    workshop.setStartDate(Date.valueOf("2026-11-08"));
+    assertEquals(
+        409,
+        assertThrows(HardwareStoreException.class, () -> service.register(actor, 1, "token"))
+            .getStatus()
+            .value());
+    verifyNoInteractions(gateway);
+    verify(payments, never()).save(any());
+  }
+
+  @Test
+  void oneSecondBeforeCutoffIsOpen() {
+    workshop.setStartDate(Date.valueOf("2026-11-08"));
+    workshop.setStartTime(Time.valueOf("10:00:01"));
+    service.register(actor, 1, "token");
+    verify(gateway).pay("token", 40);
+  }
+
+  @Test
+  void duplicateDoesNotCharge() {
+    when(registrations.existsByCustomerIdAndWorkshopId(3, 1)).thenReturn(true);
+    assertThrows(HardwareStoreException.class, () -> service.register(actor, 1, "token"));
+    verifyNoInteractions(gateway);
+  }
+
+  @Test
+  void fullWorkshopDoesNotCharge() {
+    when(registrations.countByWorkshopId(1)).thenReturn(2L);
+    assertThrows(HardwareStoreException.class, () -> service.register(actor, 1, "token"));
+    verifyNoInteractions(gateway);
+  }
+
+  @Test
+  void declinedPaymentWritesNothing() {
+    doThrow(
+            new HardwareStoreException(
+                org.springframework.http.HttpStatus.PAYMENT_REQUIRED, "declined"))
+        .when(gateway)
+        .pay(anyString(), anyDouble());
+    assertThrows(HardwareStoreException.class, () -> service.register(actor, 1, "token"));
+    verify(payments, never()).save(any());
+    verify(registrations, never()).save(any());
+  }
+
+  @Test
+  void missingWorkshopIs404() {
+    assertEquals(
+        404,
+        assertThrows(HardwareStoreException.class, () -> service.register(actor, 99, "token"))
+            .getStatus()
+            .value());
+  }
+}

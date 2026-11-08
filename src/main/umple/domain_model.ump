@@ -189,3 +189,11 @@ association {
 }
 
 enum DiscountRuleType {TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH, WORKSHOPS_ATTENDED_IN_LAST_YEAR};
+
+// FR4: a paid workshop seat; duplicate seats are prevented by the persistence constraint.
+class WorkshopRegistration {
+  int id;
+}
+association { 0..* WorkshopRegistration registrations -> 1 Customer customer; }
+association { 0..* WorkshopRegistration registrations -> 1 Workshop workshop; }
+association { 0..1 WorkshopRegistration registration -> 1 Payment payment; }
