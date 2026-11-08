@@ -11,8 +11,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Manager;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ManagerRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -21,6 +23,7 @@ public abstract class AuthenticatedIntegrationTest {
   private static final String USERNAME = "test-employee";
   private static final String PASSWORD = "test-password";
   private static final String NON_EMPLOYEE_USERNAME = "test-non-employee";
+  private static final String MANAGER_USERNAME = "test-manager";
 
   @Autowired
   protected TestRestTemplate client;
@@ -29,6 +32,8 @@ public abstract class AuthenticatedIntegrationTest {
   private AccountRepository accountRepository;
   @Autowired
   private EmployeeRepository employeeRepository;
+  @Autowired
+  private ManagerRepository managerRepository;
   @Autowired
   private PasswordEncoder passwordEncoder;
 
@@ -49,10 +54,19 @@ public abstract class AuthenticatedIntegrationTest {
   public void removeTestAccount() {
     accountRepository.deleteAll();
     employeeRepository.delete(employee);
+    managerRepository.deleteAll();
   }
 
   protected HttpHeaders logInWithoutEmployeeRole() {
     accountRepository.save(new Account(NON_EMPLOYEE_USERNAME, passwordEncoder.encode(PASSWORD), "other@test.com"));
     return new LoginTestDriver(client).login(NON_EMPLOYEE_USERNAME, PASSWORD).headers();
+  }
+
+  protected HttpHeaders logInAsManager() {
+    Manager manager = managerRepository.save(new Manager());
+    Account account = new Account(MANAGER_USERNAME, passwordEncoder.encode(PASSWORD), "manager@test.com");
+    account.addRole(manager);
+    accountRepository.save(account);
+    return new LoginTestDriver(client).login(MANAGER_USERNAME, PASSWORD).headers();
   }
 }

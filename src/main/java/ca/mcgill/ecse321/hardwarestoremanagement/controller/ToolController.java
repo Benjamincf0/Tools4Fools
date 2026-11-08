@@ -42,20 +42,22 @@ public class ToolController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ToolResponseDto create(@RequestBody ToolRequestDto req) {
-        return new ToolResponseDto(toolService.createTool(req.serialNumber(), req.status(), req.condition(), req.typeId()));
+    public ToolResponseDto create(@RequestBody ToolRequestDto req, Principal principal) {
+        return new ToolResponseDto(toolService.createTool(req.serialNumber(), req.status(), req.condition(), req.typeId(),
+                principal.getName()));
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ToolResponseDto update(@PathVariable int id, @RequestBody ToolRequestDto req) {
-        return new ToolResponseDto(toolService.updateTool(id, req.serialNumber(), req.status(), req.condition(), req.typeId()));
+    public ToolResponseDto update(@PathVariable int id, @RequestBody ToolRequestDto req, Principal principal) {
+        return new ToolResponseDto(toolService.updateTool(id, req.serialNumber(), req.status(), req.condition(), req.typeId(),
+                principal.getName()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id) {
-        toolService.removeTool(id);
+    public void delete(@PathVariable int id, Principal principal) {
+        toolService.removeTool(id, principal.getName());
     }
 
     @PostMapping("/{toolId}/verification")

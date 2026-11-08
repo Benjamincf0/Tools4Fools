@@ -1,7 +1,5 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
-import java.util.List;
-
 import org.springframework.data.repository.CrudRepository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
