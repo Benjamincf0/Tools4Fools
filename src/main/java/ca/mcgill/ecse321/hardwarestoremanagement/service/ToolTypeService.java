@@ -38,6 +38,12 @@ public class ToolTypeService {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Daily rate must be positive.");
     }
 
+    /**
+     * Creates a tool type. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 400 if the name is empty or the daily
+     *                                rate is not positive, 409 if a tool type with this name already exists
+     */
     @Transactional
     public ToolType createToolType(String name, double dailyRate, boolean requiresCert, String username) {
         managerService.findManager(username);
@@ -47,6 +53,12 @@ public class ToolTypeService {
         return toolTypeRepo.save(new ToolType(name, dailyRate, requiresCert));
     }
 
+    /**
+     * Updates the name, daily rate and certification requirement of a tool type. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 400 if the data is invalid, 404 if the
+     *                                tool type does not exist, 409 if another tool type already has this name
+     */
     @Transactional
     public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert, String username) {
         managerService.findManager(username);
@@ -60,12 +72,18 @@ public class ToolTypeService {
         return toolTypeRepo.save(updatedToolType);
     }
 
+    /** Returns all tool types. */
     public List<ToolType> getAllToolTypes() {
         List<ToolType> list = new ArrayList<>();
         toolTypeRepo.findAll().forEach(list::add);
         return list;
     }
 
+    /**
+     * Returns the tool type with the given ID.
+     *
+     * @throws HardwareStoreException 404 if it does not exist
+     */
     public ToolType getToolType(int id) {
         ToolType t = toolTypeRepo.findToolTypeById(id);
         if (t == null)
@@ -73,6 +91,12 @@ public class ToolTypeService {
         return t;
     }
 
+    /**
+     * Deletes a tool type. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool type does not exist,
+     *                                409 if it is still used by a tool, workshop, certificate or discount
+     */
     @Transactional
     public void deleteToolType(int id, String username) {
         managerService.findManager(username);

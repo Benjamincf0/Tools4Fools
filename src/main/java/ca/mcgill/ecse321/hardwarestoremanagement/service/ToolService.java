@@ -49,12 +49,18 @@ public class ToolService {
         }
     }
 
+    /** Returns all tools, including removed ones. */
     public List<Tool> getAllTools() {
         List<Tool> list = new ArrayList<>();
         toolRepo.findAll().forEach(list::add);
         return list;
     }
 
+    /**
+     * Returns the tool with the given ID.
+     *
+     * @throws HardwareStoreException 404 if it does not exist
+     */
     public Tool getToolById(int id) {
         Tool t = toolRepo.findToolById(id);
         if (t == null)
@@ -62,6 +68,13 @@ public class ToolService {
         return t;
     }
 
+    /**
+     * Adds a tool of the given type to the inventory. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool type does not exist,
+     *                                400 if a field is missing or the status is AWAITING_INSPECTION,
+     *                                409 if the serial number is already used
+     */
     @Transactional
     public Tool createTool(String serialNumber, ToolStatus status, ToolCondition condition, int typeId,
             String username) {
@@ -79,6 +92,14 @@ public class ToolService {
         return t;
     }
 
+    /**
+     * Updates a tool's serial number, status, condition and type. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool or tool type does not
+     *                                exist, 400 if a field is missing, 409 if the serial number is used by
+     *                                another tool or the tool would return to circulation without passing
+     *                                verification
+     */
     @Transactional
     public Tool updateTool(int id, String serialNumber, ToolStatus status, ToolCondition condition, int typeId,
             String username) {
@@ -102,6 +123,12 @@ public class ToolService {
         return t;
     }
 
+    /**
+     * Removes a tool from the inventory. Only managers can do this. A tool with notes or reservations is kept
+     * and marked REMOVED so its history stays valid; otherwise it is deleted.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool does not exist
+     */
     @Transactional
     public void removeTool(int id, String username) {
         managerService.findManager(username);
