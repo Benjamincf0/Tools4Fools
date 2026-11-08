@@ -4,6 +4,7 @@ class Account {
   int id;
   String username;
   String passwordHash;
+  long authenticationVersion;
   String email;
 }
 
