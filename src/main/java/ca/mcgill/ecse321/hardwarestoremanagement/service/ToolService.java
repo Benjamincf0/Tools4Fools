@@ -1,5 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.service;
 
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,10 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
@@ -30,6 +35,9 @@ public class ToolService {
 
     @Autowired
     private ToolTypeService toolTypeService;
+
+    @Autowired
+    private EmployeeService employeeService;
 
     private void validateTool(String serialNumber, ToolStatus status, ToolCondition condition) {
         if (serialNumber == null || serialNumber.isEmpty() || status == null || condition == null) {
@@ -55,6 +63,9 @@ public class ToolService {
     public Tool createTool(String serialNumber, ToolStatus status, ToolCondition condition, int typeId) {
         ToolType toolType = toolTypeService.getToolType(typeId);
         validateTool(serialNumber, status, condition);
+        if (status == ToolStatus.AWAITING_INSPECTION) {
+            throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "A new tool cannot be awaiting inspection.");
+        }
         if (toolRepo.existsBySerialNumber(serialNumber)) {
             throw new HardwareStoreException(HttpStatus.CONFLICT, "A tool already exists with the same serial number.");
         }
@@ -68,6 +79,11 @@ public class ToolService {
         ToolType toolType = toolTypeService.getToolType(typeId);
         validateTool(serialNumber, status, condition);
         Tool t = getToolById(id);
+        if (status == ToolStatus.IN_CIRCULATION
+                && (t.getStatus() == ToolStatus.AWAITING_INSPECTION || t.getStatus() == ToolStatus.UNDER_REPAIR)) {
+            throw new HardwareStoreException(HttpStatus.CONFLICT,
+                    "A tool must pass verification before returning to circulation.");
+        }
         if (!t.getSerialNumber().equals(serialNumber) && toolRepo.existsBySerialNumber(serialNumber))
             throw new HardwareStoreException(HttpStatus.CONFLICT,
                     "Another tool already exists with the same serial number.");
@@ -89,5 +105,42 @@ public class ToolService {
         } else {
             toolRepo.delete(t);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<ToolNote> getToolNotes(int toolId, String username) {
+        employeeService.findEmployee(username);
+        getToolById(toolId);
+        return toolNoteRepo.findByToolId(toolId);
+    }
+
+    @Transactional
+    public Tool verifyToolReady(int toolId, ToolVerificationRequestDto request, String username) {
+        Employee employee = employeeService.findEmployee(username);
+        Tool tool = getToolById(toolId);
+        if (tool.getStatus() != ToolStatus.AWAITING_INSPECTION && tool.getStatus() != ToolStatus.UNDER_REPAIR) {
+            throw new HardwareStoreException(HttpStatus.CONFLICT,
+                    "Tool " + toolId + " is not awaiting inspection or repair (status: " + tool.getStatus() + ")");
+        }
+
+        List<String> errors = new ArrayList<>();
+        if (request.getCondition() == null) {
+            errors.add("Condition is required");
+        }
+        if (!request.isPassed() && (request.getNotes() == null || request.getNotes().isBlank())) {
+            errors.add("A reason is required when a tool fails verification");
+        }
+        if (request.isPassed() && request.getCondition() == ToolCondition.DAMAGED) {
+            errors.add("A damaged tool cannot be made available for rental");
+        }
+        if (!errors.isEmpty()) {
+            throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
+        }
+
+        tool.setCondition(request.getCondition());
+        tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
+        String notes = request.getNotes() == null ? "" : request.getNotes().trim();
+        toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
+        return toolRepo.save(tool);
     }
 }

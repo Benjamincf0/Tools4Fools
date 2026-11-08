@@ -4,19 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
@@ -25,12 +24,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
-public class ToolTypeIntegrationTests {
-
-  @Autowired
-  private TestRestTemplate client;
+public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
 
   @Autowired
   private ToolTypeRepository toolTypeRepo;
@@ -47,6 +41,12 @@ public class ToolTypeIntegrationTests {
     toolTypeRepo.deleteAll();
   }
 
+  /** Sends a request as the logged-in test employee. */
+  /** It uses the saved authHeaders in from the @BeforeEach. */
+  private <T> ResponseEntity<T> send(HttpMethod method, String url, Object body, Class<T> responseType) {
+    return client.exchange(url, method, new HttpEntity<>(body, authHeaders), responseType);
+  }
+
   /** Saves a tool type directly through the persistence layer and returns its generated ID. */
   private int existingToolType(String name) {
     return toolTypeRepo.save(new ToolType(name, 20.0, false)).getId();
@@ -61,7 +61,7 @@ public class ToolTypeIntegrationTests {
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response =
-        client.postForEntity("/tool-types", request, ToolTypeResponseDto.class);
+        send(HttpMethod.POST, "/tool-types", request, ToolTypeResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -80,11 +80,11 @@ public class ToolTypeIntegrationTests {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 0, false);
 
     // Act
-    ResponseEntity<String> response = client.postForEntity("/tool-types", request, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    assertEquals("Daily rate must be positive.", response.getBody());
+    assertEquals(List.of("Daily rate must be positive."), response.getBody().getErrors());
   }
 
   @Test
@@ -94,11 +94,11 @@ public class ToolTypeIntegrationTests {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
 
     // Act
-    ResponseEntity<String> response = client.postForEntity("/tool-types", request, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals("Tool type already exists.", response.getBody());
+    assertEquals(List.of("Tool type already exists."), response.getBody().getErrors());
   }
 
   // GET /tool-types
@@ -111,7 +111,7 @@ public class ToolTypeIntegrationTests {
 
     // Act
     ResponseEntity<ToolTypeResponseDto[]> response =
-        client.getForEntity("/tool-types", ToolTypeResponseDto[].class);
+        send(HttpMethod.GET, "/tool-types", null, ToolTypeResponseDto[].class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -128,7 +128,7 @@ public class ToolTypeIntegrationTests {
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response =
-        client.getForEntity("/tool-types/" + id, ToolTypeResponseDto.class);
+        send(HttpMethod.GET, "/tool-types/" + id, null, ToolTypeResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -140,11 +140,11 @@ public class ToolTypeIntegrationTests {
   @Test
   public void testGetToolTypeNotFound() {
     // Act
-    ResponseEntity<String> response = client.getForEntity("/tool-types/" + MISSING_ID, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.GET, "/tool-types/" + MISSING_ID, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Tool type " + MISSING_ID + " not found.", response.getBody());
+    assertEquals(List.of("Tool type " + MISSING_ID + " not found."), response.getBody().getErrors());
   }
 
   // PUT /tool-types/{id}
@@ -156,8 +156,7 @@ public class ToolTypeIntegrationTests {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true);
 
     // Act
-    ResponseEntity<ToolTypeResponseDto> response = client.exchange("/tool-types/" + id, HttpMethod.PUT,
-        new HttpEntity<>(request), ToolTypeResponseDto.class);
+    ResponseEntity<ToolTypeResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -175,8 +174,7 @@ public class ToolTypeIntegrationTests {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
 
     // Act
-    ResponseEntity<String> response = client.exchange("/tool-types/" + MISSING_ID, HttpMethod.PUT,
-        new HttpEntity<>(request), String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + MISSING_ID, request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
@@ -190,8 +188,7 @@ public class ToolTypeIntegrationTests {
     ToolTypeRequestDto request = new ToolTypeRequestDto("Saw", 20.0, false);
 
     // Act
-    ResponseEntity<String> response = client.exchange("/tool-types/" + id, HttpMethod.PUT,
-        new HttpEntity<>(request), String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.PUT, "/tool-types/" + id, request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -206,7 +203,7 @@ public class ToolTypeIntegrationTests {
     int id = existingToolType("Drill");
 
     // Act
-    ResponseEntity<Void> response = client.exchange("/tool-types/" + id, HttpMethod.DELETE, null, Void.class);
+    ResponseEntity<Void> response = send(HttpMethod.DELETE, "/tool-types/" + id, null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
@@ -221,19 +218,19 @@ public class ToolTypeIntegrationTests {
         toolTypeRepo.findToolTypeById(id)));
 
     // Act
-    ResponseEntity<String> response = client.exchange("/tool-types/" + id, HttpMethod.DELETE, null, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.DELETE, "/tool-types/" + id, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals("Tool type still has tools.", response.getBody());
+    assertEquals(List.of("Tool type still has tools."), response.getBody().getErrors());
     assertNotNull(toolTypeRepo.findToolTypeById(id));
   }
 
   @Test
   public void testDeleteToolTypeNotFound() {
     // Act
-    ResponseEntity<String> response =
-        client.exchange("/tool-types/" + MISSING_ID, HttpMethod.DELETE, null, String.class);
+    ResponseEntity<ErrorResponseDto> response =
+        send(HttpMethod.DELETE, "/tool-types/" + MISSING_ID, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());

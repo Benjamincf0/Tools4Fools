@@ -6,73 +6,62 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Date;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.resttestclient.TestRestTemplate;
-import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@AutoConfigureTestRestTemplate
-public class ToolIntegrationTests {
+public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
+
+  private static final int UNKNOWN_ID = Integer.MAX_VALUE;
 
   @Autowired
-  private TestRestTemplate client;
-
+  private ToolTypeRepository toolTypeRepository;
   @Autowired
-  private ToolRepository toolRepo;
-
+  private ToolRepository toolRepository;
   @Autowired
-  private ToolTypeRepository toolTypeRepo;
+  private ToolNoteRepository toolNoteRepository;
 
-  @Autowired
-  private ToolNoteRepository toolNoteRepo;
-
-  @Autowired
-  private EmployeeRepository employeeRepo;
-
-  private static final int MISSING_ID = -1;
-
-  private ToolType drill;
+  private ToolType drillType;
+  private Tool drill;
 
   @BeforeEach
   public void setUp() {
     clearDatabase();
-    drill = toolTypeRepo.save(new ToolType("Drill", 20.0, false));
+    drillType = toolTypeRepository.save(new ToolType("Drill", 24.99, false));
+    drill = toolRepository.save(new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType));
   }
 
   @AfterEach
   public void clearDatabase() {
-    toolNoteRepo.deleteAll();
-    toolRepo.deleteAll();
-    employeeRepo.deleteAll();
-    toolTypeRepo.deleteAll();
+    toolNoteRepository.deleteAll();
+    toolRepository.deleteAll();
+    toolTypeRepository.deleteAll();
   }
 
-  /** Saves an in-circulation drill directly through the persistence layer. */
-  private Tool existingTool(String serialNumber) {
-    return toolRepo.save(new Tool(serialNumber, ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drill));
+  /** Sends a request as the logged-in test employee. */
+  private <T> ResponseEntity<T> send(HttpMethod method, String url, Object body, Class<T> responseType) {
+    return client.exchange(url, method, new HttpEntity<>(body, authHeaders), responseType);
   }
 
   // POST /tools
@@ -80,76 +69,83 @@ public class ToolIntegrationTests {
   @Test
   public void testCreateTool() {
     // Arrange
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-001", ToolStatus.IN_CIRCULATION,
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), "002DRILL", ToolStatus.IN_CIRCULATION,
         ToolCondition.NEW);
 
     // Act
-    ResponseEntity<ToolResponseDto> response = client.postForEntity("/tools", request, ToolResponseDto.class);
+    ResponseEntity<ToolResponseDto> response = send(HttpMethod.POST, "/tools", request, ToolResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CREATED, response.getStatusCode());
     ToolResponseDto body = response.getBody();
     assertNotNull(body);
     assertTrue(body.id() > 0);
-    assertEquals(drill.getId(), body.typeId());
-    assertEquals("DRILL-001", body.serialNumber());
+    assertEquals(drillType.getId(), body.typeId());
+    assertEquals("002DRILL", body.serialNumber());
     assertEquals(ToolStatus.IN_CIRCULATION, body.status());
     assertEquals(ToolCondition.NEW, body.condition());
-    assertNotNull(toolRepo.findToolById(body.id()));
+    assertNotNull(toolRepository.findToolById(body.id()));
   }
 
   @Test
   public void testCreateToolMissingStatus() {
     // Arrange
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-001", null, ToolCondition.NEW);
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), "002DRILL", null, ToolCondition.NEW);
 
     // Act
-    ResponseEntity<String> response = client.postForEntity("/tools", request, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tools", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    assertEquals("A tool must have a serial number, status, and condition.", response.getBody());
+    assertEquals(List.of("A tool must have a serial number, status, and condition."), response.getBody().getErrors());
   }
 
   @Test
   public void testCreateToolUnknownToolType() {
     // Arrange
-    ToolRequestDto request = new ToolRequestDto(MISSING_ID, "DRILL-001", ToolStatus.IN_CIRCULATION,
+    ToolRequestDto request = new ToolRequestDto(UNKNOWN_ID, "002DRILL", ToolStatus.IN_CIRCULATION,
         ToolCondition.NEW);
 
     // Act
-    ResponseEntity<String> response = client.postForEntity("/tools", request, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tools", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Tool type " + MISSING_ID + " not found.", response.getBody());
+    assertEquals(List.of("Tool type " + UNKNOWN_ID + " not found."), response.getBody().getErrors());
   }
 
   @Test
   public void testCreateToolDuplicateSerialNumber() {
     // Arrange
-    existingTool("DRILL-001");
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-001", ToolStatus.IN_CIRCULATION,
-        ToolCondition.NEW);
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), drill.getSerialNumber(),
+        ToolStatus.IN_CIRCULATION, ToolCondition.NEW);
 
     // Act
-    ResponseEntity<String> response = client.postForEntity("/tools", request, String.class);
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.POST, "/tools", request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals("A tool already exists with the same serial number.", response.getBody());
+    assertEquals(List.of("A tool already exists with the same serial number."), response.getBody().getErrors());
   }
 
   // GET /tools
 
   @Test
+  public void testGetAllToolsNotLoggedIn() {
+    // Act: no session cookie is sent
+    ResponseEntity<String> response = client.getForEntity("/tools", String.class);
+
+    // Assert
+    assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+  }
+
+  @Test
   public void testGetAllTools() {
     // Arrange
-    existingTool("DRILL-001");
-    existingTool("DRILL-002");
+    toolRepository.save(new Tool("002DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType));
 
     // Act
-    ResponseEntity<ToolResponseDto[]> response = client.getForEntity("/tools", ToolResponseDto[].class);
+    ResponseEntity<ToolResponseDto[]> response = send(HttpMethod.GET, "/tools", null, ToolResponseDto[].class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -161,28 +157,26 @@ public class ToolIntegrationTests {
 
   @Test
   public void testGetTool() {
-    // Arrange
-    Tool tool = existingTool("DRILL-001");
-
     // Act
     ResponseEntity<ToolResponseDto> response =
-        client.getForEntity("/tools/" + tool.getId(), ToolResponseDto.class);
+        send(HttpMethod.GET, "/tools/" + drill.getId(), null, ToolResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertNotNull(response.getBody());
-    assertEquals(tool.getId(), response.getBody().id());
-    assertEquals("DRILL-001", response.getBody().serialNumber());
+    assertEquals(drill.getId(), response.getBody().id());
+    assertEquals("001DRILL", response.getBody().serialNumber());
   }
 
   @Test
   public void testGetToolNotFound() {
     // Act
-    ResponseEntity<String> response = client.getForEntity("/tools/" + MISSING_ID, String.class);
+    ResponseEntity<ErrorResponseDto> response =
+        send(HttpMethod.GET, "/tools/" + UNKNOWN_ID, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Tool not found.", response.getBody());
+    assertEquals(List.of("Tool not found."), response.getBody().getErrors());
   }
 
   // PUT /tools/{id}
@@ -190,19 +184,18 @@ public class ToolIntegrationTests {
   @Test
   public void testUpdateTool() {
     // Arrange
-    Tool tool = existingTool("DRILL-001");
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-001", ToolStatus.UNDER_REPAIR,
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), "001DRILL", ToolStatus.UNDER_REPAIR,
         ToolCondition.DAMAGED);
 
     // Act
-    ResponseEntity<ToolResponseDto> response = client.exchange("/tools/" + tool.getId(), HttpMethod.PUT,
-        new HttpEntity<>(request), ToolResponseDto.class);
+    ResponseEntity<ToolResponseDto> response =
+        send(HttpMethod.PUT, "/tools/" + drill.getId(), request, ToolResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertNotNull(response.getBody());
     assertEquals(ToolStatus.UNDER_REPAIR, response.getBody().status());
-    Tool saved = toolRepo.findToolById(tool.getId());
+    Tool saved = toolRepository.findToolById(drill.getId());
     assertEquals(ToolStatus.UNDER_REPAIR, saved.getStatus());
     assertEquals(ToolCondition.DAMAGED, saved.getCondition());
   }
@@ -210,64 +203,58 @@ public class ToolIntegrationTests {
   @Test
   public void testUpdateToolNotFound() {
     // Arrange
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-001", ToolStatus.IN_CIRCULATION,
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), "001DRILL", ToolStatus.IN_CIRCULATION,
         ToolCondition.NEW);
 
     // Act
-    ResponseEntity<String> response = client.exchange("/tools/" + MISSING_ID, HttpMethod.PUT,
-        new HttpEntity<>(request), String.class);
+    ResponseEntity<ErrorResponseDto> response =
+        send(HttpMethod.PUT, "/tools/" + UNKNOWN_ID, request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Tool not found.", response.getBody());
+    assertEquals(List.of("Tool not found."), response.getBody().getErrors());
   }
 
   @Test
   public void testUpdateToolDuplicateSerialNumber() {
     // Arrange
-    Tool tool = existingTool("DRILL-001");
-    existingTool("DRILL-002");
-    ToolRequestDto request = new ToolRequestDto(drill.getId(), "DRILL-002", ToolStatus.IN_CIRCULATION,
+    toolRepository.save(new Tool("002DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.NEW, drillType));
+    ToolRequestDto request = new ToolRequestDto(drillType.getId(), "002DRILL", ToolStatus.IN_CIRCULATION,
         ToolCondition.NEW);
 
     // Act
-    ResponseEntity<String> response = client.exchange("/tools/" + tool.getId(), HttpMethod.PUT,
-        new HttpEntity<>(request), String.class);
+    ResponseEntity<ErrorResponseDto> response =
+        send(HttpMethod.PUT, "/tools/" + drill.getId(), request, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-    assertEquals("DRILL-001", toolRepo.findToolById(tool.getId()).getSerialNumber());
+    assertEquals("001DRILL", toolRepository.findToolById(drill.getId()).getSerialNumber());
   }
 
   // DELETE /tools/{id}
 
   @Test
   public void testRemoveToolWithoutHistoryDeletesIt() {
-    // Arrange
-    Tool tool = existingTool("DRILL-001");
-
     // Act
-    ResponseEntity<Void> response = client.exchange("/tools/" + tool.getId(), HttpMethod.DELETE, null, Void.class);
+    ResponseEntity<Void> response = send(HttpMethod.DELETE, "/tools/" + drill.getId(), null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-    assertNull(toolRepo.findToolById(tool.getId()));
+    assertNull(toolRepository.findToolById(drill.getId()));
   }
 
   @Test
   public void testRemoveToolWithNotesMarksItRemoved() {
     // Arrange
-    Tool tool = existingTool("DRILL-001");
-    Employee employee = employeeRepo.save(new Employee());
-    toolNoteRepo.save(new ToolNote(Date.valueOf("2026-11-01"), "Returned in good shape", ToolCondition.GOOD,
-        tool, employee));
+    toolNoteRepository.save(new ToolNote(Date.valueOf("2026-11-01"), "Returned in good shape", ToolCondition.GOOD,
+        drill, employee));
 
     // Act
-    ResponseEntity<Void> response = client.exchange("/tools/" + tool.getId(), HttpMethod.DELETE, null, Void.class);
+    ResponseEntity<Void> response = send(HttpMethod.DELETE, "/tools/" + drill.getId(), null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-    Tool saved = toolRepo.findToolById(tool.getId());
+    Tool saved = toolRepository.findToolById(drill.getId());
     assertNotNull(saved);
     assertEquals(ToolStatus.REMOVED, saved.getStatus());
   }
@@ -275,10 +262,91 @@ public class ToolIntegrationTests {
   @Test
   public void testRemoveToolNotFound() {
     // Act
-    ResponseEntity<String> response = client.exchange("/tools/" + MISSING_ID, HttpMethod.DELETE, null, String.class);
+    ResponseEntity<ErrorResponseDto> response =
+        send(HttpMethod.DELETE, "/tools/" + UNKNOWN_ID, null, ErrorResponseDto.class);
 
     // Assert
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals("Tool not found.", response.getBody());
+    assertEquals(List.of("Tool not found."), response.getBody().getErrors());
+  }
+
+  // POST /tools/{id}/verification and GET /tools/{id}/notes
+
+  @Test
+  public void testVerifyToolReady() {
+    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
+    drill = toolRepository.save(drill);
+    ToolVerificationRequestDto request =
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
+
+    ResponseEntity<ToolResponseDto> response =
+        client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ToolResponseDto.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
+    assertEquals(ToolStatus.IN_CIRCULATION, toolRepository.findToolById(drill.getId()).getStatus());
+    List<ToolNote> notes = toolNoteRepository.findByToolId(drill.getId());
+    assertEquals(1, notes.size());
+    assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
+  }
+
+  @Test
+  public void testVerifyToolReadyNotAwaitingInspection() {
+    ToolVerificationRequestDto request =
+        new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
+
+    ResponseEntity<ErrorResponseDto> response =
+        client.postForEntity("/tools/" + drill.getId() + "/verification", new HttpEntity<>(request, authHeaders), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+    assertEquals(List.of("Tool " + drill.getId() + " is not awaiting inspection or repair (status: IN_CIRCULATION)"),
+        response.getBody().getErrors());
+    assertTrue(toolNoteRepository.findByToolId(drill.getId()).isEmpty());
+  }
+
+  @Test
+  public void testGetToolNotes() {
+    toolNoteRepository.save(new ToolNote(Date.valueOf("2026-10-04"), "Clean", ToolCondition.GOOD, drill, employee));
+
+    ResponseEntity<ToolNoteResponseDto[]> response =
+        client.exchange("/tools/" + drill.getId() + "/notes", HttpMethod.GET, new HttpEntity<>(authHeaders), ToolNoteResponseDto[].class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(1, response.getBody().length);
+    assertEquals("Clean", response.getBody()[0].getContents());
+    assertEquals(employee.getId(), response.getBody()[0].getAuthorId());
+  }
+
+  @Test
+  public void testGetToolNotesToolNotFound() {
+    ResponseEntity<ErrorResponseDto> response =
+        client.exchange("/tools/" + UNKNOWN_ID + "/notes", HttpMethod.GET, new HttpEntity<>(authHeaders), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    assertEquals(List.of("Tool not found."), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testVerifyToolReadyNotAnEmployee() {
+    drill.setStatus(ToolStatus.AWAITING_INSPECTION);
+    drill = toolRepository.save(drill);
+    ToolVerificationRequestDto request = new ToolVerificationRequestDto(ToolCondition.GOOD, true, null);
+
+    ResponseEntity<ErrorResponseDto> response = client.postForEntity("/tools/" + drill.getId() + "/verification",
+        new HttpEntity<>(request, logInWithoutEmployeeRole()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), response.getBody().getErrors());
+    assertEquals(ToolStatus.AWAITING_INSPECTION, toolRepository.findToolById(drill.getId()).getStatus());
+    assertTrue(toolNoteRepository.findByToolId(drill.getId()).isEmpty());
+  }
+
+  @Test
+  public void testGetToolNotesNotAnEmployee() {
+    ResponseEntity<ErrorResponseDto> response = client.exchange("/tools/" + drill.getId() + "/notes", HttpMethod.GET,
+        new HttpEntity<>(logInWithoutEmployeeRole()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), response.getBody().getErrors());
   }
 }
