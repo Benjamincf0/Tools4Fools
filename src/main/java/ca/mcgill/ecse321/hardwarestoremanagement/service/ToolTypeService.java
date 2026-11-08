@@ -51,7 +51,7 @@ public class ToolTypeService {
     public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert, String username) {
         managerService.findManager(username);
         validateToolType(name, dailyRate);
-        ToolType updatedToolType = getToolType(id, username);
+        ToolType updatedToolType = getToolType(id);
         if (!updatedToolType.getName().equals(name) && toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
         updatedToolType.setName(name);
@@ -66,8 +66,7 @@ public class ToolTypeService {
         return list;
     }
 
-    public ToolType getToolType(int id, String username) {
-        managerService.findManager(username);
+    public ToolType getToolType(int id) {
         ToolType t = toolTypeRepo.findToolTypeById(id);
         if (t == null)
             throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool type " + id + " not found.");
@@ -77,7 +76,7 @@ public class ToolTypeService {
     @Transactional
     public void deleteToolType(int id, String username) {
         managerService.findManager(username);
-        ToolType t = getToolType(id, username);
+        ToolType t = getToolType(id);
         if (toolRepo.existsByType(t))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type still has tools.");
         if (workshopRepo.existsByTeaches(t))

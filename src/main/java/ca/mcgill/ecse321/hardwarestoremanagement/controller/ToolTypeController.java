@@ -46,8 +46,8 @@ public class ToolTypeController {
     }
 
     @GetMapping("/{id}")
-    public ToolTypeResponseDto get(@PathVariable int id, Principal principal) {
-        return new ToolTypeResponseDto(service.getToolType(id, principal.getName()));
+    public ToolTypeResponseDto get(@PathVariable int id) {
+        return new ToolTypeResponseDto(service.getToolType(id));
     }
 
     @DeleteMapping("/{id}")
