@@ -73,4 +73,32 @@ class ManagerBootstrapTests {
     verifyNoInteractions(accounts);
     verify(managers, never()).save(any());
   }
+
+  @Test
+  void oversizedBootstrapEmailFailsWithoutWritingData() {
+    var accounts = mock(AccountRepository.class);
+    var managers = mock(ManagerRepository.class);
+    String email =
+        "a".repeat(64)
+            + "@"
+            + "b".repeat(63)
+            + "."
+            + "c".repeat(63)
+            + "."
+            + "d".repeat(63)
+            + ".com";
+    assertThrows(
+        IllegalStateException.class,
+        () ->
+            new ManagerBootstrap(
+                    accounts,
+                    managers,
+                    new BCryptPasswordEncoder(4),
+                    "manager",
+                    "secret-pass",
+                    email)
+                .run(null));
+    verifyNoInteractions(accounts);
+    verify(managers, never()).save(any());
+  }
 }

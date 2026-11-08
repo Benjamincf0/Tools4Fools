@@ -45,6 +45,7 @@ public class ManagerBootstrap implements ApplicationRunner {
         || password.isBlank()
         || password.length() < 8
         || password.getBytes(StandardCharsets.UTF_8).length > 72
+        || email.length() > 255
         || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
       throw new IllegalStateException(
           "Valid manager bootstrap username, password and email are required");

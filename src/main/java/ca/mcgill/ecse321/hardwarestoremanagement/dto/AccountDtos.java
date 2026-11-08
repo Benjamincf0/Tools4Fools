@@ -11,7 +11,7 @@ public final class AccountDtos {
   public record Create(
       @NotBlank String username,
       @NotBlank @Size(min = 8, max = 72) String password,
-      @NotBlank @Email String email) {
+      @NotBlank @Email @Size(max = 255) String email) {
     @Override
     public String toString() {
       return "Create[credentials redacted]";
@@ -19,7 +19,9 @@ public final class AccountDtos {
   }
 
   public record Profile(
-      @NotBlank String username, @NotBlank @Email String email, String currentPassword) {
+      @NotBlank String username,
+      @NotBlank @Email @Size(max = 255) String email,
+      String currentPassword) {
     @Override
     public String toString() {
       return "Profile[credentials redacted]";

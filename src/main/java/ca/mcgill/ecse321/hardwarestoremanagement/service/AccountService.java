@@ -112,7 +112,7 @@ public class AccountService {
       throw error(
           HttpStatus.BAD_REQUEST,
           "Username must contain 1 to 100 characters without surrounding spaces");
-    if (email == null || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
+    if (email == null || email.length() > 255 || !email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
       throw error(HttpStatus.BAD_REQUEST, "Valid email is required");
   }
 

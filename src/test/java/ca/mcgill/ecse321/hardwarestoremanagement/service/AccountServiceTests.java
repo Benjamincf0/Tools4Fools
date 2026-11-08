@@ -124,4 +124,26 @@ class AccountServiceTests {
             service.createCustomer(
                 new AccountDtos.Create("alice", "é".repeat(37), "a@example.com")));
   }
+
+  @Test
+  void oversizedEmailIsRejectedBeforeDatabaseWrite() {
+    String email =
+        "a".repeat(64)
+            + "@"
+            + "b".repeat(63)
+            + "."
+            + "c".repeat(63)
+            + "."
+            + "d".repeat(63)
+            + ".com";
+    assertEquals(
+        400,
+        assertThrows(
+                HardwareStoreException.class,
+                () -> service.createCustomer(new AccountDtos.Create("alice", "secret-pass", email)))
+            .getStatus()
+            .value());
+    verify(accounts, never()).save(any());
+    verify(customers, never()).save(any());
+  }
 }

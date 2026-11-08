@@ -240,4 +240,39 @@ class AccountIntegrationTests {
                 "/accounts/me", HttpMethod.GET, new HttpEntity<>(unrelated.headers()), String.class)
             .getStatusCode());
   }
+
+  @Test
+  void oversizedEmailReturnsValidationErrorForSignupAndProfileUpdate() {
+    String email =
+        "a".repeat(64)
+            + "@"
+            + "b".repeat(63)
+            + "."
+            + "c".repeat(63)
+            + "."
+            + "d".repeat(63)
+            + ".com";
+    assertEquals(
+        HttpStatus.BAD_REQUEST,
+        client
+            .postForEntity(
+                "/accounts",
+                new HttpEntity<>(
+                    new AccountDtos.Create(username, "secret-pass", email), anonymous()),
+                String.class)
+            .getStatusCode());
+    assertNull(accounts.findAccountByUsername(username));
+    signup();
+    var session = new LoginTestDriver(client).login(username, "secret-pass");
+    assertEquals(
+        HttpStatus.BAD_REQUEST,
+        client
+            .exchange(
+                "/accounts/me",
+                HttpMethod.PATCH,
+                new HttpEntity<>(new AccountDtos.Profile(username, email, null), session.headers()),
+                String.class)
+            .getStatusCode());
+    assertEquals("a@example.com", accounts.findAccountByUsername(username).getEmail());
+  }
 }
