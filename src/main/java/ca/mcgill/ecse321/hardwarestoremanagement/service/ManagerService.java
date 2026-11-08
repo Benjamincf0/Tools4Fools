@@ -19,7 +19,10 @@ public class ManagerService {
     this.accountRepository = accountRepository;
   }
 
-  /** Returns the manager role of the given account, or throws 403 if the account is not a manager. */
+  /**
+   * Returns the manager role of the given account, or throws 403 if the account
+   * is not a manager.
+   */
   @Transactional(readOnly = true)
   public Manager findManager(String username) {
     Account account = accountRepository.findAccountByUsername(username);

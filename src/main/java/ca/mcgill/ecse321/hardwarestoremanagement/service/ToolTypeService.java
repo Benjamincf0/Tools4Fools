@@ -28,6 +28,8 @@ public class ToolTypeService {
     private CertificateRepository certificateRepo;
     @Autowired
     private EligibleToolTypeRepository eligibleToolTypeRepo;
+    @Autowired
+    private ManagerService managerService;
 
     private void validateToolType(String name, double dailyRate) {
         if (name == null || name.isEmpty())
@@ -37,7 +39,8 @@ public class ToolTypeService {
     }
 
     @Transactional
-    public ToolType createToolType(String name, double dailyRate, boolean requiresCert) {
+    public ToolType createToolType(String name, double dailyRate, boolean requiresCert, String username) {
+        managerService.findManager(username);
         validateToolType(name, dailyRate);
         if (toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
@@ -45,9 +48,10 @@ public class ToolTypeService {
     }
 
     @Transactional
-    public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert) {
+    public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert, String username) {
+        managerService.findManager(username);
         validateToolType(name, dailyRate);
-        ToolType updatedToolType = getToolType(id);
+        ToolType updatedToolType = getToolType(id, username);
         if (!updatedToolType.getName().equals(name) && toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
         updatedToolType.setName(name);
@@ -62,7 +66,8 @@ public class ToolTypeService {
         return list;
     }
 
-    public ToolType getToolType(int id) {
+    public ToolType getToolType(int id, String username) {
+        managerService.findManager(username);
         ToolType t = toolTypeRepo.findToolTypeById(id);
         if (t == null)
             throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool type " + id + " not found.");
@@ -70,8 +75,9 @@ public class ToolTypeService {
     }
 
     @Transactional
-    public void deleteToolType(int id) {
-        ToolType t = getToolType(id);
+    public void deleteToolType(int id, String username) {
+        managerService.findManager(username);
+        ToolType t = getToolType(id, username);
         if (toolRepo.existsByType(t))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type still has tools.");
         if (workshopRepo.existsByTeaches(t))

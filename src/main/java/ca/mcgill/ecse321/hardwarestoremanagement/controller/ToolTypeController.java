@@ -1,5 +1,6 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
+import java.security.Principal;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,27 +32,27 @@ public class ToolTypeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ToolTypeResponseDto create(@RequestBody ToolTypeRequestDto req) {
+    public ToolTypeResponseDto create(@RequestBody ToolTypeRequestDto req, Principal principal) {
         return new ToolTypeResponseDto(
-                service.createToolType(req.name(), req.dailyRate(), req.requiresCertification()));
+                service.createToolType(req.name(), req.dailyRate(), req.requiresCertification(), principal.getName()));
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public ToolTypeResponseDto update(@RequestBody ToolTypeRequestDto req, @PathVariable int id) {
+    public ToolTypeResponseDto update(@RequestBody ToolTypeRequestDto req, @PathVariable int id, Principal principal) {
         return new ToolTypeResponseDto(
-            service.updateToolType(id, req.name(), req.dailyRate(), req.requiresCertification())
+            service.updateToolType(id, req.name(), req.dailyRate(), req.requiresCertification(), principal.getName())
         );
     }
 
     @GetMapping("/{id}")
-    public ToolTypeResponseDto get(@PathVariable int id) {
-        return new ToolTypeResponseDto(service.getToolType(id));
+    public ToolTypeResponseDto get(@PathVariable int id, Principal principal) {
+        return new ToolTypeResponseDto(service.getToolType(id, principal.getName()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id) {
-        service.deleteToolType(id);
+    public void delete(@PathVariable int id, Principal principal) {
+        service.deleteToolType(id, principal.getName());
     }
 }
