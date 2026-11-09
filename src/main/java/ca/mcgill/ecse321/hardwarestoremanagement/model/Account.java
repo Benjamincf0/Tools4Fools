@@ -141,13 +141,13 @@ public class Account
   /* Code from template association_MaximumNumberOfMethod */
   public static int maximumNumberOfRole()
   {
-    return 2;
+    return 3;
   }
   /* Code from template association_AddUnidirectionalOptionalN */
   public boolean addRole(UserRole aRole)
   {
     boolean wasAdded = false;
-    // An account can have up to two roles, with no duplicates.
+    // An account can have up to three roles, with no duplicates.
     if (role.contains(aRole)) { return false; }
     if (numberOfRole() < maximumNumberOfRole())
     {

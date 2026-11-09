@@ -18,6 +18,7 @@ public class SecurityConfiguration {
         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() // Allows error handling without login.
         .requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll() // Allows clients to get a token before login.
         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll() // Allows anyone to attempt login.
+        .requestMatchers(HttpMethod.GET, "/workshops", "/workshops/*").permitAll()
         .anyRequest().authenticated()) // Requires login for all other requests.
       .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint((request, response, exception) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED))) // Returns 401 for protected requests without login.
       .logout(logout -> logout.logoutUrl("/auth/logout").logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpServletResponse.SC_NO_CONTENT)));

@@ -1,0 +1,49 @@
+package ca.mcgill.ecse321.hardwarestoremanagement.dto;
+
+import ca.mcgill.ecse321.hardwarestoremanagement.model.*;
+import jakarta.validation.constraints.NotBlank;
+import java.sql.Date;
+import java.sql.Time;
+
+public final class WorkshopDtos {
+  private WorkshopDtos() {}
+
+  public record Register(@NotBlank String paymentToken) {
+    @Override
+    public String toString() {
+      return "Register[payment token redacted]";
+    }
+  }
+
+  public record Response(
+      int id,
+      Date startDate,
+      Date endDate,
+      Time startTime,
+      Time endTime,
+      int teacherId,
+      Integer toolTypeId,
+      double price,
+      int capacity,
+      long availableSeats) {
+    public Response(Workshop w, long seatsTaken) {
+      this(
+          w.getId(),
+          w.getStartDate(),
+          w.getEndDate(),
+          w.getStartTime(),
+          w.getEndTime(),
+          w.getTeacher().getId(),
+          w.getTeaches() == null ? null : w.getTeaches().getId(),
+          w.getPrice(),
+          w.getCapacity(),
+          Math.max(0, w.getCapacity() - seatsTaken));
+    }
+  }
+
+  public record Registration(int id, int workshopId, int paymentId, double amount) {
+    public Registration(WorkshopRegistration r) {
+      this(r.getId(), r.getWorkshop().getId(), r.getPayment().getId(), r.getPayment().getAmount());
+    }
+  }
+}

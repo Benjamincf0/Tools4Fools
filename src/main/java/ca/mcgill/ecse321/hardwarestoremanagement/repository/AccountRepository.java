@@ -1,14 +1,18 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
-import org.springframework.data.repository.CrudRepository;
-
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
+import org.springframework.data.repository.CrudRepository;
 
 public interface AccountRepository extends CrudRepository<Account, Integer> {
 
-    /** Finds the account by ID, or returns null if not found. */
-    Account findAccountById(int id);
+  /** Finds the account by ID, or returns null if not found. */
+  Account findAccountById(int id);
 
-    Account findAccountByUsername(String username);
+  /** Serializes purchase-profile creation for existing employee accounts. */
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("select a from Account a where a.id = :id")
+  Account findForWorkshopRegistration(
+      @org.springframework.data.repository.query.Param("id") int id);
 
+  Account findAccountByUsername(String username);
 }
