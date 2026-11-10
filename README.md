@@ -25,20 +25,12 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 
 ### Required local configuration
 
-The persistence tests use the PostgreSQL database configured in
-`src/main/resources/application.properties`.
-
-- Java 27
-- PostgreSQL running locally
-- Database named `hardware_store_manager`
-- PostgreSQL username: `postgres`
-- PostgreSQL password: `123456`
-
-The configured datasource URL is:
-
-```text
-jdbc:postgresql://localhost:5432/hardware_store_manager
-```
+Tests that use a database run with the `test` profile
+(`src/test/resources/application-test.properties`), which uses an in-memory H2
+database. Running the tests locally only needs Java 27; it never touches the
+PostgreSQL database configured in `src/main/resources/application.properties`.
+The GitHub Actions workflow overrides the datasource to run the same tests
+against PostgreSQL.
 
 ### Testing summary
 
