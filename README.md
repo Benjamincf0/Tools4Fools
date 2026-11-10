@@ -15,7 +15,7 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Name | Role | Total Time Spend | D1 | D2 | D3 | D4 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Persistence Layer QA | 7h | 7h | - | - | - |
-| Curis-Friedman, Benjamin | Fullstack dev, QA | 6h | 6h | - | - | - | - |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - | - |
 | Jradi, Justin | Persistence Layer QA | 10h | 10h | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
 | Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
