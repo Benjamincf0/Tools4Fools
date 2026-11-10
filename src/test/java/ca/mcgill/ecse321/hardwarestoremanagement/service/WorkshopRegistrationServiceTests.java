@@ -68,6 +68,33 @@ class WorkshopRegistrationServiceTests {
   }
 
   @Test
+  void loyaltyDiscountChargesReducedPriceAndRecordsIt() {
+    Discount loyalty =
+        new Discount(
+            25,
+            0,
+            Discount.DiscountRuleType.WORKSHOPS_ATTENDED_IN_LAST_YEAR,
+            1,
+            Date.valueOf("2026-11-01"),
+            Date.valueOf("2026-12-01"),
+            false,
+            true);
+    when(discounts.priceWorkshop(any(), eq(40.0), any()))
+        .thenReturn(new DiscountService.Pricing(30, java.util.List.of(loyalty)));
+
+    var result = service.register(actor, 1, "token");
+
+    assertEquals(30, result.amount());
+    assertEquals(40, result.originalPrice());
+    verify(gateway).pay("token", 30);
+    var saved = org.mockito.ArgumentCaptor.forClass(Payment.class);
+    verify(payments).save(saved.capture());
+    assertEquals(30, saved.getValue().getAmount());
+    assertEquals(1, saved.getValue().numberOfAppliedDiscounts());
+    assertSame(loyalty, saved.getValue().getAppliedDiscount(0).getDiscount());
+  }
+
+  @Test
   void exactCutoffAndLaterAreClosed() {
     workshop.setStartDate(Date.valueOf("2026-11-08"));
     assertEquals(
