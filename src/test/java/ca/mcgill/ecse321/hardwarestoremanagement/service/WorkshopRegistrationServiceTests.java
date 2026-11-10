@@ -19,6 +19,7 @@ class WorkshopRegistrationServiceTests {
   AccountRepository accounts;
   CustomerRepository customers;
   WorkshopPaymentGateway gateway;
+  DiscountService discounts;
   WorkshopRegistrationService service;
   Workshop workshop;
   Clock clock = Clock.fixed(Instant.parse("2026-11-07T15:00:00Z"), ZoneId.of("America/Toronto"));
@@ -31,9 +32,12 @@ class WorkshopRegistrationServiceTests {
     accounts = mock(AccountRepository.class);
     customers = mock(CustomerRepository.class);
     gateway = mock(WorkshopPaymentGateway.class);
+    discounts = mock(DiscountService.class);
+    when(discounts.priceWorkshop(any(), anyDouble(), any()))
+        .thenAnswer(i -> new DiscountService.Pricing(i.getArgument(1), java.util.List.of()));
     service =
         new WorkshopRegistrationService(
-            workshops, registrations, payments, accounts, customers, gateway, clock);
+            workshops, registrations, payments, accounts, customers, gateway, discounts, clock);
     Account a = new Account("alice", "hash", "a@example.com");
     Customer c = new Customer();
     c.setId(3);

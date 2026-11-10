@@ -9,4 +9,6 @@ public interface AppliedDiscountRepository extends CrudRepository<AppliedDiscoun
     /** Finds the applied discount by its key, or returns null if not found. */
     AppliedDiscount findAppliedDiscountByKey(AppliedDiscount.Key key);
 
+    boolean existsByKey_Discount_Id(int discountId);
+
 }

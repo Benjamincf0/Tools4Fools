@@ -1,5 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
+import java.util.List;
+
 import org.springframework.data.repository.CrudRepository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.EligibleToolType;
@@ -11,5 +13,7 @@ public interface EligibleToolTypeRepository extends CrudRepository<EligibleToolT
     EligibleToolType findEligibleToolTypeByKey(EligibleToolType.Key key);
 
     boolean existsByKey_ToolType(ToolType type);
+
+    List<EligibleToolType> findByKey_Discount_Id(int discountId);
 
 }

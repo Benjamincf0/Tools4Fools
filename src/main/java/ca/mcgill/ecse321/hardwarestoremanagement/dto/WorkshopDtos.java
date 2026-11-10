@@ -41,9 +41,15 @@ public final class WorkshopDtos {
     }
   }
 
-  public record Registration(int id, int workshopId, int paymentId, double amount) {
+  public record Registration(
+      int id, int workshopId, int paymentId, double amount, double originalPrice) {
     public Registration(WorkshopRegistration r) {
-      this(r.getId(), r.getWorkshop().getId(), r.getPayment().getId(), r.getPayment().getAmount());
+      this(
+          r.getId(),
+          r.getWorkshop().getId(),
+          r.getPayment().getId(),
+          r.getPayment().getAmount(),
+          r.getWorkshop().getPrice());
     }
   }
 }
