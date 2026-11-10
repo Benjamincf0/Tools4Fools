@@ -49,3 +49,7 @@ and its applicable entity references.
 Each repository test clears the database before and after execution so that
 test data does not affect other tests.
 
+
+## Account and workshop APIs
+
+See the [existing wiki endpoint reference](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/RESTful-service-endpoints) for account routes, password/session rules, workshop registration, and demo-payment limitations.

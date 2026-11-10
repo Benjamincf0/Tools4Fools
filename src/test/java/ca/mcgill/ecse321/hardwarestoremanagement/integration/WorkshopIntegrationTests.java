@@ -20,8 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
@@ -81,15 +81,16 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
 
   @Test
   public void testCreateWorkshop() {
-    ResponseEntity<WorkshopResponseDto> response =
-        sendAsManager(HttpMethod.POST, "/workshops", request(10), WorkshopResponseDto.class);
+    ResponseEntity<WorkshopDtos.Response> response =
+        sendAsManager(HttpMethod.POST, "/workshops", request(10), WorkshopDtos.Response.class);
 
     assertEquals(HttpStatus.CREATED, response.getStatusCode());
-    WorkshopResponseDto body = response.getBody();
-    assertEquals(START, body.startDate());
-    assertEquals(FROM, body.startTime());
-    assertEquals(employee.getId(), body.instructorId());
-    assertEquals(drillType.getId(), body.toolTypeId());
+    WorkshopDtos.Response body = response.getBody();
+    assertEquals(Date.valueOf(START), body.startDate());
+    assertEquals(Time.valueOf(FROM), body.startTime());
+    assertEquals(employee.getId(), body.teacherId());
+    assertEquals(drillType.getId(), body.toolTypeId().intValue());
+    assertEquals(10, body.availableSeats());
     assertNotNull(workshopRepo.findWorkshopById(body.id()));
   }
 
@@ -102,39 +103,6 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(0, workshopRepo.count());
   }
 
-  // GET /workshops and GET /workshops/{id}
-
-  @Test
-  public void testGetAllWorkshops() {
-    existingWorkshop();
-
-    ResponseEntity<WorkshopResponseDto[]> response =
-        send(HttpMethod.GET, "/workshops", null, WorkshopResponseDto[].class);
-
-    assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(1, response.getBody().length);
-  }
-
-  @Test
-  public void testGetWorkshop() {
-    int id = existingWorkshop().getId();
-
-    ResponseEntity<WorkshopResponseDto> response =
-        send(HttpMethod.GET, "/workshops/" + id, null, WorkshopResponseDto.class);
-
-    assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(id, response.getBody().id());
-  }
-
-  @Test
-  public void testGetWorkshopNotFound() {
-    ResponseEntity<ErrorResponseDto> response =
-        send(HttpMethod.GET, "/workshops/" + UNKNOWN_ID, null, ErrorResponseDto.class);
-
-    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-    assertEquals(List.of("Workshop not found."), response.getBody().getErrors());
-  }
-
   // PUT /workshops/{id}
 
   @Test
@@ -142,8 +110,8 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
     // Same slot, so it must not conflict with itself
     int id = existingWorkshop().getId();
 
-    ResponseEntity<WorkshopResponseDto> response =
-        sendAsManager(HttpMethod.PUT, "/workshops/" + id, request(25), WorkshopResponseDto.class);
+    ResponseEntity<WorkshopDtos.Response> response =
+        sendAsManager(HttpMethod.PUT, "/workshops/" + id, request(25), WorkshopDtos.Response.class);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertEquals(25, workshopRepo.findWorkshopById(id).getCapacity());

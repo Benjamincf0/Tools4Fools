@@ -8,7 +8,6 @@ import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
@@ -27,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.LoginRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.LoginResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
+import ca.mcgill.ecse321.hardwarestoremanagement.config.AccountSessionIdentity;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.LoginService;
 
 @RestController // Handles HTTP requests.
@@ -41,7 +41,9 @@ public class LoginController {
   @PostMapping("/login") // handles post request
   public LoginResponseDto login(@Valid @RequestBody LoginRequestDto loginRequest, HttpServletRequest request, HttpServletResponse response) {
     Account account = loginService.authenticate(loginRequest.getUsername(), loginRequest.getPassword());
-    Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(account.getUsername(), null, List.of()); // called after login service confirms the password
+    UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(account.getUsername(), null, List.of()); // called after login service confirms the password
+
+    authentication.setDetails(new AccountSessionIdentity(account.getId(), account.getAuthenticationVersion()));
 
     new ChangeSessionIdAuthenticationStrategy().onAuthentication(authentication, request, response); // new session id
     new CsrfAuthenticationStrategy(csrfTokenRepository).onAuthentication(authentication, request, response); // Clears the pre-login CSRF token.
@@ -49,6 +51,7 @@ public class LoginController {
     context.setAuthentication(authentication);
     SecurityContextHolder.setContext(context);
     securityContextRepository.saveContext(context, request, response);
+    request.getSession().setAttribute("accountId", account.getId());
 
     return new LoginResponseDto(account);
   }

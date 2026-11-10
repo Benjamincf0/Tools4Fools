@@ -3,8 +3,6 @@ package ca.mcgill.ecse321.hardwarestoremanagement.service;
 import java.sql.Date;
 import java.sql.Time;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -20,12 +18,15 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepositor
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 @Service
 public class WorkshopService {
     @Autowired
     private WorkshopRepository workshopRepo;
+    @Autowired
+    private WorkshopRegistrationRepository registrationRepo;
     @Autowired
     private EmployeeRepository employeeRepo;
     @Autowired
@@ -85,7 +86,7 @@ public class WorkshopService {
     public Workshop createWorkshop(WorkshopRequestDto req, String username) {
         managerService.findManager(username);
         validateWorkshop(req);
-        Employee instructor = getInstructor(req.instructorId());
+        Employee instructor = getInstructor(req.teacherId());
         ToolType toolType = toolTypeService.getToolType(req.toolTypeId());
         checkInstructorAvailable(instructor, req, 0);
         Workshop w = new Workshop(Date.valueOf(req.startDate()), Date.valueOf(req.endDate()),
@@ -106,7 +107,7 @@ public class WorkshopService {
         managerService.findManager(username);
         validateWorkshop(req);
         Workshop w = getWorkshop(id);
-        Employee instructor = getInstructor(req.instructorId());
+        Employee instructor = getInstructor(req.teacherId());
         ToolType toolType = toolTypeService.getToolType(req.toolTypeId());
         checkInstructorAvailable(instructor, req, id);
         w.setStartDate(Date.valueOf(req.startDate()));
@@ -120,13 +121,6 @@ public class WorkshopService {
         return workshopRepo.save(w);
     }
 
-    /** Returns all workshops. */
-    public List<Workshop> getAllWorkshops() {
-        List<Workshop> list = new ArrayList<>();
-        workshopRepo.findAll().forEach(list::add);
-        return list;
-    }
-
     /**
      * Returns the workshop with the given ID.
      *
@@ -137,6 +131,11 @@ public class WorkshopService {
         if (w == null)
             throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Workshop not found.");
         return w;
+    }
+
+    /** Returns how many customers are registered for the workshop. */
+    public long countRegistrations(int workshopId) {
+        return registrationRepo.countByWorkshopId(workshopId);
     }
 
     /**

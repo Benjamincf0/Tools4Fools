@@ -33,6 +33,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepositor
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EmployeeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,6 +41,8 @@ public class WorkshopServiceTests {
 
   @Mock
   private WorkshopRepository workshopRepo;
+  @Mock
+  private WorkshopRegistrationRepository registrationRepo;
   @Mock
   private EmployeeRepository employeeRepo;
   @Mock
@@ -239,14 +242,13 @@ public class WorkshopServiceTests {
     verify(workshopRepo, never()).save(any());
   }
 
-  // getAllWorkshops
+  // countRegistrations
 
   @Test
-  public void testGetAllWorkshops() {
-    Workshop workshop = savedWorkshop(WORKSHOP_ID, START, END, FROM, TO);
-    when(workshopRepo.findAll()).thenReturn(List.of(workshop));
+  public void testCountRegistrations() {
+    when(registrationRepo.countByWorkshopId(WORKSHOP_ID)).thenReturn(3L);
 
-    assertEquals(List.of(workshop), service.getAllWorkshops());
+    assertEquals(3, service.countRegistrations(WORKSHOP_ID));
   }
 
   // deleteWorkshop

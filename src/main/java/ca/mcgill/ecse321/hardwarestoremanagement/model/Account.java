@@ -29,6 +29,15 @@ public class Account
   private String username;
   private String passwordHash;
   private String email;
+  // Existing rows start at revision zero; changing credentials invalidates previous logins.
+  @Column(nullable = false)
+  @org.hibernate.annotations.ColumnDefault("0")
+  private long authenticationVersion;
+
+  public long getAuthenticationVersion() { return authenticationVersion; }
+
+  public void invalidateSessions() { authenticationVersion++; }
+
 
   //Account Associations
   @OneToMany
@@ -94,6 +103,7 @@ public class Account
     return username;
   }
 
+  @com.fasterxml.jackson.annotation.JsonIgnore
   public String getPasswordHash()
   {
     return passwordHash;
@@ -141,13 +151,13 @@ public class Account
   /* Code from template association_MaximumNumberOfMethod */
   public static int maximumNumberOfRole()
   {
-    return 2;
+    return 3;
   }
   /* Code from template association_AddUnidirectionalOptionalN */
   public boolean addRole(UserRole aRole)
   {
     boolean wasAdded = false;
-    // An account can have up to two roles, with no duplicates.
+    // An account can have up to three roles, with no duplicates.
     if (role.contains(aRole)) { return false; }
     if (numberOfRole() < maximumNumberOfRole())
     {
@@ -238,7 +248,6 @@ public class Account
     return super.toString() + "["+
             "id" + ":" + getId()+ "," +
             "username" + ":" + getUsername()+ "," +
-            "passwordHash" + ":" + getPasswordHash()+ "," +
             "email" + ":" + getEmail()+ "]";
   }
 }

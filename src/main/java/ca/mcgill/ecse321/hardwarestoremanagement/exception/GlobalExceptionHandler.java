@@ -27,4 +27,15 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponseDto> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
     return ResponseEntity.badRequest().body(new ErrorResponseDto(List.of("Invalid value for " + e.getName())));
   }
+
+  @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+  public ResponseEntity<ErrorResponseDto> handleValidation(org.springframework.web.bind.MethodArgumentNotValidException e) {
+    return ResponseEntity.badRequest().body(new ErrorResponseDto(List.of("Invalid request fields")));
+  }
+
+  @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+  public ResponseEntity<ErrorResponseDto> handleConflict(org.springframework.dao.DataIntegrityViolationException e) {
+    return ResponseEntity.status(409).body(new ErrorResponseDto(List.of("Request conflicts with existing data")));
+  }
+
 }
