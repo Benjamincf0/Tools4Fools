@@ -25,7 +25,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.DiscountRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.DiscountResponseDto;
@@ -58,7 +57,6 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
-@ActiveProfiles("test")
 public class DiscountIntegrationTests {
 
   private static final String PASSWORD = "secret-pass";

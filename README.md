@@ -25,12 +25,35 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 
 ### Required local configuration
 
-Tests that use a database run with the `test` profile
-(`src/test/resources/application-test.properties`), which uses an in-memory H2
-database. Running the tests locally only needs Java 27; it never touches the
-PostgreSQL database configured in `src/main/resources/application.properties`.
-The GitHub Actions workflow overrides the datasource to run the same tests
-against PostgreSQL.
+During tests, `src/test/resources/application.properties` replaces
+`src/main/resources/application.properties`. It points every test at a
+separate PostgreSQL database, `hardware_store_manager_test`, so the
+application's own database, `hardware_store_manager`, is never used by the
+tests.
+
+- Java 27
+- PostgreSQL running locally
+- One-time setup: create the test database with
+  `createdb -U postgres hardware_store_manager_test`
+
+The test file has its own PostgreSQL username and password (default
+`postgres` / `123456`). If your local password is different, set it in both
+`src/main/resources/application.properties` and
+`src/test/resources/application.properties`, and don't commit either change.
+The test tables are created from the code at the start of each test run and
+dropped at the end.
+
+Run all tests with:
+
+```sh
+./gradlew test
+```
+
+A JaCoCo coverage report is generated after every test run at
+`build/reports/jacoco/test/html/index.html`.
+
+The GitHub Actions workflow runs the same tests against its own temporary
+PostgreSQL 17 database.
 
 ### Testing summary
 
@@ -38,8 +61,8 @@ The repository test suite covers all project repositories. Each test verifies
 that the persistence layer can save and retrieve an object, its attributes,
 and its applicable entity references.
 
-Each repository test clears the database before and after execution so that
-test data does not affect other tests.
+Each repository test clears its tables in the test database before and after
+execution so that test data does not affect other tests.
 
 
 ## Account and workshop APIs

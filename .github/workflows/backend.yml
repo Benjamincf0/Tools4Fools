@@ -17,18 +17,18 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_DB: hardware_store_manager
+          POSTGRES_DB: hardware_store_manager_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: test-only-password
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d hardware_store_manager"
+          --health-cmd "pg_isready -U postgres -d hardware_store_manager_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
     env:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hardware_store_manager
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hardware_store_manager_test
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: test-only-password
