@@ -12,9 +12,9 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 ## Overview
 
 **Team Organization**
-| Name | Role | Total Time Spend | D1 | D2 | D3 | D4 | Presentation |
+| Name | Role | Total Time Spent | D1 | D2 | D3 | D4 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cloutier, Dominic | Persistence Layer QA | 7h | 7h | - | - | - |
+| Cloutier, Dominic | Persistence Layer QA | 19h | 7h | 12h | - | - |
 | Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - | - |
 | Jradi, Justin | Persistence Layer QA | 10h | 10h | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
