@@ -14,7 +14,7 @@ public interface DiscountRepository extends CrudRepository<Discount, Integer> {
     /** Finds the discount by ID, or returns null if not found. */
     Discount findDiscountById(int id);
 
-    @Query("SELECT d FROM Discount d WHERE d.startDate <= :date AND d.endDate >= :date")
+    @Query("SELECT d FROM Discount d WHERE d.startDate <= :date AND d.endDate > :date")
     List<Discount> findActiveOn(@Param("date") Date date);
 
 }

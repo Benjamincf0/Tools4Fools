@@ -189,8 +189,14 @@ public class DiscountServiceTests {
   public void testCreateDiscountReportsAllErrors() {
     assertBadRequest(request(10, 0, WORKSHOPS, 0, END, START, true, List.of(5)), List.of(
         "Threshold must be at least 1",
-        "Start date must be on or before end date",
+        "Start date must be before end date",
         "Eligible tool types only apply to rental discounts"));
+  }
+
+  @Test
+  public void testCreateDiscountSameStartAndEndDate() {
+    assertBadRequest(request(10, 0, WORKSHOPS, 2, START, START, true, List.of()),
+        List.of("Start date must be before end date"));
   }
 
   @Test
@@ -281,6 +287,34 @@ public class DiscountServiceTests {
     assertEquals(Date.valueOf(TODAY), existing.getEndDate());
     verify(discountRepository).save(existing);
     verify(discountRepository, never()).delete(any());
+  }
+
+  @Test
+  public void testDeleteUsedDiscountNotStartedYet() {
+    Date start = Date.valueOf(TODAY.plusDays(5));
+    Discount existing = new Discount(10, 0, WORKSHOPS, 2, start, END, false, true);
+    existing.setId(1);
+    when(discountRepository.findDiscountById(1)).thenReturn(existing);
+    when(appliedDiscountRepository.existsByKey_Discount_Id(1)).thenReturn(true);
+
+    service.deleteDiscount(1, MANAGER);
+
+    assertEquals(start, existing.getEndDate());
+    verify(discountRepository).save(existing);
+  }
+
+  @Test
+  public void testDeleteUsedDiscountAlreadyEnded() {
+    Date end = Date.valueOf(TODAY.minusDays(1));
+    Discount existing = new Discount(10, 0, WORKSHOPS, 2, Date.valueOf(TODAY.minusDays(10)), end, false, true);
+    existing.setId(1);
+    when(discountRepository.findDiscountById(1)).thenReturn(existing);
+    when(appliedDiscountRepository.existsByKey_Discount_Id(1)).thenReturn(true);
+
+    service.deleteDiscount(1, MANAGER);
+
+    assertEquals(end, existing.getEndDate());
+    verify(discountRepository, never()).save(any());
   }
 
   // Eligibility and pricing

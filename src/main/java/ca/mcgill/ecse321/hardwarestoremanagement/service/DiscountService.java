@@ -118,8 +118,8 @@ public class DiscountService {
   }
 
   /**
-   * Deletes an incentive that was never used. One that was used in a payment is ended instead, so payment
-   * history keeps its link; the ended incentive is returned.
+   * Deletes an incentive that was never used. One that was used in a payment is ended immediately instead, so
+   * payment history keeps its link; the ended incentive is returned.
    */
   @Transactional
   public Optional<DiscountResponseDto> deleteDiscount(int id, String username) {
@@ -127,8 +127,10 @@ public class DiscountService {
     Discount discount = findDiscount(id);
     if (appliedDiscountRepository.existsByKey_Discount_Id(id)) {
       Date today = Date.valueOf(LocalDate.now(clock));
-      if (discount.getEndDate().after(today)) {
-        discount.setEndDate(today);
+      // End dates are excluded, so ending at today stops the discount immediately.
+      Date cutoff = discount.getStartDate().after(today) ? discount.getStartDate() : today;
+      if (discount.getEndDate().after(cutoff)) {
+        discount.setEndDate(cutoff);
         discountRepository.save(discount);
       }
       return Optional.of(toResponse(discount));
@@ -260,8 +262,8 @@ public class DiscountService {
     }
     if (request.startDate() == null || request.endDate() == null) {
       errors.add("Start and end dates are required");
-    } else if (request.startDate().after(request.endDate())) {
-      errors.add("Start date must be on or before end date");
+    } else if (!request.startDate().before(request.endDate())) {
+      errors.add("Start date must be before end date");
     }
     if (request.appliesToWorkshop() && request.eligibleToolTypeIds() != null
         && !request.eligibleToolTypeIds().isEmpty()) {

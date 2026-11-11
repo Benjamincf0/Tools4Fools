@@ -166,7 +166,7 @@ public class DiscountIntegrationTests {
   @Test
   public void testCreateDiscountInvalid() {
     DiscountRequestDto request = new DiscountRequestDto(10, 0, DiscountRuleType.TOOL_QUANTITY, 2,
-        Date.valueOf(TODAY), Date.valueOf(TODAY), false, true, List.of());
+        Date.valueOf(TODAY), Date.valueOf(TODAY.plusDays(1)), false, true, List.of());
 
     ResponseEntity<ErrorResponseDto> response =
         send(HttpMethod.POST, "/discounts", request, manager, ErrorResponseDto.class);
@@ -314,5 +314,20 @@ public class DiscountIntegrationTests {
         send(HttpMethod.DELETE, "/discounts/" + incentive.id(), null, manager, DiscountResponseDto.class);
     assertEquals(HttpStatus.OK, ended.getStatusCode());
     assertEquals(Date.valueOf(TODAY), discounts.findDiscountById(incentive.id()).getEndDate());
+
+    // Ended today, so it no longer applies even later the same day.
+    IncentiveProgressDto[] afterEnding =
+        send(HttpMethod.GET, "/discounts/my-incentives", null, customerHeaders, IncentiveProgressDto[].class)
+            .getBody();
+    assertEquals(0, afterEnding.length);
+
+    Workshop sameDay = workshopOn(TODAY.plusDays(4), 50);
+    ResponseEntity<WorkshopDtos.Registration> fullPrice = send(HttpMethod.POST,
+        "/workshops/" + sameDay.getId() + "/registrations", new WorkshopDtos.Register("sim-approved"),
+        customerHeaders, WorkshopDtos.Registration.class);
+    assertEquals(HttpStatus.CREATED, fullPrice.getStatusCode());
+    assertEquals(50, fullPrice.getBody().amount());
+    assertEquals(50, fullPrice.getBody().originalPrice());
+    assertEquals(1, appliedDiscounts.count());
   }
 }
