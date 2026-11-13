@@ -1,4 +1,4 @@
-package ca.mcgill.ecse321.hardwarestoremanagement.controller;
+package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,7 +21,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.LoginRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.integration.LoginTestDriver;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 
@@ -29,7 +28,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
-public class LoginControllerTests {
+public class LoginIntegrationTests {
   @Autowired
   private TestRestTemplate client;
 

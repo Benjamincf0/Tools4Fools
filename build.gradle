@@ -59,6 +59,5 @@ tasks.register('integrationTest', Test) {
 	useJUnitPlatform()
 	filter {
 		includeTestsMatching '*IntegrationTests'
-		includeTestsMatching '*ControllerTests'
 	}
 }
