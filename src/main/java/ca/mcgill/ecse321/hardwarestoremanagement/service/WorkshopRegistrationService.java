@@ -21,6 +21,7 @@ public class WorkshopRegistrationService {
   private final AccountRepository accounts;
   private final CustomerRepository customers;
   private final WorkshopPaymentGateway gateway;
+  private final DiscountService discounts;
   private final Clock clock;
 
   public WorkshopRegistrationService(
@@ -30,6 +31,7 @@ public class WorkshopRegistrationService {
       AccountRepository accounts,
       CustomerRepository customers,
       WorkshopPaymentGateway gateway,
+      DiscountService discounts,
       Clock clock) {
     this.workshops = workshops;
     this.registrations = registrations;
@@ -37,6 +39,7 @@ public class WorkshopRegistrationService {
     this.accounts = accounts;
     this.customers = customers;
     this.gateway = gateway;
+    this.discounts = discounts;
     this.clock = clock;
   }
 
@@ -72,16 +75,20 @@ public class WorkshopRegistrationService {
       throw error(HttpStatus.BAD_REQUEST, "Payment token is required");
     if (!Double.isFinite(workshop.getPrice()) || workshop.getPrice() < 0)
       throw error(HttpStatus.CONFLICT, "Workshop price is invalid");
-    gateway.pay(paymentToken, workshop.getPrice());
     LocalDateTime now = LocalDateTime.now(clock);
+    DiscountService.Pricing pricing =
+        discounts.priceWorkshop(customer, workshop.getPrice(), now.toLocalDate());
+    gateway.pay(paymentToken, pricing.amount());
     Payment payment =
         payments.save(
             new Payment(
-                workshop.getPrice(),
+                pricing.amount(),
                 Date.valueOf(now.toLocalDate()),
                 Time.valueOf(now.toLocalTime()),
                 customer,
                 workshop));
+    // Saved with the payment through its cascade; the key needs the payment's ID first.
+    pricing.discounts().forEach(discount -> new AppliedDiscount(payment, discount));
     return new WorkshopDtos.Registration(
         registrations.save(new WorkshopRegistration(customer, workshop, payment)));
   }

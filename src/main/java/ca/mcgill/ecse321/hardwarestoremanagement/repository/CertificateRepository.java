@@ -1,5 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
+import java.sql.Date;
+
 import org.springframework.data.repository.CrudRepository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Certificate;
@@ -11,5 +13,7 @@ public interface CertificateRepository extends CrudRepository<Certificate, Integ
     Certificate findCertificateById(int id);
 
     boolean existsByCertifiedFor(ToolType type);
+
+    long countByHolder_IdAndDateIssuedBetween(int holderId, Date from, Date to);
 
 }
