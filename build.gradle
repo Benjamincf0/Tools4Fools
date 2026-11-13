@@ -48,3 +48,17 @@ tasks.named('jacocoTestReport') {
 		fileTree(dir: it, exclude: ['**/model/**', '**/HardwarestoremanagementApplication*'])
 	}))
 }
+
+tasks.register('integrationTest', Test) {
+	description = 'Runs HTTP integration tests.'
+	group = 'verification'
+
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+
+	useJUnitPlatform()
+	filter {
+		includeTestsMatching '*IntegrationTests'
+		includeTestsMatching '*ControllerTests'
+	}
+}
