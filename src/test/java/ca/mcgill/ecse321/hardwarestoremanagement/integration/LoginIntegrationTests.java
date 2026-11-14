@@ -80,6 +80,28 @@ public class LoginIntegrationTests {
   }
 
   @Test
+  public void testLogoutWithoutCsrfToken() {
+    String password = "test-password";
+    String username = "logout-test-" + UUID.randomUUID();
+    account = accountRepository.save(
+      new Account(username, passwordEncoder.encode(password), "test@example.com")
+    );
+
+    HttpHeaders headers = new LoginTestDriver(client).login(username, password).headers();
+    headers.remove("X-CSRF-TOKEN");
+
+    ResponseEntity<Void> logoutResponse = client.exchange(
+      "/auth/logout", HttpMethod.POST, new HttpEntity<>(headers), Void.class
+    );
+    assertEquals(HttpStatus.FORBIDDEN, logoutResponse.getStatusCode());
+
+    ResponseEntity<String> stillLoggedIn = client.exchange(
+      "/tools", HttpMethod.GET, new HttpEntity<>(headers), String.class
+    );
+    assertEquals(HttpStatus.OK, stillLoggedIn.getStatusCode());
+  }
+
+  @Test
   public void testWrongPassword() {
     String username = "login-test-" + UUID.randomUUID();
     account = accountRepository.save(
