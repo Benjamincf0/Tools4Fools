@@ -151,9 +151,9 @@ public class DiscountServiceTests {
   }
 
   @Test
-  public void testCreateDiscountBundleRuleType() {
+  public void testCreateToolQuantityDiscountForWorkshop() {
     assertBadRequest(request(10, 0, DiscountRuleType.TOOL_QUANTITY, 2, START, END, true, List.of()),
-        List.of("Rule type must be TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR"));
+        List.of("Tool quantity discounts only apply to rentals"));
   }
 
   @Test
@@ -363,9 +363,9 @@ public class DiscountServiceTests {
     when(eligibleToolTypeRepository.findByKey_Discount_Id(1))
         .thenReturn(List.of(new EligibleToolType(loyalty, drillType)));
 
-    DiscountService.Pricing pricing = service.priceRental(customer, 50, List.of(drillType), TODAY);
+    DiscountService.Pricing pricing = service.priceRental(customer, drillType, 1, 2, TODAY);
 
-    assertEquals(40, pricing.amount());
+    assertEquals(39.98, pricing.amount());
     assertEquals(List.of(loyalty), pricing.discounts());
   }
 
@@ -375,13 +375,12 @@ public class DiscountServiceTests {
     ToolType saw = new ToolType("Saw", 9.99, false);
     saw.setId(6);
     when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(loyalty));
-    when(paymentRepository.countToolsRentedSince(eq(3), any())).thenReturn(3L);
     when(eligibleToolTypeRepository.findByKey_Discount_Id(1))
         .thenReturn(List.of(new EligibleToolType(loyalty, drillType)));
 
-    DiscountService.Pricing pricing = service.priceRental(customer, 50, List.of(saw), TODAY);
+    DiscountService.Pricing pricing = service.priceRental(customer, saw, 1, 2, TODAY);
 
-    assertEquals(50, pricing.amount());
+    assertEquals(19.98, pricing.amount());
     assertTrue(pricing.discounts().isEmpty());
   }
 
@@ -391,9 +390,9 @@ public class DiscountServiceTests {
     when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(loyalty));
     when(paymentRepository.countToolsRentedSince(eq(3), any())).thenReturn(1L);
 
-    DiscountService.Pricing pricing = service.priceRental(customer, 50, List.of(drillType), TODAY);
+    DiscountService.Pricing pricing = service.priceRental(customer, drillType, 1, 2, TODAY);
 
-    assertEquals(40, pricing.amount());
+    assertEquals(39.98, pricing.amount());
   }
 
   @Test
