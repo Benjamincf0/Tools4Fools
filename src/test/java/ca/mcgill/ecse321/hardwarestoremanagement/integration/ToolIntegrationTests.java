@@ -171,6 +171,8 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
     assertNotNull(response.getBody());
     assertEquals(drill.getId(), response.getBody().id());
     assertEquals("001DRILL", response.getBody().serialNumber());
+    assertEquals(ToolStatus.IN_CIRCULATION, response.getBody().status());
+    assertEquals(ToolCondition.GOOD, response.getBody().condition());
   }
 
   @Test

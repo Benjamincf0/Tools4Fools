@@ -178,4 +178,30 @@ public class ToolService {
         toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
         return toolRepo.save(tool);
     }
+
+    @Transactional(readOnly = true)
+    boolean isAvailable(int toolId, Date startDate, Date endDate) {
+        if (startDate == null || endDate == null) {
+            throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Start and end dates are required.");
+        }
+        if (endDate.before(startDate)) {
+            throw new HardwareStoreException(HttpStatus.CONFLICT, "End date cannot preceed start date.");
+        }
+        if (endDate.before(startDate) == true) {
+            throw new HardwareStoreException(HttpStatus.CONFLICT,
+              "End date cannot preceed start date.");
+        }
+        Tool t = getToolById(toolId);
+        if (t.getStatus() != ToolStatus.IN_CIRCULATION) {
+            return false;
+        }
+        List<ca.mcgill.ecse321.hardwarestoremanagement.model.Service> reservedServices =
+          toolReservationRepo.findServicesByToolId(toolId);
+        for (ca.mcgill.ecse321.hardwarestoremanagement.model.Service service : reservedServices) {
+            if (!startDate.after(service.getEndDate()) && !endDate.before(service.getStartDate())) {
+                return false;
+            }
+        }
+        return true;
+    }
 }
