@@ -27,9 +27,14 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
+
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
 
 public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
 
@@ -42,12 +47,18 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
   @Autowired
   private ToolNoteRepository toolNoteRepository;
 
+  @Autowired
+  private RentalRepository rentalRepository;
+  @Autowired
+  private ToolReservationRepository toolReservationRepository;
+
   private ToolType drillType;
   private Tool drill;
 
   @BeforeEach
   public void setUp() {
     clearDatabase();
+
     drillType = toolTypeRepository.save(new ToolType("Drill", 24.99, false));
     drill = toolRepository.save(new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType));
   }
@@ -55,6 +66,8 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
   @AfterEach
   public void clearDatabase() {
     toolNoteRepository.deleteAll();
+    toolReservationRepository.deleteAll();
+    rentalRepository.deleteAll();
     toolRepository.deleteAll();
     toolTypeRepository.deleteAll();
   }
@@ -398,5 +411,210 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
     // Assert
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     assertNotNull(toolRepository.findToolById(drill.getId()));
+  }
+
+  @Test
+  public void testIsAvailableTrue() {
+    // Arrange
+    List<Rental> rentals = List.of(
+      rentalRepository.save(new Rental(Date.valueOf("2000-01-01"), Date.valueOf("2000-01-03"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-01-10"), Date.valueOf("2000-02-01"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-02-02"), Date.valueOf("2000-02-03"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-02-15"), Date.valueOf("2000-02-24"), null, null))
+    );
+
+    for (Rental rental : rentals) {
+      toolReservationRepository.save(new ToolReservation(drill, rental));
+    }
+    // Act
+    ResponseEntity<Boolean> response1 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-04&endDate=2000-01-04",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response2 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-02-04&endDate=2000-02-14",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response3 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-02-25&endDate=2000-03-01",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response4 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=1999-12-01&endDate=1999-12-31",
+      null,
+      Boolean.class
+    );
+
+    // Assert
+    assertEquals(HttpStatus.OK, response1.getStatusCode());
+    assertEquals(Boolean.TRUE, response1.getBody());
+    assertEquals(HttpStatus.OK, response2.getStatusCode());
+    assertEquals(Boolean.TRUE, response2.getBody());
+    assertEquals(HttpStatus.OK, response3.getStatusCode());
+    assertEquals(Boolean.TRUE, response3.getBody());
+    assertEquals(HttpStatus.OK, response4.getStatusCode());
+    assertEquals(Boolean.TRUE, response4.getBody());
+  }
+
+
+  @Test
+  public void testIsAvailableFalse() {
+    // Arrange
+    List<Rental> rentals = List.of(
+      rentalRepository.save(new Rental(Date.valueOf("2000-01-01"), Date.valueOf("2000-01-03"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-01-10"), Date.valueOf("2000-02-01"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-02-02"), Date.valueOf("2000-02-03"), null, null)),
+      rentalRepository.save(new Rental(Date.valueOf("2000-02-15"), Date.valueOf("2000-02-24"), null, null))
+    );
+
+    for (Rental rental : rentals) {
+      toolReservationRepository.save(new ToolReservation(drill, rental));
+    }
+
+    // Act
+    ResponseEntity<Boolean> response1 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-02&endDate=2000-01-02",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response2 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-11&endDate=2000-01-12",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response3 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-05&endDate=2000-01-11",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response4 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-02-20&endDate=2000-03-05",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response5 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-02-14&endDate=2000-02-25",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response6 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-03&endDate=2000-01-05",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response7 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=1999-12-30&endDate=2000-01-01",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response8 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-02-01&endDate=2000-02-02",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response9 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-02&endDate=2000-01-11",
+      null,
+      Boolean.class
+    );
+    ResponseEntity<Boolean> response10 = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-01&endDate=2000-03-01",
+      null,
+      Boolean.class
+    );
+
+    // Assert
+    assertEquals(HttpStatus.OK, response1.getStatusCode());
+    assertEquals(Boolean.FALSE, response1.getBody());
+    assertEquals(HttpStatus.OK, response2.getStatusCode());
+    assertEquals(Boolean.FALSE, response2.getBody());
+    assertEquals(HttpStatus.OK, response3.getStatusCode());
+    assertEquals(Boolean.FALSE, response3.getBody());
+    assertEquals(HttpStatus.OK, response4.getStatusCode());
+    assertEquals(Boolean.FALSE, response4.getBody());
+    assertEquals(HttpStatus.OK, response5.getStatusCode());
+    assertEquals(Boolean.FALSE, response5.getBody());
+    assertEquals(HttpStatus.OK, response6.getStatusCode());
+    assertEquals(Boolean.FALSE, response6.getBody());
+    assertEquals(HttpStatus.OK, response7.getStatusCode());
+    assertEquals(Boolean.FALSE, response7.getBody());
+    assertEquals(HttpStatus.OK, response8.getStatusCode());
+    assertEquals(Boolean.FALSE, response8.getBody());
+    assertEquals(HttpStatus.OK, response9.getStatusCode());
+    assertEquals(Boolean.FALSE, response9.getBody());
+    assertEquals(HttpStatus.OK, response10.getStatusCode());
+    assertEquals(Boolean.FALSE, response10.getBody());
+  }
+
+  @Test
+  public void testIsAvailableToolNotInCirculation() {
+    // Arrange
+    drill.setStatus(ToolStatus.UNDER_REPAIR);
+    drill = toolRepository.save(drill);
+
+    // Act
+    ResponseEntity<Boolean> response = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-04&endDate=2000-01-09",
+      null,
+      Boolean.class
+    );
+
+    // Assert
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(Boolean.FALSE, response.getBody());
+  }
+
+  @Test
+  public void testIsAvailableBadTool() {
+    // Act
+    ResponseEntity<ErrorResponseDto> response = send(
+      HttpMethod.GET,
+      "/tools/" + UNKNOWN_ID + "/availability?startDate=2000-01-04&endDate=2000-01-09",
+      null,
+      ErrorResponseDto.class
+    );
+
+    // Assert
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertEquals(List.of("Tool not found."), response.getBody().getErrors());
+  }
+
+
+  @Test
+  public void testIsAvailableBadDate() {
+    // Act
+    ResponseEntity<ErrorResponseDto> response = send(
+      HttpMethod.GET,
+      "/tools/" + drill.getId() + "/availability?startDate=2000-01-10&endDate=2000-01-09",
+      null,
+      ErrorResponseDto.class
+    );
+
+    // Assert
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertEquals(
+      List.of("End date cannot preceed start date."),
+      response.getBody().getErrors()
+    );
   }
 }
