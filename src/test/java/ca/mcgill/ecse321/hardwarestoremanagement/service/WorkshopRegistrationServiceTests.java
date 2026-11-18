@@ -15,6 +15,7 @@ class WorkshopRegistrationServiceTests {
   final int actor = 1;
   WorkshopRepository workshops;
   WorkshopRegistrationRepository registrations;
+  EmployeeService employees;
   PaymentRepository payments;
   AccountRepository accounts;
   CustomerRepository customers;
@@ -28,6 +29,7 @@ class WorkshopRegistrationServiceTests {
   void setup() {
     workshops = mock(WorkshopRepository.class);
     registrations = mock(WorkshopRegistrationRepository.class);
+    employees = mock(EmployeeService.class);
     payments = mock(PaymentRepository.class);
     accounts = mock(AccountRepository.class);
     customers = mock(CustomerRepository.class);
@@ -37,7 +39,7 @@ class WorkshopRegistrationServiceTests {
         .thenAnswer(i -> new DiscountService.Pricing(i.getArgument(1), java.util.List.of()));
     service =
         new WorkshopRegistrationService(
-            workshops, registrations, payments, accounts, customers, gateway, discounts, clock);
+          workshops, registrations, employees, payments, accounts, customers, gateway, discounts, clock);
     Account a = new Account("alice", "hash", "a@example.com");
     Customer c = new Customer();
     c.setId(3);
@@ -147,5 +149,47 @@ class WorkshopRegistrationServiceTests {
         assertThrows(HardwareStoreException.class, () -> service.register(actor, 99, "token"))
             .getStatus()
             .value());
+  }
+
+  @Test
+  void employeeRecordsCompletionAfterWorkshopEnds() {
+    workshop.setEndDate(Date.valueOf("2026-11-06"));
+    Customer customer = new Customer();
+    Payment payment = new Payment(40, Date.valueOf("2026-11-01"), Time.valueOf("10:00:00"), customer, workshop);
+    WorkshopRegistration registration = new WorkshopRegistration(customer, workshop, payment);
+    when(workshops.findWorkshopById(1)).thenReturn(workshop);
+    when(registrations.findWorkshopRegistrationById(9)).thenReturn(registration);
+    when(employees.findEmployee("staff")).thenReturn(new Employee());
+
+    var completion = service.complete(1, 9, "staff");
+
+    assertEquals(Date.valueOf("2026-11-07"), completion.completedAt());
+    assertEquals(Date.valueOf("2026-11-07"), registration.getCompletedAt());
+  }
+
+  @Test
+  void cannotRecordCompletionBeforeWorkshopEnds() {
+    Customer customer = new Customer();
+    Payment payment = new Payment(40, Date.valueOf("2026-11-01"), Time.valueOf("10:00:00"), customer, workshop);
+    when(workshops.findWorkshopById(1)).thenReturn(workshop);
+    when(registrations.findWorkshopRegistrationById(9))
+        .thenReturn(new WorkshopRegistration(customer, workshop, payment));
+    when(employees.findEmployee("staff")).thenReturn(new Employee());
+
+    assertEquals(
+        409,
+        assertThrows(HardwareStoreException.class, () -> service.complete(1, 9, "staff"))
+            .getStatus().value());
+  }
+
+  @Test
+  void onlyEmployeesCanRecordCompletion() {
+    when(employees.findEmployee("customer"))
+        .thenThrow(new HardwareStoreException(org.springframework.http.HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    assertEquals(
+        403,
+        assertThrows(HardwareStoreException.class, () -> service.complete(1, 9, "customer"))
+            .getStatus().value());
   }
 }

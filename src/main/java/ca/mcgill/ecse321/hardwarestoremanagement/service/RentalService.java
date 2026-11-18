@@ -25,9 +25,11 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 
 @Service
 public class RentalService {
@@ -36,15 +38,20 @@ public class RentalService {
   private final ToolRepository toolRepository;
   private final ToolNoteRepository toolNoteRepository;
   private final ToolReservationRepository toolReservationRepository;
+  private final PaymentRepository paymentRepository;
+  private final WorkshopRegistrationRepository workshopRegistrationRepository;
   private final EmployeeService employeeService;
 
   public RentalService(RentalRepository rentalRepository, ToolRepository toolRepository,
       ToolNoteRepository toolNoteRepository, ToolReservationRepository toolReservationRepository,
+      PaymentRepository paymentRepository, WorkshopRegistrationRepository workshopRegistrationRepository,
       EmployeeService employeeService) {
     this.rentalRepository = rentalRepository;
     this.toolRepository = toolRepository;
     this.toolNoteRepository = toolNoteRepository;
     this.toolReservationRepository = toolReservationRepository;
+    this.paymentRepository = paymentRepository;
+    this.workshopRegistrationRepository = workshopRegistrationRepository;
     this.employeeService = employeeService;
   }
 
@@ -73,6 +80,7 @@ public class RentalService {
     }
 
     Map<Integer, Tool> reservedTools = requireReservedTools(rentalId);
+    validateWorkshopEligibility(rentalId, reservedTools.values());
     List<ToolConditionEntryDto> entries = request.getTools() == null ? List.of() : request.getTools();
     List<String> errors = new ArrayList<>();
 
@@ -229,6 +237,29 @@ public class RentalService {
     return toolReservationRepository.findByKeyReservesId(rentalId).stream()
         .map(ToolReservation::getReservedFor)
         .toList();
+  }
+
+  private void validateWorkshopEligibility(int rentalId, java.util.Collection<Tool> tools) {
+    List<Tool> restrictedTools = tools.stream()
+        .filter(tool -> tool.getType().getRequiresCertification())
+        .toList();
+    if (restrictedTools.isEmpty()) return;
+
+    List<Integer> customerIds = paymentRepository.findCustomerIdsByServiceId(rentalId);
+    if (customerIds.size() != 1 || customerIds.get(0) == null) {
+      throw new HardwareStoreException(
+          HttpStatus.FORBIDDEN, "A verified customer is required to rent certification-required tools");
+    }
+    int customerId = customerIds.get(0);
+    List<String> errors = new ArrayList<>();
+    for (Tool tool : restrictedTools) {
+      if (!workshopRegistrationRepository
+          .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(
+              customerId, tool.getType().getId())) {
+        errors.add("Customer has not completed the required workshop for tool " + tool.getId());
+      }
+    }
+    if (!errors.isEmpty()) throw new HardwareStoreException(HttpStatus.FORBIDDEN, errors);
   }
 
   private static Map<Integer, Tool> toolsById(List<Tool> tools) {

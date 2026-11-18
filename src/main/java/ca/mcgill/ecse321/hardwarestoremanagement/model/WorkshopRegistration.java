@@ -10,6 +10,7 @@ public class WorkshopRegistration {
   @ManyToOne(optional=false) private Customer customer;
   @ManyToOne(optional=false) private Workshop workshop;
   @OneToOne(optional=false) private Payment payment;
+  private java.sql.Date completedAt;
   protected WorkshopRegistration() {}
   public WorkshopRegistration(Customer customer, Workshop workshop, Payment payment) {
     this.customer=customer; this.workshop=workshop; this.payment=payment;
@@ -18,4 +19,6 @@ public class WorkshopRegistration {
   public Customer getCustomer() { return customer; }
   public Workshop getWorkshop() { return workshop; }
   public Payment getPayment() { return payment; }
+  public java.sql.Date getCompletedAt() { return completedAt; }
+  public void setCompletedAt(java.sql.Date completedAt) { this.completedAt = completedAt; }
 }

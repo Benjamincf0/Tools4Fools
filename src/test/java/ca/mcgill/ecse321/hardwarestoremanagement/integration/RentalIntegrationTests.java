@@ -28,17 +28,25 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.WorkshopRegistration;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
@@ -46,6 +54,14 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   @Autowired
   private ToolTypeRepository toolTypeRepository;
+  @Autowired
+  private CustomerRepository customerRepository;
+  @Autowired
+  private PaymentRepository paymentRepository;
+  @Autowired
+  private WorkshopRepository workshopRepository;
+  @Autowired
+  private WorkshopRegistrationRepository workshopRegistrationRepository;
   @Autowired
   private ToolRepository toolRepository;
   @Autowired
@@ -72,11 +88,15 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   @AfterEach
   public void clearDatabase() {
+    workshopRegistrationRepository.deleteAll();
+    paymentRepository.deleteAll();
+    workshopRepository.deleteAll();
     toolReservationRepository.deleteAll();
     rentalRepository.deleteAll();
     toolNoteRepository.deleteAll();
     toolRepository.deleteAll();
     toolTypeRepository.deleteAll();
+    customerRepository.deleteAll();
   }
 
   private void markPickedUp() {
@@ -122,6 +142,42 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(1, notes.size());
     assertEquals("Scuffed casing", notes.get(0).getContents());
     assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
+  }
+
+  @Test
+  public void testRestrictedToolCheckoutRequiresCompletedWorkshop() {
+    saw.getType().setRequiresCertification(true);
+    toolTypeRepository.save(saw.getType());
+    Customer customer = customerRepository.save(new Customer());
+    paymentRepository.save(new Payment(
+        20, Date.valueOf("2026-10-01"), java.sql.Time.valueOf("10:00:00"), customer, rental));
+
+    HttpStatus status = checkout(rental, "2026-10-01");
+
+    assertEquals(HttpStatus.FORBIDDEN, status);
+    assertNull(rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
+  }
+
+  @Test
+  public void testRestrictedToolCheckoutAllowedAfterAssociatedWorkshopCompletion() {
+    saw.getType().setRequiresCertification(true);
+    toolTypeRepository.save(saw.getType());
+    Customer customer = customerRepository.save(new Customer());
+    paymentRepository.save(new Payment(
+        20, Date.valueOf("2026-10-01"), java.sql.Time.valueOf("10:00:00"), customer, rental));
+    Workshop workshop = workshopRepository.save(new Workshop(
+        Date.valueOf("2020-10-01"), Date.valueOf("2020-10-01"),
+        java.sql.Time.valueOf("10:00:00"), java.sql.Time.valueOf("12:00:00"), 5, 40, employee));
+    workshop.setTeaches(saw.getType());
+    workshop = workshopRepository.save(workshop);
+    Payment workshopPayment = paymentRepository.save(new Payment(
+        40, Date.valueOf("2020-09-01"), java.sql.Time.valueOf("10:00:00"), customer, workshop));
+    WorkshopRegistration registration = new WorkshopRegistration(customer, workshop, workshopPayment);
+    registration.setCompletedAt(Date.valueOf("2020-10-01"));
+    workshopRegistrationRepository.save(registration);
+
+    assertEquals(HttpStatus.OK, checkout(rental, "2026-10-01"));
+    assertNotNull(rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
   }
 
   @Test

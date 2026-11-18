@@ -37,9 +37,11 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class RentalServiceTests {
@@ -59,6 +61,10 @@ public class RentalServiceTests {
   @Mock
   private ToolReservationRepository toolReservationRepository;
   @Mock
+  private PaymentRepository paymentRepository;
+  @Mock
+  private WorkshopRegistrationRepository workshopRegistrationRepository;
+  @Mock
   private EmployeeService employeeService;
 
   @InjectMocks
@@ -72,7 +78,7 @@ public class RentalServiceTests {
   @BeforeEach
   public void setUp() {
     ToolType drillType = new ToolType("Drill", 24.99, false);
-    ToolType sawType = new ToolType("Saw", 19.99, true);
+    ToolType sawType = new ToolType("Saw", 19.99, false);
 
     drill = new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType);
     drill.setId(DRILL_ID);
@@ -206,6 +212,50 @@ public class RentalServiceTests {
     assertEquals(List.of("Tool 2 is not available for checkout (status: AWAITING_INSPECTION)"), e.getErrors());
     assertNull(rental.getDatePickedUp());
     assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutRejectsCertificationRequiredToolWithoutCompletedWorkshop() {
+    rental.setDatePickedUp(null);
+    saw.getType().setRequiresCertification(true);
+    when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(23));
+    when(workshopRegistrationRepository
+        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId()))
+        .thenReturn(false);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+
+    HardwareStoreException exception = assertThrows(HardwareStoreException.class,
+        () -> service.recordCheckout(RENTAL_ID,
+            new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, exception.getStatus());
+    assertEquals(List.of("Customer has not completed the required workshop for tool 2"), exception.getErrors());
+    assertNull(rental.getDatePickedUp());
+    assertNothingSaved();
+  }
+
+  @Test
+  public void testRecordCheckoutAllowsCertificationRequiredToolAfterWorkshopCompletion() {
+    rental.setDatePickedUp(null);
+    saw.getType().setRequiresCertification(true);
+    when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(23));
+    when(workshopRegistrationRepository
+        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId()))
+        .thenReturn(true);
+    stubRental();
+    stubEmployee();
+    stubReservations();
+    when(rentalRepository.save(any(Rental.class))).thenAnswer(returnsFirstArg());
+
+    Rental result = service.recordCheckout(RENTAL_ID,
+        new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME);
+
+    assertEquals(Date.valueOf("2026-10-01"), result.getDatePickedUp());
+    verify(workshopRegistrationRepository)
+        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId());
+    verify(rentalRepository).save(rental);
   }
 
   @Test
