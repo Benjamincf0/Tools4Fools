@@ -180,7 +180,7 @@ public class ToolService {
     }
 
     @Transactional(readOnly = true)
-    boolean isAvailable(int toolId, Date startDate, Date endDate) {
+    public boolean isAvailable(int toolId, Date startDate, Date endDate) {
         if (startDate == null || endDate == null) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Start and end dates are required.");
         }
