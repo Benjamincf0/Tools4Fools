@@ -12,33 +12,48 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 ## Overview
 
 **Team Organization**
-| Name | Role | Total Time Spend | D1 | D2 | D3 | D4 | Presentation |
+| Name | Role | Total Time Spent | D1 | D2 | D3 | D4 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cloutier, Dominic | Persistence Layer QA | 7h | 7h | - | - | - |
-| Curis-Friedman, Benjamin | Fullstack dev, QA | 6h | 6h | - | - | - | - |
+| Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - | - |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - | - |
 | Jradi, Justin | Persistence Layer QA | 10h | 10h | - | - | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
-| Patel, Ayush | Backend, Persistence | 7h | 7h | - | - | - | - |
+| Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
 
 ## Testing
 
 ### Required local configuration
 
-The persistence tests use the PostgreSQL database configured in
-`src/main/resources/application.properties`.
+During tests, `src/test/resources/application.properties` replaces
+`src/main/resources/application.properties`. It points every test at a
+separate PostgreSQL database, `hardware_store_manager_test`, so the
+application's own database, `hardware_store_manager`, is never used by the
+tests.
 
 - Java 27
 - PostgreSQL running locally
-- Database named `hardware_store_manager`
-- PostgreSQL username: `postgres`
-- PostgreSQL password: `123456`
+- One-time setup: create the test database with
+  `createdb -U postgres hardware_store_manager_test`
 
-The configured datasource URL is:
+The test file has its own PostgreSQL username and password (default
+`postgres` / `123456`). If your local password is different, set it in both
+`src/main/resources/application.properties` and
+`src/test/resources/application.properties`, and don't commit either change.
+The test tables are created from the code at the start of each test run and
+dropped at the end.
 
-```text
-jdbc:postgresql://localhost:5432/hardware_store_manager
+Run all tests with:
+
+```sh
+./gradlew test
 ```
+
+A JaCoCo coverage report is generated after every test run at
+`build/reports/jacoco/test/html/index.html`.
+
+The GitHub Actions workflow runs the same tests against its own temporary
+PostgreSQL 17 database.
 
 ### Testing summary
 
@@ -46,8 +61,8 @@ The repository test suite covers all project repositories. Each test verifies
 that the persistence layer can save and retrieve an object, its attributes,
 and its applicable entity references.
 
-Each repository test clears the database before and after execution so that
-test data does not affect other tests.
+Each repository test clears its tables in the test database before and after
+execution so that test data does not affect other tests.
 
 
 ## Account and workshop APIs
