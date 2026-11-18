@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 
@@ -26,5 +27,7 @@ public interface ToolReservationRepository extends CrudRepository<ToolReservatio
     boolean isCheckedOutByAnotherRental(@Param("toolId") int toolId, @Param("rentalId") int rentalId);
 
     boolean existsByKey_ReservedFor(Tool tool);
+
+    boolean existsByKey_Reserves(Service service);
 
 }
