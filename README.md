@@ -6,6 +6,7 @@ Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki
 - use-case diagrams
 - a UML class diagram
 - [Project Reports: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
+- [Software Quality Plan and Report](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Software-Quality-Plan-and-Report)
 
 The above list will be updated in the (likely) scenario our wiki gets updated with more information.
 
@@ -75,6 +76,8 @@ and its applicable entity references.
 
 Each repository test clears its tables in the database before and after
 execution so that test data does not affect other tests.
+
+The most recent testing results (including branch coverage) are available [here](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Software-Quality-Plan-and-Report).
 
 
 ## Account and workshop APIs
