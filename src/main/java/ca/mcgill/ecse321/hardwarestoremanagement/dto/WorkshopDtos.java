@@ -25,7 +25,8 @@ public final class WorkshopDtos {
       Integer toolTypeId,
       double price,
       int capacity,
-      long availableSeats) {
+      long availableSeats,
+      boolean cancelled) {
     public Response(Workshop w, long seatsTaken) {
       this(
           w.getId(),
@@ -37,7 +38,8 @@ public final class WorkshopDtos {
           w.getTeaches() == null ? null : w.getTeaches().getId(),
           w.getPrice(),
           w.getCapacity(),
-          Math.max(0, w.getCapacity() - seatsTaken));
+          Math.max(0, w.getCapacity() - seatsTaken),
+          w.getCancelled());
     }
   }
 

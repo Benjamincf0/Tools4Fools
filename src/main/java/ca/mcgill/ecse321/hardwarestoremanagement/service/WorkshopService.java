@@ -3,6 +3,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.service;
 import java.sql.Date;
 import java.sql.Time;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
@@ -39,6 +41,8 @@ public class WorkshopService {
     private ToolTypeService toolTypeService;
     @Autowired
     private ManagerService managerService;
+    @Autowired
+    private WorkshopPaymentGateway paymentGateway;
 
     private void validateWorkshop(WorkshopRequestDto req) {
         if (req.startDate() == null || req.endDate() == null || req.startTime() == null || req.endTime() == null)
@@ -69,7 +73,7 @@ public class WorkshopService {
                     && !w.getStartDate().toLocalDate().isAfter(req.endDate());
             boolean timesOverlap = req.startTime().isBefore(w.getEndTime().toLocalTime())
                     && w.getStartTime().toLocalTime().isBefore(req.endTime());
-            if (w.getId() != workshopId && daysOverlap && timesOverlap)
+            if (w.getId() != workshopId && !w.getCancelled() && daysOverlap && timesOverlap)
                 throw new HardwareStoreException(HttpStatus.CONFLICT,
                         "The instructor already teaches a workshop at that time.");
         }
@@ -139,7 +143,34 @@ public class WorkshopService {
     }
 
     /**
-     * Cancels a workshop by deleting it. Only managers can do this.
+     * Cancels a workshop: refunds every customer who paid for it and marks it as cancelled, so it can no longer
+     * be registered for. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the workshop does not exist,
+     *                                409 if it is already cancelled or has already started
+     */
+    @Transactional
+    public Workshop cancelWorkshop(int id, String username) {
+        managerService.findManager(username);
+        Workshop w = getWorkshop(id);
+        if (w.getCancelled())
+            throw new HardwareStoreException(HttpStatus.CONFLICT, "The workshop is already cancelled.");
+        LocalDateTime start = LocalDateTime.of(w.getStartDate().toLocalDate(), w.getStartTime().toLocalTime());
+        if (!LocalDateTime.now().isBefore(start))
+            throw new HardwareStoreException(HttpStatus.CONFLICT, "A workshop that has started cannot be cancelled.");
+        for (Payment p : paymentRepo.findByService(w)) {
+            if (!p.getRefunded()) {
+                paymentGateway.refund(p.getAmount());
+                p.setRefunded(true);
+                paymentRepo.save(p);
+            }
+        }
+        w.setCancelled(true);
+        return workshopRepo.save(w);
+    }
+
+    /**
+     * Deletes a workshop that nobody has paid for, e.g. one scheduled by mistake. Only managers can do this.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 404 if the workshop does not exist,
      *                                409 if it has payments, certificates or tool reservations
