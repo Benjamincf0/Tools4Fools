@@ -22,8 +22,12 @@ import org.springframework.http.ResponseEntity;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
@@ -39,6 +43,10 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
   private WorkshopRepository workshopRepo;
   @Autowired
   private ToolTypeRepository toolTypeRepo;
+  @Autowired
+  private PaymentRepository paymentRepo;
+  @Autowired
+  private CustomerRepository customerRepo;
 
   private ToolType drillType;
 
@@ -50,6 +58,8 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
 
   @AfterEach
   public void clearDatabase() {
+    paymentRepo.deleteAll();
+    customerRepo.deleteAll();
     workshopRepo.deleteAll();
     toolTypeRepo.deleteAll();
   }
@@ -127,6 +137,36 @@ public class WorkshopIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals(List.of("Capacity must be positive."), response.getBody().getErrors());
     assertEquals(10, workshopRepo.findWorkshopById(id).getCapacity());
+  }
+
+  // POST /workshops/{id}/cancellation
+
+  @Test
+  public void testCancelWorkshop() {
+    Workshop workshop = existingWorkshop();
+    Payment payment = paymentRepo.save(new Payment(49.99, Date.valueOf(LocalDate.now()), Time.valueOf(FROM),
+        customerRepo.save(new Customer()), workshop));
+
+    ResponseEntity<WorkshopDtos.Response> response = sendAsManager(HttpMethod.POST,
+        "/workshops/" + workshop.getId() + "/cancellation", null, WorkshopDtos.Response.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(true, response.getBody().cancelled());
+    assertEquals(true, workshopRepo.findWorkshopById(workshop.getId()).getCancelled());
+    assertEquals(true, paymentRepo.findPaymentById(payment.getId()).getRefunded());
+  }
+
+  @Test
+  public void testCancelWorkshopAlreadyCancelled() {
+    Workshop workshop = existingWorkshop();
+    workshop.setCancelled(true);
+    workshopRepo.save(workshop);
+
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.POST,
+        "/workshops/" + workshop.getId() + "/cancellation", null, ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+    assertEquals(List.of("The workshop is already cancelled."), response.getBody().getErrors());
   }
 
   // DELETE /workshops/{id}

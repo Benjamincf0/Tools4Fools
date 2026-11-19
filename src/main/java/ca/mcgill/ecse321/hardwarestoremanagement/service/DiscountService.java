@@ -4,7 +4,6 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
@@ -167,17 +166,27 @@ public class DiscountService {
     return choose(price, eligible);
   }
 
-  /** For Rent Tools: loyalty discounts on rentals of the given tool types. */
-  public Pricing priceRental(Customer customer, double price, Collection<ToolType> toolTypes, LocalDate date) {
-    Set<Integer> rentedTypeIds = new LinkedHashSet<>();
-    toolTypes.forEach(type -> rentedTypeIds.add(type.getId()));
+  /**
+   * Price of renting {@code quantity} tools of one type for {@code days} days, with the best loyalty and bulk
+   * (TOOL_QUANTITY) discounts. The customer may be null, in which case loyalty discounts are skipped.
+   */
+  public Pricing priceRental(Customer customer, ToolType toolType, int quantity, long days, LocalDate date) {
+    double price = toolType.getDailyRate() * quantity * days;
     List<Discount> eligible = new ArrayList<>();
-    for (Discount discount : activeLoyaltyDiscounts(date)) {
-      if (discount.getAppliesToWorkshop() || !qualifies(customer, discount, date)) {
+    for (Discount discount : discountRepository.findActiveOn(Date.valueOf(date))) {
+      if (discount.getAppliesToWorkshop()) {
         continue;
       }
       List<Integer> limitedTo = eligibleToolTypeIds(discount.getId());
-      if (limitedTo.isEmpty() || limitedTo.stream().anyMatch(rentedTypeIds::contains)) {
+      if (!limitedTo.isEmpty() && !limitedTo.contains(toolType.getId())) {
+        continue;
+      }
+      if (discount.getRuleType() == DiscountRuleType.TOOL_QUANTITY) {
+        if (quantity >= discount.getThreshold()) {
+          eligible.add(discount);
+        }
+      } else if (LOYALTY_RULES.contains(discount.getRuleType())
+          && customer != null && qualifies(customer, discount, date)) {
         eligible.add(discount);
       }
     }
@@ -241,22 +250,8 @@ public class DiscountService {
 
   private void validate(DiscountRequestDto request) {
     List<String> errors = new ArrayList<>();
-    if (request.ruleType() == null) {
-      errors.add("Rule type is required");
-    } else if (!LOYALTY_RULES.contains(request.ruleType())) {
-      errors.add("Rule type must be TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR");
-    }
-
-    double percentage = request.percentageDiscount();
-    double fixed = request.fixedDiscount();
-    if (!Double.isFinite(percentage) || percentage < 0 || percentage > 100) {
-      errors.add("Percentage discount must be between 0 and 100");
-    } else if (!Double.isFinite(fixed) || fixed < 0) {
-      errors.add("Fixed discount cannot be negative");
-    } else if ((percentage > 0) == (fixed > 0)) {
-      errors.add("Exactly one of percentageDiscount or fixedDiscount must be set");
-    }
-
+    validateRuleType(request, errors);
+    validateAmount(request.percentageDiscount(), request.fixedDiscount(), errors);
     if (!Double.isFinite(request.threshold()) || request.threshold() < 1) {
       errors.add("Threshold must be at least 1");
     }
@@ -271,6 +266,28 @@ public class DiscountService {
     }
     if (!errors.isEmpty()) {
       throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
+    }
+  }
+
+  private static void validateRuleType(DiscountRequestDto request, List<String> errors) {
+    if (request.ruleType() == null) {
+      errors.add("Rule type is required");
+    } else if (request.ruleType() == DiscountRuleType.TOOL_QUANTITY) {
+      if (request.appliesToWorkshop()) {
+        errors.add("Tool quantity discounts only apply to rentals");
+      }
+    } else if (!LOYALTY_RULES.contains(request.ruleType())) {
+      errors.add("Rule type must be TOOL_QUANTITY, TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR");
+    }
+  }
+
+  private static void validateAmount(double percentage, double fixed, List<String> errors) {
+    if (!Double.isFinite(percentage) || percentage < 0 || percentage > 100) {
+      errors.add("Percentage discount must be between 0 and 100");
+    } else if (!Double.isFinite(fixed) || fixed < 0) {
+      errors.add("Fixed discount cannot be negative");
+    } else if ((percentage > 0) == (fixed > 0)) {
+      errors.add("Exactly one of percentageDiscount or fixedDiscount must be set");
     }
   }
 

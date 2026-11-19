@@ -52,7 +52,7 @@ public class WorkshopRegistrationService {
   @Transactional(readOnly = true)
   public List<WorkshopDtos.Response> browse() {
     return StreamSupport.stream(workshops.findAll().spliterator(), false)
-        .filter(w -> start(w).isAfter(clock.instant()))
+        .filter(w -> !w.getCancelled() && start(w).isAfter(clock.instant()))
         .sorted(java.util.Comparator.comparing(this::start))
         .map(w -> new WorkshopDtos.Response(w, registrations.countByWorkshopId(w.getId())))
         .toList();
@@ -102,6 +102,18 @@ public class WorkshopRegistrationService {
     Customer customer = customer(actor);
     Workshop workshop = workshops.findForRegistration(id);
     if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
+    requireCanRegister(customer, workshop, id, paymentToken);
+    LocalDateTime now = LocalDateTime.now(clock);
+    DiscountService.Pricing pricing =
+        discounts.priceWorkshop(customer, workshop.getPrice(), now.toLocalDate());
+    gateway.pay(paymentToken, pricing.amount());
+    Payment payment = savePayment(pricing, now, customer, workshop);
+    return new WorkshopDtos.Registration(
+        registrations.save(new WorkshopRegistration(customer, workshop, payment)));
+  }
+
+  private void requireCanRegister(Customer customer, Workshop workshop, int id, String paymentToken) {
+    if (workshop.getCancelled()) throw error(HttpStatus.CONFLICT, "Workshop has been cancelled");
     if (!clock.instant().isBefore(start(workshop).minus(Duration.ofHours(24))))
       throw error(HttpStatus.CONFLICT, "Registration closes 24 hours before the workshop");
     if (registrations.existsByCustomerIdAndWorkshopId(customer.getId(), id))
@@ -112,10 +124,10 @@ public class WorkshopRegistrationService {
       throw error(HttpStatus.BAD_REQUEST, "Payment token is required");
     if (!Double.isFinite(workshop.getPrice()) || workshop.getPrice() < 0)
       throw error(HttpStatus.CONFLICT, "Workshop price is invalid");
-    LocalDateTime now = LocalDateTime.now(clock);
-    DiscountService.Pricing pricing =
-        discounts.priceWorkshop(customer, workshop.getPrice(), now.toLocalDate());
-    gateway.pay(paymentToken, pricing.amount());
+  }
+
+  private Payment savePayment(
+      DiscountService.Pricing pricing, LocalDateTime now, Customer customer, Workshop workshop) {
     Payment payment =
         payments.save(
             new Payment(
@@ -126,8 +138,7 @@ public class WorkshopRegistrationService {
                 workshop));
     // Saved with the payment through its cascade; the key needs the payment's ID first.
     pricing.discounts().forEach(discount -> new AppliedDiscount(payment, discount));
-    return new WorkshopDtos.Registration(
-        registrations.save(new WorkshopRegistration(customer, workshop, payment)));
+    return payment;
   }
 
   /** Reuse one purchase identity per account, including employees created before FR10. */

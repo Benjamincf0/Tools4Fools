@@ -26,6 +26,9 @@ public interface ToolReservationRepository extends CrudRepository<ToolReservatio
           AND r.dateReturned IS NULL""")
     boolean isCheckedOutByAnotherRental(@Param("toolId") int toolId, @Param("rentalId") int rentalId);
 
+    @Query("SELECT DISTINCT tr.key.reserves FROM ToolReservation tr WHERE tr.key.reservedFor.id = :toolId")
+    List<Service> findServicesByToolId(@Param("toolId") int toolId);
+
     boolean existsByKey_ReservedFor(Tool tool);
 
     boolean existsByKey_Reserves(Service service);

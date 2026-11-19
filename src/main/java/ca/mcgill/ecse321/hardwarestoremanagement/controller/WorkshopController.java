@@ -38,6 +38,12 @@ public class WorkshopController {
                 service.countRegistrations(id));
     }
 
+    @PostMapping("/{id}/cancellation")
+    public WorkshopDtos.Response cancel(@PathVariable int id, Principal principal) {
+        return new WorkshopDtos.Response(service.cancelWorkshop(id, principal.getName()),
+                service.countRegistrations(id));
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable int id, Principal principal) {

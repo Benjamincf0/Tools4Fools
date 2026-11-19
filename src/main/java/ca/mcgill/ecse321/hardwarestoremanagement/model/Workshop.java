@@ -24,6 +24,9 @@ public class Workshop extends Service
   private Time endTime;
   private int capacity;
   private double price;
+  // The default fills in existing rows when the column is added.
+  @Column(columnDefinition = "boolean default false")
+  private boolean cancelled;
 
   //Workshop Associations
   @ManyToOne
@@ -84,6 +87,19 @@ public class Workshop extends Service
     price = aPrice;
     wasSet = true;
     return wasSet;
+  }
+
+  public boolean setCancelled(boolean aCancelled)
+  {
+    boolean wasSet = false;
+    cancelled = aCancelled;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public boolean getCancelled()
+  {
+    return cancelled;
   }
 
   public Time getStartTime()

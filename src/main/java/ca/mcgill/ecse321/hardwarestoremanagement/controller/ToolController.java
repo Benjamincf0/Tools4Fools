@@ -2,6 +2,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
 import java.security.Principal;
 import java.util.List;
+import java.time.LocalDate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
@@ -69,5 +71,15 @@ public class ToolController {
     @GetMapping("/{toolId}/notes")
     public List<ToolNoteResponseDto> getToolNotes(@PathVariable("toolId") int toolId, Principal principal) {
         return toolService.getToolNotes(toolId, principal.getName()).stream().map(ToolNoteResponseDto::new).toList();
+    }
+
+    @GetMapping("/{toolId}/availability")
+    @ResponseStatus(HttpStatus.OK)
+    public boolean isAvailable(
+      @PathVariable int toolId,
+      @RequestParam LocalDate startDate,
+      @RequestParam LocalDate endDate) {
+
+        return toolService.isAvailable(toolId, java.sql.Date.valueOf(startDate), java.sql.Date.valueOf(endDate));
     }
 }

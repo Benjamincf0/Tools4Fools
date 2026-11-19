@@ -16,6 +16,8 @@ public interface PaymentRepository extends CrudRepository<Payment, Integer> {
     Payment findPaymentById(int id);
 
     boolean existsByService(Service service);
+
+    List<Payment> findByService(Service service);
     /** Counts the tools reserved by rentals the customer paid for on or after the given date. */
     @Query("""
         SELECT COUNT(tr) FROM ToolReservation tr

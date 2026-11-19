@@ -7,28 +7,41 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.sql.Date;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount.DiscountRuleType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Manager;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
@@ -36,12 +49,16 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.UserRole;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class RentalServiceTests {
@@ -51,6 +68,12 @@ public class RentalServiceTests {
   private static final String USERNAME = "test-employee";
   private static final int DRILL_ID = 1;
   private static final int SAW_ID = 2;
+  private static final int DRILL_TYPE_ID = 5;
+  private static final int SAW_TYPE_ID = 6;
+  private static final int ACCOUNT_ID = 9;
+  private static final LocalDate TODAY = LocalDate.of(2026, 11, 10);
+  private static final Date START = Date.valueOf("2026-11-12");
+  private static final Date END = Date.valueOf("2026-11-13");
 
   @Mock
   private RentalRepository rentalRepository;
@@ -66,19 +89,38 @@ public class RentalServiceTests {
   private CertificateRepository certificateRepository;
   @Mock
   private EmployeeService employeeService;
+  @Mock
+  private ToolTypeRepository toolTypeRepository;
+  @Mock
+  private AccountRepository accountRepository;
+  @Mock
+  private CustomerRepository customerRepository;
+  @Mock
+  private DiscountService discountService;
+  @Mock
+  private WorkshopPaymentGateway paymentGateway;
+  @Mock
+  private ToolService toolService;
 
-  @InjectMocks
   private RentalService service;
 
   private Rental rental;
   private Tool drill;
   private Tool saw;
   private Employee employee;
+  private ToolType drillType;
 
   @BeforeEach
   public void setUp() {
-    ToolType drillType = new ToolType("Drill", 24.99, false);
+    Clock clock = Clock.fixed(Instant.parse("2026-11-10T15:00:00Z"), ZoneId.of("America/Toronto"));
+    service = new RentalService(rentalRepository, toolRepository, toolNoteRepository, toolReservationRepository,
+        paymentRepository, certificateRepository, employeeService, toolTypeRepository, accountRepository,
+        customerRepository, discountService, paymentGateway, toolService, clock);
+
+    drillType = new ToolType("Drill", 24.99, false);
+    drillType.setId(DRILL_TYPE_ID);
     ToolType sawType = new ToolType("Saw", 19.99, false);
+    sawType.setId(SAW_TYPE_ID);
 
     drill = new Tool("001DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType);
     drill.setId(DRILL_ID);
@@ -630,5 +672,204 @@ public class RentalServiceTests {
     assertTrue(e.getErrors().contains("Condition is required for tool 1"));
     assertTrue(e.getErrors().contains("Tool 2 from rental 42 is missing from the return"));
     assertNothingSaved();
+  }
+
+  // Quotes and new rentals
+
+  private Account accountWith(UserRole role) {
+    Account account = new Account("renter", "hash", "renter@example.com");
+    account.addRole(role);
+    return account;
+  }
+
+  private Discount bulkDiscount() {
+    Discount bulk = new Discount(10, 0, DiscountRuleType.TOOL_QUANTITY, 2, Date.valueOf("2026-11-01"),
+        Date.valueOf("2026-12-01"), false, false);
+    bulk.setId(1);
+    return bulk;
+  }
+
+  private void stubTwoAvailableDrills() {
+    Tool secondDrill = new Tool("003DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType);
+    secondDrill.setId(3);
+    when(toolRepository.findAll()).thenReturn(List.of(drill, saw, secondDrill));
+    when(toolService.isAvailable(DRILL_ID, START, END)).thenReturn(true);
+    when(toolService.isAvailable(3, START, END)).thenReturn(true);
+  }
+
+  private void stubCreateSaves() {
+    when(rentalRepository.save(any(Rental.class))).thenAnswer(invocation -> {
+      Rental saved = invocation.getArgument(0);
+      saved.setId(50);
+      return saved;
+    });
+    when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
+      Payment saved = invocation.getArgument(0);
+      saved.setId(60);
+      return saved;
+    });
+  }
+
+  @Test
+  public void testQuote() {
+    Customer customer = new Customer();
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    when(discountService.priceRental(customer, drillType, 2, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(89.96, List.of(bulkDiscount())));
+
+    RentalDtos.QuoteResponse quote =
+        service.quote(ACCOUNT_ID, new RentalDtos.QuoteRequest(DRILL_TYPE_ID, 2, START, END));
+
+    assertEquals(2, quote.days());
+    assertEquals(24.99, quote.dailyRate());
+    assertEquals(99.96, quote.originalPrice()); // 24.99 x 2 tools x 2 days
+    assertEquals(89.96, quote.amount());
+    assertEquals(List.of(1), quote.discountIds());
+  }
+
+  @Test
+  public void testQuoteEmployeeWithoutCustomerRole() {
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(employee));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    when(discountService.priceRental(null, drillType, 1, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(49.98, List.of()));
+
+    RentalDtos.QuoteResponse quote =
+        service.quote(ACCOUNT_ID, new RentalDtos.QuoteRequest(DRILL_TYPE_ID, 1, START, END));
+
+    assertEquals(49.98, quote.amount());
+    assertTrue(quote.discountIds().isEmpty());
+    verify(customerRepository, never()).save(any());
+  }
+
+  @Test
+  public void testQuoteInvalidRequest() {
+    RentalDtos.QuoteRequest request =
+        new RentalDtos.QuoteRequest(DRILL_TYPE_ID, 0, Date.valueOf("2026-11-05"), Date.valueOf("2026-11-04"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.quote(ACCOUNT_ID, request));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Quantity must be at least 1", "End date cannot be before the start date",
+        "Start date cannot be in the past"), e.getErrors());
+    verifyNoInteractions(discountService);
+  }
+
+  @Test
+  public void testQuoteToolTypeNotFound() {
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.quote(ACCOUNT_ID, new RentalDtos.QuoteRequest(99, 1, START, END)));
+
+    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
+    assertEquals(List.of("Tool type 99 not found"), e.getErrors());
+  }
+
+  @Test
+  public void testQuoteManagerOnlyAccount() {
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(new Manager()));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.quote(ACCOUNT_ID, new RentalDtos.QuoteRequest(DRILL_TYPE_ID, 1, START, END)));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertEquals(List.of("Only customers and employees can rent tools"), e.getErrors());
+  }
+
+  @Test
+  public void testCreateRental() {
+    Customer customer = new Customer();
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+    when(discountService.priceRental(customer, drillType, 2, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(89.96, List.of(bulkDiscount())));
+    stubCreateSaves();
+
+    RentalDtos.Created created = service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(DRILL_TYPE_ID, 2, START, END, "sim-approved"));
+
+    assertEquals(50, created.rentalId());
+    assertEquals(60, created.paymentId());
+    assertEquals(List.of(DRILL_ID, 3), created.toolIds());
+    assertEquals(99.96, created.originalPrice());
+    assertEquals(89.96, created.amount());
+    verify(paymentGateway).pay("sim-approved", 89.96);
+    verify(toolReservationRepository, times(2)).save(any(ToolReservation.class));
+
+    ArgumentCaptor<Payment> payment = ArgumentCaptor.forClass(Payment.class);
+    verify(paymentRepository).save(payment.capture());
+    assertSame(customer, payment.getValue().getCustomer());
+    assertEquals(1, payment.getValue().getAppliedDiscounts().size());
+  }
+
+  @Test
+  public void testCreateRentalGivesEmployeeCustomerRole() {
+    Account account = accountWith(employee);
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(account);
+    when(customerRepository.save(any(Customer.class))).thenAnswer(returnsFirstArg());
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+    when(discountService.priceRental(any(Customer.class), eq(drillType), eq(2), eq(2L), eq(TODAY)))
+        .thenReturn(new DiscountService.Pricing(99.96, List.of()));
+    stubCreateSaves();
+
+    service.createRental(ACCOUNT_ID, new RentalDtos.CreateRequest(DRILL_TYPE_ID, 2, START, END, "sim-approved"));
+
+    assertEquals(2, account.getRole().size());
+    ArgumentCaptor<Payment> payment = ArgumentCaptor.forClass(Payment.class);
+    verify(paymentRepository).save(payment.capture());
+    assertSame(account.getRole().get(1), payment.getValue().getCustomer());
+    verify(accountRepository).save(account);
+  }
+
+  @Test
+  public void testCreateRentalPaymentDeclined() {
+    Customer customer = new Customer();
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+    when(discountService.priceRental(customer, drillType, 2, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(99.96, List.of()));
+    doThrow(new HardwareStoreException(HttpStatus.PAYMENT_REQUIRED, "Simulated payment declined"))
+        .when(paymentGateway).pay("declined", 99.96);
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(DRILL_TYPE_ID, 2, START, END, "declined")));
+
+    assertEquals(HttpStatus.PAYMENT_REQUIRED, e.getStatus());
+    verify(rentalRepository, never()).save(any());
+    verify(paymentRepository, never()).save(any());
+    verify(toolReservationRepository, never()).save(any());
+  }
+
+  @Test
+  public void testCreateRentalNotEnoughTools() {
+    Tool secondDrill = new Tool("003DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType);
+    secondDrill.setId(3);
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(new Customer()));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    when(toolRepository.findAll()).thenReturn(List.of(drill, saw, secondDrill));
+    when(toolService.isAvailable(DRILL_ID, START, END)).thenReturn(true);
+    when(toolService.isAvailable(3, START, END)).thenReturn(false);
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(DRILL_TYPE_ID, 2, START, END, "sim-approved")));
+
+    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    assertEquals(List.of("Only 1 Drill tools are available for these dates"), e.getErrors());
+    verifyNoInteractions(discountService, paymentGateway);
+    verify(rentalRepository, never()).save(any());
+  }
+
+  @Test
+  public void testCreateRentalMissingPaymentToken() {
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(DRILL_TYPE_ID, 1, START, END, " ")));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Payment token is required"), e.getErrors());
+    verifyNoInteractions(paymentGateway);
   }
 }

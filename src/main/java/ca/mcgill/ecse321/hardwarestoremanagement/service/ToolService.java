@@ -158,6 +158,16 @@ public class ToolService {
                     "Tool " + toolId + " is not awaiting inspection or repair (status: " + tool.getStatus() + ")");
         }
 
+        validateVerification(request);
+
+        tool.setCondition(request.getCondition());
+        tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
+        String notes = request.getNotes() == null ? "" : request.getNotes().trim();
+        toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
+        return toolRepo.save(tool);
+    }
+
+    private static void validateVerification(ToolVerificationRequestDto request) {
         List<String> errors = new ArrayList<>();
         if (request.getCondition() == null) {
             errors.add("Condition is required");
@@ -171,11 +181,28 @@ public class ToolService {
         if (!errors.isEmpty()) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
         }
+    }
 
-        tool.setCondition(request.getCondition());
-        tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
-        String notes = request.getNotes() == null ? "" : request.getNotes().trim();
-        toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
-        return toolRepo.save(tool);
+    @Transactional(readOnly = true)
+    public boolean isAvailable(int toolId, Date startDate, Date endDate) {
+        if (startDate == null || endDate == null) {
+            throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Start and end dates are required.");
+        }
+        if (endDate.before(startDate) == true) {
+            throw new HardwareStoreException(HttpStatus.CONFLICT,
+              "End date cannot preceed start date.");
+        }
+        Tool t = getToolById(toolId);
+        if (t.getStatus() != ToolStatus.IN_CIRCULATION) {
+            return false;
+        }
+        List<ca.mcgill.ecse321.hardwarestoremanagement.model.Service> reservedServices =
+          toolReservationRepo.findServicesByToolId(toolId);
+        for (ca.mcgill.ecse321.hardwarestoremanagement.model.Service service : reservedServices) {
+            if (!startDate.after(service.getEndDate()) && !endDate.before(service.getStartDate())) {
+                return false;
+            }
+        }
+        return true;
     }
 }
