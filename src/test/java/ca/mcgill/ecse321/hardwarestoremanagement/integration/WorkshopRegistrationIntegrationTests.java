@@ -25,6 +25,8 @@ class WorkshopRegistrationIntegrationTests {
   @Autowired ManagerRepository managers;
   @Autowired WorkshopRepository workshops;
   @Autowired WorkshopRegistrationRepository registrations;
+  @Autowired CertificateRepository certificates;
+  @Autowired ToolTypeRepository toolTypes;
   @Autowired PaymentRepository payments;
   @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
   String username;
@@ -36,9 +38,11 @@ class WorkshopRegistrationIntegrationTests {
 
   @AfterEach
   void cleanup() {
+    certificates.deleteAll();
     registrations.deleteAll();
     payments.deleteAll();
     workshops.deleteAll();
+    toolTypes.deleteAll();
     accounts.deleteAll();
     managers.deleteAll();
     employees.deleteAll();
@@ -232,6 +236,9 @@ class WorkshopRegistrationIntegrationTests {
     Workshop workshop = workshops.save(new Workshop(
         Date.valueOf("2020-11-09"), Date.valueOf("2020-11-09"),
         Time.valueOf("10:00:00"), Time.valueOf("12:00:00"), 5, 40, employee));
+    ToolType type = toolTypes.save(new ToolType("Workshop tool", 20, true));
+    workshop.setTeaches(type);
+    workshop = workshops.save(workshop);
     Payment payment = payments.save(new Payment(
         40, Date.valueOf("2020-11-01"), Time.valueOf("10:00:00"), customer, workshop));
     WorkshopRegistration registration = registrations.save(
@@ -247,7 +254,10 @@ class WorkshopRegistrationIntegrationTests {
     assertEquals(registration.getId(), response.getBody().registrationId());
     assertEquals(customer.getId(), response.getBody().customerId());
     assertNotNull(response.getBody().completedAt());
-    assertEquals(response.getBody().completedAt(),
-        registrations.findWorkshopRegistrationById(registration.getId()).getCompletedAt());
+    Certificate certificate = certificates.findCertificateByHolder_IdAndEarnedFrom_Id(
+        customer.getId(), workshop.getId());
+    assertNotNull(certificate);
+    assertEquals(type.getId(), certificate.getCertifiedFor().getId());
+    assertEquals(response.getBody().completedAt(), certificate.getDateIssued());
   }
 }

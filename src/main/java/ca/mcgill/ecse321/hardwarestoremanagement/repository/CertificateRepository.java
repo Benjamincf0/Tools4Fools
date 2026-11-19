@@ -16,6 +16,10 @@ public interface CertificateRepository extends CrudRepository<Certificate, Integ
     boolean existsByCertifiedFor(ToolType type);
 
     boolean existsByEarnedFrom(Workshop workshop);
-    long countByHolder_IdAndDateIssuedBetween(int holderId, Date from, Date to);
 
+    Certificate findCertificateByHolder_IdAndEarnedFrom_Id(int holderId, int workshopId);
+
+    boolean existsByHolder_IdAndCertifiedFor_Id(int holderId, int toolTypeId);
+
+    long countByHolder_IdAndDateIssuedBetween(int holderId, Date from, Date to);
 }

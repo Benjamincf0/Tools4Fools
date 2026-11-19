@@ -56,12 +56,12 @@ public final class WorkshopDtos {
   }
 
   public record Completion(int registrationId, int workshopId, int customerId, Date completedAt) {
-    public Completion(WorkshopRegistration registration) {
+    public Completion(WorkshopRegistration registration, Certificate certificate) {
       this(
           registration.getId(),
           registration.getWorkshop().getId(),
           registration.getCustomer().getId(),
-          registration.getCompletedAt());
+          certificate.getDateIssued());
     }
   }
 }
