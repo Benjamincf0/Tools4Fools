@@ -153,17 +153,16 @@ class WorkshopRegistrationIntegrationTests {
             date, date, Time.valueOf("10:00:00"), Time.valueOf("12:00:00"), 5, 40, teacher));
   }
 
-  Account employeeAccount(Employee employee, boolean alsoManager) {
+  Account employeeAccount(Employee employee) {
     Account account = new Account(username, encoder.encode("secret-pass"), "employee@example.com");
     account.addRole(employee);
-    if (alsoManager) account.addRole(managers.save(new Manager()));
     return accounts.save(account);
   }
 
   @Test
   void existingEmployeeCanRegisterAndReusesPurchaseProfile() {
     Employee employee = employees.save(new Employee());
-    employeeAccount(employee, false);
+    employeeAccount(employee);
     var first = upcoming(employee);
     var second = upcoming(employee);
     var session = new LoginTestDriver(client).login(username, "secret-pass");
@@ -187,28 +186,9 @@ class WorkshopRegistrationIntegrationTests {
   }
 
   @Test
-  void employeeWhoIsAlsoManagerCanRegisterWithoutLosingRoles() {
-    Employee employee = employees.save(new Employee());
-    employeeAccount(employee, true);
-    var workshop = upcoming(employee);
-    var session = new LoginTestDriver(client).login(username, "secret-pass");
-    assertEquals(
-        HttpStatus.CREATED,
-        client
-            .postForEntity(
-                "/workshops/" + workshop.getId() + "/registrations",
-                new HttpEntity<>(new WorkshopDtos.Register("sim-approved"), session.headers()),
-                String.class)
-            .getStatusCode());
-    assertEquals(1, customers.count());
-    assertEquals(1, managers.count());
-    assertEquals(1, employees.count());
-  }
-
-  @Test
   void declinedEmployeePaymentRollsBackPurchaseProfileAndRegistration() {
     Employee employee = employees.save(new Employee());
-    employeeAccount(employee, false);
+    employeeAccount(employee);
     var workshop = upcoming(employee);
     var session = new LoginTestDriver(client).login(username, "secret-pass");
     assertEquals(
@@ -247,7 +227,7 @@ class WorkshopRegistrationIntegrationTests {
   @Test
   void employeeCanRecordCompletionForPaidRegistration() {
     Employee employee = employees.save(new Employee());
-    employeeAccount(employee, false);
+    employeeAccount(employee);
     Customer customer = customers.save(new Customer());
     Workshop workshop = workshops.save(new Workshop(
         Date.valueOf("2020-11-09"), Date.valueOf("2020-11-09"),

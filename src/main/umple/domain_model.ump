@@ -9,7 +9,7 @@ class Account {
 }
 
 association {
-  1 Account -> 0..3 UserRole role;
+  1 Account -> 0..2 UserRole role;
 }
 
 class UserRole {
