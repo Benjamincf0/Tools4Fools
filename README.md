@@ -25,23 +25,17 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 
 ### Required local configuration
 
-During tests, `src/test/resources/application.properties` replaces
-`src/main/resources/application.properties`. It points every test at a
-separate PostgreSQL database, `hardware_store_manager_test`, so the
-application's own database, `hardware_store_manager`, is never used by the
-tests.
+Tests use the same configuration and database as the application:
+`src/main/resources/application.properties` and the PostgreSQL database
+`hardware_store_manager`. Running the tests clears the tables in that
+database, so any local data in it is removed.
 
 - Java 27
-- PostgreSQL running locally
-- One-time setup: create the test database with
-  `createdb -U postgres hardware_store_manager_test`
+- PostgreSQL running locally, with a database named `hardware_store_manager`
 
-The test file has its own PostgreSQL username and password (default
-`postgres` / `123456`). If your local password is different, set it in both
-`src/main/resources/application.properties` and
-`src/test/resources/application.properties`, and don't commit either change.
-The test tables are created from the code at the start of each test run and
-dropped at the end.
+The default PostgreSQL username and password are `postgres` / `123456`. If
+your local password is different, set it in
+`src/main/resources/application.properties` and don't commit that change.
 
 Run all tests with:
 
@@ -61,7 +55,7 @@ The repository test suite covers all project repositories. Each test verifies
 that the persistence layer can save and retrieve an object, its attributes,
 and its applicable entity references.
 
-Each repository test clears its tables in the test database before and after
+Each repository test clears its tables in the database before and after
 execution so that test data does not affect other tests.
 
 
