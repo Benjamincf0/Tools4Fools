@@ -1,7 +1,11 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.service;
 
 import java.sql.Date;
+import java.sql.Time;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -13,22 +17,33 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.AppliedDiscount;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.UserRole;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 
 @Service
@@ -41,11 +56,20 @@ public class RentalService {
   private final PaymentRepository paymentRepository;
   private final WorkshopRegistrationRepository workshopRegistrationRepository;
   private final EmployeeService employeeService;
+  private final ToolTypeRepository toolTypeRepository;
+  private final AccountRepository accountRepository;
+  private final CustomerRepository customerRepository;
+  private final DiscountService discountService;
+  private final WorkshopPaymentGateway paymentGateway;
+  private final ToolService toolService;
+  private final Clock clock;
 
   public RentalService(RentalRepository rentalRepository, ToolRepository toolRepository,
       ToolNoteRepository toolNoteRepository, ToolReservationRepository toolReservationRepository,
-      PaymentRepository paymentRepository, WorkshopRegistrationRepository workshopRegistrationRepository,
-      EmployeeService employeeService) {
+      EmployeeService employeeService, ToolTypeRepository toolTypeRepository, PaymentRepository paymentRepository,
+      WorkshopRegistrationRepository workshopRegistrationRepository, AccountRepository accountRepository,
+      CustomerRepository customerRepository, DiscountService discountService,
+      WorkshopPaymentGateway paymentGateway, ToolService toolService, Clock clock) {
     this.rentalRepository = rentalRepository;
     this.toolRepository = toolRepository;
     this.toolNoteRepository = toolNoteRepository;
@@ -53,6 +77,80 @@ public class RentalService {
     this.paymentRepository = paymentRepository;
     this.workshopRegistrationRepository = workshopRegistrationRepository;
     this.employeeService = employeeService;
+    this.toolTypeRepository = toolTypeRepository;
+    this.accountRepository = accountRepository;
+    this.customerRepository = customerRepository;
+    this.discountService = discountService;
+    this.paymentGateway = paymentGateway;
+    this.toolService = toolService;
+    this.clock = clock;
+  }
+
+  @Transactional(readOnly = true)
+  public RentalDtos.QuoteResponse quote(int actorId, RentalDtos.QuoteRequest request) {
+    validateBooking(request.quantity(), request.startDate(), request.endDate());
+    ToolType toolType = findToolType(request.toolTypeId());
+    Customer customer = findExistingCustomer(actorId);
+    long days = rentalDays(request.startDate(), request.endDate());
+
+    DiscountService.Pricing pricing =
+        discountService.priceRental(customer, toolType, request.quantity(), days, LocalDate.now(clock));
+
+    List<Integer> discountIds = new ArrayList<>();
+    for (Discount discount : pricing.discounts()) {
+      discountIds.add(discount.getId());
+    }
+    return new RentalDtos.QuoteResponse(toolType.getId(), request.quantity(), request.startDate(),
+        request.endDate(), days, toolType.getDailyRate(), basePrice(toolType, request.quantity(), days),
+        pricing.amount(), discountIds);
+  }
+
+  /** Reserves the tools, charges the customer and saves the payment in one transaction. */
+  @Transactional
+  public RentalDtos.Created createRental(int actorId, RentalDtos.CreateRequest request) {
+    validateBooking(request.quantity(), request.startDate(), request.endDate());
+    if (request.paymentToken() == null || request.paymentToken().isBlank()) {
+      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Payment token is required");
+    }
+    ToolType toolType = findToolType(request.toolTypeId());
+    Customer customer = findOrCreateCustomer(actorId);
+
+    List<Tool> tools = new ArrayList<>();
+    for (Tool tool : toolRepository.findAll()) {
+      if (tools.size() == request.quantity()) {
+        break;
+      }
+      if (tool.getType().getId() == toolType.getId()
+          && toolService.isAvailable(tool.getId(), request.startDate(), request.endDate())) {
+        tools.add(tool);
+      }
+    }
+    if (tools.size() < request.quantity()) {
+      throw new HardwareStoreException(HttpStatus.CONFLICT, "Only " + tools.size() + " "
+          + toolType.getName() + " tools are available for these dates");
+    }
+
+    long days = rentalDays(request.startDate(), request.endDate());
+    LocalDateTime now = LocalDateTime.now(clock);
+    DiscountService.Pricing pricing =
+        discountService.priceRental(customer, toolType, request.quantity(), days, now.toLocalDate());
+    paymentGateway.pay(request.paymentToken(), pricing.amount());
+
+    Rental rental = rentalRepository.save(new Rental(request.startDate(), request.endDate(), null, null));
+    Payment payment = paymentRepository.save(new Payment(pricing.amount(), Date.valueOf(now.toLocalDate()),
+        Time.valueOf(now.toLocalTime()), customer, rental));
+    // Saved with the payment through its cascade.
+    for (Discount discount : pricing.discounts()) {
+      new AppliedDiscount(payment, discount);
+    }
+
+    List<Integer> toolIds = new ArrayList<>();
+    for (Tool tool : tools) {
+      toolReservationRepository.save(new ToolReservation(tool, rental));
+      toolIds.add(tool.getId());
+    }
+    return new RentalDtos.Created(rental.getId(), payment.getId(), toolIds, request.startDate(),
+        request.endDate(), basePrice(toolType, request.quantity(), days), pricing.amount());
   }
 
   @Transactional(readOnly = true)
@@ -268,6 +366,86 @@ public class RentalService {
       byId.put(tool.getId(), tool);
     }
     return byId;
+  }
+
+  private void validateBooking(Integer quantity, Date startDate, Date endDate) {
+    List<String> errors = new ArrayList<>();
+    if (quantity == null || quantity < 1) {
+      errors.add("Quantity must be at least 1");
+    }
+    if (startDate == null || endDate == null) {
+      errors.add("Start and end dates are required");
+    } else {
+      if (endDate.before(startDate)) {
+        errors.add("End date cannot be before the start date");
+      }
+      if (startDate.toLocalDate().isBefore(LocalDate.now(clock))) {
+        errors.add("Start date cannot be in the past");
+      }
+    }
+    if (!errors.isEmpty()) {
+      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
+    }
+  }
+
+  private ToolType findToolType(Integer toolTypeId) {
+    ToolType toolType = toolTypeId == null ? null : toolTypeRepository.findToolTypeById(toolTypeId);
+    if (toolType == null) {
+      throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool type " + toolTypeId + " not found");
+    }
+    return toolType;
+  }
+
+  /** The end date is the last day of the rental, so a rental starting and ending on the same day is one day. */
+  private static long rentalDays(Date startDate, Date endDate) {
+    return ChronoUnit.DAYS.between(startDate.toLocalDate(), endDate.toLocalDate()) + 1;
+  }
+
+  private static double basePrice(ToolType toolType, int quantity, long days) {
+    return Math.round(toolType.getDailyRate() * quantity * days * 100) / 100.0;
+  }
+
+  /** For quotes: the account's Customer role, or null for an employee who hasn't bought anything yet. */
+  private Customer findExistingCustomer(int accountId) {
+    Account account = accountRepository.findAccountById(accountId);
+    if (account == null) {
+      throw new HardwareStoreException(HttpStatus.UNAUTHORIZED, "Login required");
+    }
+    return customerRole(account);
+  }
+
+  private static Customer customerRole(Account account) {
+    boolean isEmployee = false;
+    for (UserRole role : account.getRole()) {
+      if (role instanceof Customer customer) {
+        return customer;
+      }
+      if (role instanceof Employee) {
+        isEmployee = true;
+      }
+    }
+    if (!isEmployee) {
+      throw new HardwareStoreException(HttpStatus.FORBIDDEN, "Only customers and employees can rent tools");
+    }
+    return null;
+  }
+
+  /** Same as workshop registration: an employee gets a Customer role the first time they pay for something. */
+  private Customer findOrCreateCustomer(int accountId) {
+    Account account = accountRepository.findForWorkshopRegistration(accountId);
+    if (account == null) {
+      throw new HardwareStoreException(HttpStatus.UNAUTHORIZED, "Login required");
+    }
+    Customer existing = customerRole(account);
+    if (existing != null) {
+      return existing;
+    }
+    Customer customer = customerRepository.save(new Customer());
+    if (!account.addRole(customer)) {
+      throw new HardwareStoreException(HttpStatus.CONFLICT, "Account roles are inconsistent");
+    }
+    accountRepository.save(account);
+    return customer;
   }
 
   private static boolean isBlank(String s) {

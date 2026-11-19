@@ -172,7 +172,7 @@ public class DiscountIntegrationTests {
         send(HttpMethod.POST, "/discounts", request, manager, ErrorResponseDto.class);
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    assertEquals(List.of("Rule type must be TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR"),
+    assertEquals(List.of("Tool quantity discounts only apply to rentals"),
         response.getBody().getErrors());
     assertEquals(0, discounts.count());
   }

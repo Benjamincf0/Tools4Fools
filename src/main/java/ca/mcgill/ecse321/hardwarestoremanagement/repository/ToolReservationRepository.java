@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 
 public interface ToolReservationRepository extends CrudRepository<ToolReservation, ToolReservation.Key> {
 
@@ -25,6 +26,9 @@ public interface ToolReservationRepository extends CrudRepository<ToolReservatio
           AND r.datePickedUp IS NOT NULL
           AND r.dateReturned IS NULL""")
     boolean isCheckedOutByAnotherRental(@Param("toolId") int toolId, @Param("rentalId") int rentalId);
+
+    @Query("SELECT DISTINCT tr.key.reserves FROM ToolReservation tr WHERE tr.key.reservedFor.id = :toolId")
+    List<Service> findServicesByToolId(@Param("toolId") int toolId);
 
     boolean existsByKey_ReservedFor(Tool tool);
 

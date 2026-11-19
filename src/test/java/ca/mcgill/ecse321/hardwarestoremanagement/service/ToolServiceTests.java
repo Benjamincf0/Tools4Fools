@@ -1,11 +1,14 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,6 +17,7 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.util.List;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,15 +29,11 @@ import org.springframework.http.HttpStatus;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class ToolServiceTests {
@@ -46,6 +46,9 @@ public class ToolServiceTests {
 
   @Mock
   private ToolReservationRepository toolReservationRepo;
+
+  @Mock
+  private RentalRepository rentalRepo;
 
   @Mock
   private ToolTypeService toolTypeService;
@@ -79,6 +82,13 @@ public class ToolServiceTests {
     Tool t = new Tool(serialNumber, ToolStatus.IN_CIRCULATION, ToolCondition.NEW, type);
     t.setId(id);
     return t;
+  }
+
+  private static Rental savedRental(Date startDate, Date endDate) {
+    Rental r = new Rental();
+    r.setStartDate(startDate);
+    r.setEndDate(endDate);
+    return r;
   }
 
   /** Asserts that the action throws a HardwareStoreException with the given status and message. */
@@ -594,4 +604,106 @@ public class ToolServiceTests {
     assertEquals(List.of("Tool not found."), e.getErrors());
     assertNothingSaved();
   }
+
+  @Test
+  public void testIsAvailableTrue() {
+    // Arrange
+    ToolType drill = savedToolType(TYPE_ID, "Drill");
+    Tool tool = savedTool(TOOL_ID, "DRILL-001", drill);
+    when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
+
+    List<Service> services = List.of(
+      savedRental(Date.valueOf("2000-01-01"), Date.valueOf("2000-01-03")),
+      savedRental(Date.valueOf("2000-01-10"), Date.valueOf("2000-02-01")),
+      savedRental(Date.valueOf("2000-02-02"), Date.valueOf("2000-02-03")),
+      savedRental(Date.valueOf("2000-02-15"), Date.valueOf("2000-02-24")));
+    when(toolReservationRepo.findServicesByToolId(1)).thenReturn(services);
+
+    // Act
+    assertTrue(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-04"), Date.valueOf("2000-01-04")));
+    assertTrue(service.isAvailable(TOOL_ID, Date.valueOf("2000-02-04"), Date.valueOf("2000-02-14")));
+    assertTrue(service.isAvailable(TOOL_ID, Date.valueOf("2000-02-25"), Date.valueOf("2000-03-01")));
+    assertTrue(service.isAvailable(TOOL_ID, Date.valueOf("1999-12-01"), Date.valueOf("1999-12-31")));
+  }
+
+  @Test
+  public void testIsAvailableNoReservations() {
+    // Arrange
+    ToolType drill = savedToolType(TYPE_ID, "Drill");
+    Tool tool = savedTool(TOOL_ID, "DRILL-001", drill);
+    when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
+    when(toolReservationRepo.findServicesByToolId(TOOL_ID)).thenReturn(List.of());
+    // Act
+    assertTrue(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-01"), Date.valueOf("2000-12-31")));
+  }
+
+  @Test
+  public void testIsAvailableFalse() {
+    // Arrange
+    ToolType drill = savedToolType(TYPE_ID, "Drill");
+    Tool tool = savedTool(TOOL_ID, "DRILL-001", drill);
+    when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
+
+    List<Service> services = List.of(
+      savedRental(Date.valueOf("2000-01-01"), Date.valueOf("2000-01-03")),
+      savedRental(Date.valueOf("2000-01-10"), Date.valueOf("2000-02-01")),
+      savedRental(Date.valueOf("2000-02-02"), Date.valueOf("2000-02-03")),
+      savedRental(Date.valueOf("2000-02-15"), Date.valueOf("2000-02-24")));
+    when(toolReservationRepo.findServicesByToolId(TOOL_ID)).thenReturn(services);
+
+    // Act
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-02"), Date.valueOf("2000-01-02")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-11"), Date.valueOf("2000-01-12")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-05"), Date.valueOf("2000-01-11")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-02-20"), Date.valueOf("2000-03-05")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-02-14"), Date.valueOf("2000-02-25")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-03"), Date.valueOf("2000-01-05")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("1999-12-30"), Date.valueOf("2000-01-01")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-02-01"), Date.valueOf("2000-02-02")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-02"), Date.valueOf("2000-01-11")));
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-01"), Date.valueOf("2000-03-01")));
+  }
+
+  @Test
+  public void testIsAvailableToolNotInCirculation() {
+    // Arrange
+    ToolType drill = savedToolType(TYPE_ID, "Drill");
+    Tool tool = savedTool(TOOL_ID, "DRILL-001", drill);
+    tool.setStatus(ToolStatus.UNDER_REPAIR);
+    when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
+    // Act
+    assertFalse(service.isAvailable(TOOL_ID, Date.valueOf("2000-01-04"), Date.valueOf("2000-01-09")));
+    // Assert
+    verify(toolReservationRepo, never()).findServicesByToolId(anyInt());
+  }
+
+  @Test
+  public void testIsAvailableBadTool() {
+    // Arrange
+    when(toolRepo.findToolById(99)).thenReturn(null);
+    // Act and Assert
+    assertFailsWith(HttpStatus.NOT_FOUND, "Tool not found.",
+      () -> service.isAvailable(99, Date.valueOf("2000-01-04"), Date.valueOf("2000-01-09")));
+  }
+
+  @Test
+  public void testIsAvailableBadDate() {
+    // Act and Assert
+    assertFailsWith(HttpStatus.CONFLICT, "End date cannot preceed start date.",
+      () -> service.isAvailable(TOOL_ID, Date.valueOf("2000-01-10"), Date.valueOf("2000-01-09")));
+    verify(toolRepo, never()).findToolById(anyInt());
+  }
+
+  @Test
+  public void testIsAvailableNullDates() {
+    // Act and Assert
+    assertFailsWith(HttpStatus.BAD_REQUEST, "Start and end dates are required.",
+      () -> service.isAvailable(TOOL_ID, null, Date.valueOf("2000-01-04")));
+    assertFailsWith(HttpStatus.BAD_REQUEST, "Start and end dates are required.",
+      () -> service.isAvailable(TOOL_ID, Date.valueOf("2000-01-04"), null));
+    assertFailsWith(HttpStatus.BAD_REQUEST, "Start and end dates are required.",
+      () -> service.isAvailable(TOOL_ID, null, null));
+    verify(toolRepo, never()).findToolById(anyInt());
+  }
+
 }
