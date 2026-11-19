@@ -3,8 +3,8 @@
 Our project is a hardware-store management system for tool rentals and training workshops. Customers and employees can browse and rent tools, register for workshops, and receive applicable bundle discounts and loyalty incentives. Employees record tool returns and inspections, while the manager maintains inventory and schedules workshops. Deliverable 1 covers the requirements, use cases, domain model, PostgreSQL persistence, persistence tests, and build system.
 
 Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki) provides important information about our system, including 
-- use-case diagrams
-- a UML class diagram
+- Use-case diagrams
+- A UML class diagram
 - [Project Reports: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
 - [Software Quality Plan and Report](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Software-Quality-Plan-and-Report)
 
