@@ -158,6 +158,16 @@ public class ToolService {
                     "Tool " + toolId + " is not awaiting inspection or repair (status: " + tool.getStatus() + ")");
         }
 
+        validateVerification(request);
+
+        tool.setCondition(request.getCondition());
+        tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
+        String notes = request.getNotes() == null ? "" : request.getNotes().trim();
+        toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
+        return toolRepo.save(tool);
+    }
+
+    private static void validateVerification(ToolVerificationRequestDto request) {
         List<String> errors = new ArrayList<>();
         if (request.getCondition() == null) {
             errors.add("Condition is required");
@@ -171,12 +181,6 @@ public class ToolService {
         if (!errors.isEmpty()) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
         }
-
-        tool.setCondition(request.getCondition());
-        tool.setStatus(request.isPassed() ? ToolStatus.IN_CIRCULATION : ToolStatus.UNDER_REPAIR);
-        String notes = request.getNotes() == null ? "" : request.getNotes().trim();
-        toolNoteRepo.save(new ToolNote(Date.valueOf(LocalDate.now()), notes, request.getCondition(), tool, employee));
-        return toolRepo.save(tool);
     }
 
     @Transactional(readOnly = true)

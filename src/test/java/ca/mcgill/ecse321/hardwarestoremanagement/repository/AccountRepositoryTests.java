@@ -1,7 +1,6 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.UserRole;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Manager;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;

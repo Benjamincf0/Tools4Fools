@@ -9,7 +9,6 @@ import org.springframework.data.repository.query.Param;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 
 public interface ToolReservationRepository extends CrudRepository<ToolReservation, ToolReservation.Key> {
 
