@@ -31,6 +31,9 @@ public class Payment
   private double amount;
   private Date date;
   private Time time;
+  // The default fills in existing rows when the column is added.
+  @Column(columnDefinition = "boolean default false")
+  private boolean refunded;
 
   //Payment Associations
   @ManyToOne
@@ -101,6 +104,19 @@ public class Payment
   public int getId()
   {
     return id;
+  }
+
+  public boolean setRefunded(boolean aRefunded)
+  {
+    boolean wasSet = false;
+    refunded = aRefunded;
+    wasSet = true;
+    return wasSet;
+  }
+
+  public boolean getRefunded()
+  {
+    return refunded;
   }
 
   public double getAmount()
