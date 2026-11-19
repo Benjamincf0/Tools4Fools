@@ -184,9 +184,6 @@ public class ToolService {
         if (startDate == null || endDate == null) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Start and end dates are required.");
         }
-        if (endDate.before(startDate)) {
-            throw new HardwareStoreException(HttpStatus.CONFLICT, "End date cannot preceed start date.");
-        }
         if (endDate.before(startDate) == true) {
             throw new HardwareStoreException(HttpStatus.CONFLICT,
               "End date cannot preceed start date.");
