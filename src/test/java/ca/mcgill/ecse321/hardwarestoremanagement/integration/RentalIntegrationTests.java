@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Date;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -21,12 +23,17 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount.DiscountRuleType;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.EligibleToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
@@ -34,6 +41,12 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AppliedDiscountRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.DiscountRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.EligibleToolTypeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
@@ -43,6 +56,9 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
 public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   private static final int UNKNOWN_ID = Integer.MAX_VALUE;
+  private static final LocalDate TODAY = LocalDate.now(ZoneId.of("America/Toronto"));
+  private static final Date START = Date.valueOf(TODAY.plusDays(3));
+  private static final Date END = Date.valueOf(TODAY.plusDays(4));
 
   @Autowired
   private ToolTypeRepository toolTypeRepository;
@@ -54,6 +70,18 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   private ToolReservationRepository toolReservationRepository;
   @Autowired
   private RentalRepository rentalRepository;
+  @Autowired
+  private PaymentRepository paymentRepository;
+  @Autowired
+  private DiscountRepository discountRepository;
+  @Autowired
+  private EligibleToolTypeRepository eligibleToolTypeRepository;
+  @Autowired
+  private AppliedDiscountRepository appliedDiscountRepository;
+  @Autowired
+  private AccountRepository accountRepository;
+  @Autowired
+  private CustomerRepository customerRepository;
 
   private Tool drill;
   private Tool saw;
@@ -73,10 +101,24 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   @AfterEach
   public void clearDatabase() {
     toolReservationRepository.deleteAll();
+    paymentRepository.deleteAll();
+    eligibleToolTypeRepository.deleteAll();
+    discountRepository.deleteAll();
     rentalRepository.deleteAll();
     toolNoteRepository.deleteAll();
     toolRepository.deleteAll();
     toolTypeRepository.deleteAll();
+  }
+
+  /**
+   * Creating a rental gives the logged-in employee a Customer role. Not part of clearDatabase() because setUp()
+   * calls that after logging in, and deleting accounts there would log the test out.
+   */
+  @AfterEach
+  public void removeCustomers() {
+    paymentRepository.deleteAll();
+    accountRepository.deleteAll();
+    customerRepository.deleteAll();
   }
 
   private void markPickedUp() {
@@ -317,5 +359,147 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.FORBIDDEN, client.postForEntity(url + "/return", new HttpEntity<>(toolReturn, nonEmployee),
         ErrorResponseDto.class).getStatusCode());
     assertNull(rentalRepository.findRentalById(rental.getId()).getDateReturned());
+  }
+
+  // Quotes and new rentals
+
+  private Discount saveBulkDrillDiscount() {
+    Discount bulk = discountRepository.save(new Discount(10, 0, DiscountRuleType.TOOL_QUANTITY, 2,
+        Date.valueOf(TODAY.minusDays(1)), Date.valueOf(TODAY.plusDays(30)), false, false));
+    eligibleToolTypeRepository.save(new EligibleToolType(bulk, drill.getType()));
+    return bulk;
+  }
+
+  private RentalDtos.CreateRequest createRequest(int quantity, String paymentToken) {
+    return new RentalDtos.CreateRequest(drill.getType().getId(), quantity, START, END, paymentToken);
+  }
+
+  @Test
+  public void testQuoteRental() {
+    RentalDtos.QuoteRequest request = new RentalDtos.QuoteRequest(drill.getType().getId(), 2, START, END);
+
+    ResponseEntity<RentalDtos.QuoteResponse> response =
+        post("/rentals/quote", request, RentalDtos.QuoteResponse.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    RentalDtos.QuoteResponse quote = response.getBody();
+    assertEquals(2, quote.days());
+    assertEquals(99.96, quote.originalPrice()); // 24.99 x 2 tools x 2 days
+    assertEquals(99.96, quote.amount());
+    assertTrue(quote.discountIds().isEmpty());
+    assertEquals(1, rentalRepository.count());
+  }
+
+  @Test
+  public void testQuoteRentalWithBulkDiscount() {
+    Discount bulk = saveBulkDrillDiscount();
+    RentalDtos.QuoteRequest request = new RentalDtos.QuoteRequest(drill.getType().getId(), 2, START, END);
+
+    ResponseEntity<RentalDtos.QuoteResponse> response =
+        post("/rentals/quote", request, RentalDtos.QuoteResponse.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(89.96, response.getBody().amount());
+    assertEquals(List.of(bulk.getId()), response.getBody().discountIds());
+  }
+
+  @Test
+  public void testQuoteRentalEndBeforeStart() {
+    RentalDtos.QuoteRequest request = new RentalDtos.QuoteRequest(drill.getType().getId(), 1, END, START);
+
+    ResponseEntity<ErrorResponseDto> response = post("/rentals/quote", request, ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("End date cannot be before the start date"), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testQuoteRentalToolTypeNotFound() {
+    RentalDtos.QuoteRequest request = new RentalDtos.QuoteRequest(UNKNOWN_ID, 1, START, END);
+
+    ResponseEntity<ErrorResponseDto> response = post("/rentals/quote", request, ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    assertEquals(List.of("Tool type " + UNKNOWN_ID + " not found"), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testCreateRental() {
+    ResponseEntity<RentalDtos.Created> response =
+        post("/rentals", createRequest(2, "sim-approved"), RentalDtos.Created.class);
+
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    RentalDtos.Created created = response.getBody();
+    assertEquals(99.96, created.amount());
+    assertEquals(2, created.toolIds().size());
+    assertTrue(created.toolIds().containsAll(List.of(drill.getId(), saw.getId())));
+
+    Rental saved = rentalRepository.findRentalById(created.rentalId());
+    assertEquals(START, saved.getStartDate());
+    assertEquals(END, saved.getEndDate());
+    assertEquals(2, toolReservationRepository.findByKeyReservesId(created.rentalId()).size());
+    Payment payment = paymentRepository.findPaymentById(created.paymentId());
+    assertEquals(99.96, payment.getAmount());
+    // The logged-in employee gets a Customer role for their first purchase.
+    assertNotNull(payment.getCustomer());
+    assertEquals(1, customerRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalWithBulkDiscount() {
+    Discount bulk = saveBulkDrillDiscount();
+
+    ResponseEntity<RentalDtos.Created> response =
+        post("/rentals", createRequest(2, "sim-approved"), RentalDtos.Created.class);
+
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    assertEquals(99.96, response.getBody().originalPrice());
+    assertEquals(89.96, response.getBody().amount());
+    assertEquals(89.96, paymentRepository.findPaymentById(response.getBody().paymentId()).getAmount());
+    assertTrue(appliedDiscountRepository.existsByKey_Discount_Id(bulk.getId()));
+  }
+
+  @Test
+  public void testCreateRentalPaymentDeclined() {
+    ResponseEntity<ErrorResponseDto> response =
+        post("/rentals", createRequest(2, "sim-declined"), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.PAYMENT_REQUIRED, response.getStatusCode());
+    assertEquals(1, rentalRepository.count());
+    assertEquals(0, paymentRepository.count());
+    assertEquals(0, customerRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalNotEnoughTools() {
+    ResponseEntity<ErrorResponseDto> response =
+        post("/rentals", createRequest(3, "sim-approved"), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+    assertEquals(List.of("Only 2 Drill tools are available for these dates"), response.getBody().getErrors());
+    assertEquals(0, paymentRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalToolsAlreadyBooked() {
+    assertEquals(HttpStatus.CREATED,
+        post("/rentals", createRequest(2, "sim-approved"), RentalDtos.Created.class).getStatusCode());
+
+    ResponseEntity<ErrorResponseDto> response =
+        post("/rentals", createRequest(1, "sim-approved"), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+    assertEquals(List.of("Only 0 Drill tools are available for these dates"), response.getBody().getErrors());
+    assertEquals(1, paymentRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalManagerOnlyAccount() {
+    ResponseEntity<ErrorResponseDto> response = client.postForEntity("/rentals",
+        new HttpEntity<>(createRequest(1, "sim-approved"), logInAsManager()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only customers and employees can rent tools"), response.getBody().getErrors());
+    assertEquals(0, paymentRepository.count());
   }
 }
