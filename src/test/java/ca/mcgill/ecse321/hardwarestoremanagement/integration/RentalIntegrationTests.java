@@ -21,6 +21,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
@@ -30,6 +31,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount.DiscountRuleType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.EligibleToolType;
@@ -95,6 +97,8 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
   private AppliedDiscountRepository appliedDiscountRepository;
   @Autowired
   private AccountRepository accountRepository;
+  @Autowired
+  private PasswordEncoder passwordEncoder;
 
   private Tool drill;
   private Tool saw;
@@ -426,6 +430,28 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     return new RentalDtos.CreateRequest(drill.getType().getId(), quantity, START, END, paymentToken);
   }
 
+  private void requireCertificationForDrills() {
+    ToolType toolType = drill.getType();
+    toolType.setRequiresCertification(true);
+    toolTypeRepository.save(toolType);
+  }
+
+  /** Logs in a separate customer account that holds a certificate for the drill tool type. */
+  private HttpHeaders logInAsCertifiedCustomer() {
+    Customer customer = customerRepository.save(new Customer());
+    Account account = new Account("certified-renter", passwordEncoder.encode("renter-password"), "renter@test.com");
+    account.addRole(customer);
+    accountRepository.save(account);
+
+    Workshop workshop = new Workshop(Date.valueOf("2026-09-01"), Date.valueOf("2026-09-01"),
+        java.sql.Time.valueOf("10:00:00"), java.sql.Time.valueOf("12:00:00"), 5, 40, employee);
+    workshop.setTeaches(drill.getType());
+    workshop = workshopRepository.save(workshop);
+    certificateRepository.save(new Certificate(Date.valueOf("2026-09-01"), customer, drill.getType(), workshop));
+
+    return new LoginTestDriver(client).login("certified-renter", "renter-password").headers();
+  }
+
   @Test
   public void testQuoteRental() {
     RentalDtos.QuoteRequest request = new RentalDtos.QuoteRequest(drill.getType().getId(), 2, START, END);
@@ -553,5 +579,33 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     assertEquals(List.of("Only customers and employees can rent tools"), response.getBody().getErrors());
     assertEquals(0, paymentRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalWithoutRequiredCertificate() {
+    requireCertificationForDrills();
+
+    ResponseEntity<ErrorResponseDto> response =
+        post("/rentals", createRequest(1, "sim-approved"), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("A certificate for Drill is required to rent this tool"), response.getBody().getErrors());
+    assertEquals(1, rentalRepository.count());
+    assertEquals(0, paymentRepository.count());
+    // The Customer role created for the employee is rolled back too.
+    assertEquals(0, customerRepository.count());
+  }
+
+  @Test
+  public void testCreateRentalWithRequiredCertificate() {
+    requireCertificationForDrills();
+    HttpHeaders certifiedCustomer = logInAsCertifiedCustomer();
+
+    ResponseEntity<RentalDtos.Created> response = client.postForEntity("/rentals",
+        new HttpEntity<>(createRequest(1, "sim-approved"), certifiedCustomer), RentalDtos.Created.class);
+
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    assertEquals(1, response.getBody().toolIds().size());
+    assertEquals(1, paymentRepository.count());
   }
 }

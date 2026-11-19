@@ -116,6 +116,11 @@ public class RentalService {
     }
     ToolType toolType = findToolType(request.toolTypeId());
     Customer customer = findOrCreateCustomer(actorId);
+    if (toolType.getRequiresCertification()
+        && !certificateRepository.existsByHolder_IdAndCertifiedFor_Id(customer.getId(), toolType.getId())) {
+      throw new HardwareStoreException(HttpStatus.FORBIDDEN,
+          "A certificate for " + toolType.getName() + " is required to rent this tool");
+    }
     List<Tool> tools = findAvailableTools(toolType, request.quantity(), request.startDate(), request.endDate());
 
     long days = rentalDays(request.startDate(), request.endDate());

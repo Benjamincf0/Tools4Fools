@@ -864,6 +864,64 @@ public class RentalServiceTests {
   }
 
   @Test
+  public void testCreateRentalWithoutRequiredCertificate() {
+    ToolType sawType = saw.getType();
+    sawType.setRequiresCertification(true);
+    Customer customer = new Customer();
+    customer.setId(23);
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(SAW_TYPE_ID)).thenReturn(sawType);
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, SAW_TYPE_ID)).thenReturn(false);
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(SAW_TYPE_ID, 1, START, END, "sim-approved")));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    assertEquals(List.of("A certificate for Saw is required to rent this tool"), e.getErrors());
+    verifyNoInteractions(toolService, discountService, paymentGateway);
+    verify(rentalRepository, never()).save(any());
+    verify(paymentRepository, never()).save(any());
+  }
+
+  @Test
+  public void testCreateRentalWithRequiredCertificate() {
+    ToolType sawType = saw.getType();
+    sawType.setRequiresCertification(true);
+    Customer customer = new Customer();
+    customer.setId(23);
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(SAW_TYPE_ID)).thenReturn(sawType);
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, SAW_TYPE_ID)).thenReturn(true);
+    when(toolRepository.findAll()).thenReturn(List.of(drill, saw));
+    when(toolService.isAvailable(SAW_ID, START, END)).thenReturn(true);
+    when(discountService.priceRental(customer, sawType, 1, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(39.98, List.of()));
+    stubCreateSaves();
+
+    RentalDtos.Created created = service.createRental(ACCOUNT_ID,
+        new RentalDtos.CreateRequest(SAW_TYPE_ID, 1, START, END, "sim-approved"));
+
+    assertEquals(List.of(SAW_ID), created.toolIds());
+    assertEquals(39.98, created.amount());
+    verify(paymentGateway).pay("sim-approved", 39.98);
+  }
+
+  @Test
+  public void testCreateRentalSkipsCertificateCheckWhenNotRequired() {
+    Customer customer = new Customer();
+    when(accountRepository.findForWorkshopRegistration(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+    when(discountService.priceRental(customer, drillType, 2, 2, TODAY))
+        .thenReturn(new DiscountService.Pricing(99.96, List.of()));
+    stubCreateSaves();
+
+    service.createRental(ACCOUNT_ID, new RentalDtos.CreateRequest(DRILL_TYPE_ID, 2, START, END, "sim-approved"));
+
+    verifyNoInteractions(certificateRepository);
+  }
+
+  @Test
   public void testCreateRentalMissingPaymentToken() {
     HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.createRental(ACCOUNT_ID,
         new RentalDtos.CreateRequest(DRILL_TYPE_ID, 1, START, END, " ")));
