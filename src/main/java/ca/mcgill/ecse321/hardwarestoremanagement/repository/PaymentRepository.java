@@ -8,12 +8,14 @@ import org.springframework.data.repository.query.Param;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import java.util.List;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 
 public interface PaymentRepository extends CrudRepository<Payment, Integer> {
 
     /** Finds the payment by ID, or returns null if not found. */
     Payment findPaymentById(int id);
 
+    boolean existsByService(Service service);
     /** Counts the tools reserved by rentals the customer paid for on or after the given date. */
     @Query("""
         SELECT COUNT(tr) FROM ToolReservation tr
