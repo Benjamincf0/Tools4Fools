@@ -49,7 +49,7 @@ public class WorkshopRegistrationService {
   @Transactional(readOnly = true)
   public List<WorkshopDtos.Response> browse() {
     return StreamSupport.stream(workshops.findAll().spliterator(), false)
-        .filter(w -> start(w).isAfter(clock.instant()))
+        .filter(w -> !w.getCancelled() && start(w).isAfter(clock.instant()))
         .sorted(java.util.Comparator.comparing(this::start))
         .map(w -> new WorkshopDtos.Response(w, registrations.countByWorkshopId(w.getId())))
         .toList();
@@ -90,6 +90,7 @@ public class WorkshopRegistrationService {
     Customer customer = customer(actor);
     Workshop workshop = workshops.findForRegistration(id);
     if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
+    if (workshop.getCancelled()) throw error(HttpStatus.CONFLICT, "Workshop has been cancelled");
     if (!clock.instant().isBefore(start(workshop).minus(Duration.ofHours(24))))
       throw error(HttpStatus.CONFLICT, "Registration closes 24 hours before the workshop");
     if (registrations.existsByCustomerIdAndWorkshopId(customer.getId(), id))
