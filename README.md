@@ -5,7 +5,7 @@ Our project is a hardware-store management system for tool rentals and training 
 Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki) provides important information about our system, including 
 - use-case diagrams
 - a UML class diagram
-- [D1 project report: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
+- [Project Reports: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
 
 The above list will be updated in the (likely) scenario our wiki gets updated with more information.
 
