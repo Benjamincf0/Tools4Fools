@@ -17,9 +17,9 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - | - |
 | Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - | - |
 | Jradi, Justin | Fullstack Dev | 24h | 10h | 14h | - | - | - |
-| Marinenko, Yaroslav | QA, Frontend | 5h | 5h | - | - | - | - |
+| Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - | - |
 | Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
-| Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
+| Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - | - |
 
 ## Running the backend
 
