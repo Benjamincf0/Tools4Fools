@@ -192,4 +192,18 @@ class WorkshopRegistrationServiceTests {
         assertThrows(HardwareStoreException.class, () -> service.complete(1, 9, "customer"))
             .getStatus().value());
   }
+
+  @Test
+  void cancelledWorkshopIsHiddenAndCannotBeRegisteredFor() {
+    workshop.setCancelled(true);
+    when(workshops.findAll()).thenReturn(java.util.List.of(workshop));
+
+    assertTrue(service.browse().isEmpty());
+    assertEquals(
+        409,
+        assertThrows(HardwareStoreException.class, () -> service.register(actor, 1, "token"))
+            .getStatus()
+            .value());
+    verifyNoInteractions(gateway);
+  }
 }

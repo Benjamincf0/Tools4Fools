@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,7 +27,9 @@ import org.springframework.http.HttpStatus;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.WorkshopRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
@@ -55,6 +58,9 @@ public class WorkshopServiceTests {
   private ToolTypeService toolTypeService;
   @Mock
   private ManagerService managerService;
+
+  @Mock
+  private WorkshopPaymentGateway paymentGateway;
 
   @InjectMocks
   private WorkshopService service;
@@ -202,11 +208,13 @@ public class WorkshopServiceTests {
 
   @Test
   public void testCreateWorkshopInstructorFreeAtOtherTimes() {
-    // Same days but right after it, and same time but on later days
+    // Same days but right after it, same time but on later days, and a cancelled one at the same time
     stubInstructorAndToolType();
     Workshop afternoon = savedWorkshop(2, START, END, TO, LocalTime.of(14, 0));
     Workshop later = savedWorkshop(3, END.plusDays(1), END.plusDays(2), FROM, TO);
-    when(workshopRepo.findByTeacher(instructor)).thenReturn(List.of(afternoon, later));
+    Workshop cancelled = savedWorkshop(4, START, END, FROM, TO);
+    cancelled.setCancelled(true);
+    when(workshopRepo.findByTeacher(instructor)).thenReturn(List.of(afternoon, later, cancelled));
 
     service.createWorkshop(validRequest(), MANAGER);
 
@@ -249,6 +257,51 @@ public class WorkshopServiceTests {
     when(registrationRepo.countByWorkshopId(WORKSHOP_ID)).thenReturn(3L);
 
     assertEquals(3, service.countRegistrations(WORKSHOP_ID));
+  }
+
+  // cancelWorkshop
+
+  @Test
+  public void testCancelWorkshopRefundsPayments() {
+    Workshop existing = savedWorkshop(WORKSHOP_ID, START, END, FROM, TO);
+    when(workshopRepo.findWorkshopById(WORKSHOP_ID)).thenReturn(existing);
+    Payment paid = new Payment(49.99, Date.valueOf(LocalDate.now()), Time.valueOf(FROM), new Customer(), existing);
+    Payment alreadyRefunded = new Payment(30.0, Date.valueOf(LocalDate.now()), Time.valueOf(FROM), new Customer(),
+        existing);
+    alreadyRefunded.setRefunded(true);
+    when(paymentRepo.findByService(existing)).thenReturn(List.of(paid, alreadyRefunded));
+    when(workshopRepo.save(existing)).thenReturn(existing);
+
+    Workshop cancelled = service.cancelWorkshop(WORKSHOP_ID, MANAGER);
+
+    assertEquals(true, cancelled.getCancelled());
+    assertEquals(true, paid.getRefunded());
+    verify(paymentGateway).refund(49.99);
+    verify(paymentGateway, never()).refund(30.0);
+    verify(paymentRepo).save(paid);
+  }
+
+  @Test
+  public void testCancelWorkshopAlreadyCancelled() {
+    Workshop existing = savedWorkshop(WORKSHOP_ID, START, END, FROM, TO);
+    existing.setCancelled(true);
+    when(workshopRepo.findWorkshopById(WORKSHOP_ID)).thenReturn(existing);
+
+    assertFailsWith(HttpStatus.CONFLICT, "The workshop is already cancelled.",
+        () -> service.cancelWorkshop(WORKSHOP_ID, MANAGER));
+    verify(workshopRepo, never()).save(any());
+  }
+
+  @Test
+  public void testCancelWorkshopAlreadyStarted() {
+    LocalDate yesterday = LocalDate.now().minusDays(1);
+    Workshop started = savedWorkshop(WORKSHOP_ID, yesterday, END, FROM, TO);
+    when(workshopRepo.findWorkshopById(WORKSHOP_ID)).thenReturn(started);
+
+    assertFailsWith(HttpStatus.CONFLICT, "A workshop that has started cannot be cancelled.",
+        () -> service.cancelWorkshop(WORKSHOP_ID, MANAGER));
+    verify(paymentGateway, never()).refund(anyDouble());
+    verify(workshopRepo, never()).save(any());
   }
 
   // deleteWorkshop
