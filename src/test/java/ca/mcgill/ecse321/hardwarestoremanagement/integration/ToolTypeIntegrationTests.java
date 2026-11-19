@@ -124,6 +124,17 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(2, response.getBody().length);
   }
 
+  @Test
+  public void testGetAllToolTypesWithoutLogin() {
+    existingToolType("Drill");
+
+    ResponseEntity<ToolTypeResponseDto[]> response = client.getForEntity("/tool-types", ToolTypeResponseDto[].class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertEquals(1, response.getBody().length);
+  }
+
   // GET /tool-types/{id}
 
   @Test
@@ -140,6 +151,17 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertNotNull(response.getBody());
     assertEquals(id, response.getBody().id());
     assertEquals("Drill", response.getBody().name());
+  }
+
+  @Test
+  public void testGetToolTypeWithoutLogin() {
+    int id = existingToolType("Drill");
+
+    ResponseEntity<ToolTypeResponseDto> response = client.getForEntity("/tool-types/" + id, ToolTypeResponseDto.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertNotNull(response.getBody());
+    assertEquals(id, response.getBody().id());
   }
 
   @Test
