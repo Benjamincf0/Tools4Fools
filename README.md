@@ -21,6 +21,24 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 6h | 6h | - | - | - | - |
 
+## Running the backend
+
+The backend requires Java 27 and PostgreSQL. Create a local database named
+`hardware_store_manager` and configure its connection in
+`src/main/resources/application.properties`. From the project root, run:
+
+```sh
+./gradlew bootRun
+```
+
+The local API is available at `http://localhost:8080`.
+
+## Deployment
+
+The backend is deployed at https://ecse321-project-07-api.onrender.com.
+For example, `GET /workshops` lists upcoming workshops. The base URL has
+no public home page, so opening it without logging in returns 401.
+
 ## Testing
 
 ### Required local configuration
