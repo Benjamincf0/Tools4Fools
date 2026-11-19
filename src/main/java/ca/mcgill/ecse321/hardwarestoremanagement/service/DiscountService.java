@@ -250,26 +250,8 @@ public class DiscountService {
 
   private void validate(DiscountRequestDto request) {
     List<String> errors = new ArrayList<>();
-    if (request.ruleType() == null) {
-      errors.add("Rule type is required");
-    } else if (request.ruleType() == DiscountRuleType.TOOL_QUANTITY) {
-      if (request.appliesToWorkshop()) {
-        errors.add("Tool quantity discounts only apply to rentals");
-      }
-    } else if (!LOYALTY_RULES.contains(request.ruleType())) {
-      errors.add("Rule type must be TOOL_QUANTITY, TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR");
-    }
-
-    double percentage = request.percentageDiscount();
-    double fixed = request.fixedDiscount();
-    if (!Double.isFinite(percentage) || percentage < 0 || percentage > 100) {
-      errors.add("Percentage discount must be between 0 and 100");
-    } else if (!Double.isFinite(fixed) || fixed < 0) {
-      errors.add("Fixed discount cannot be negative");
-    } else if ((percentage > 0) == (fixed > 0)) {
-      errors.add("Exactly one of percentageDiscount or fixedDiscount must be set");
-    }
-
+    validateRuleType(request, errors);
+    validateAmount(request.percentageDiscount(), request.fixedDiscount(), errors);
     if (!Double.isFinite(request.threshold()) || request.threshold() < 1) {
       errors.add("Threshold must be at least 1");
     }
@@ -284,6 +266,28 @@ public class DiscountService {
     }
     if (!errors.isEmpty()) {
       throw new HardwareStoreException(HttpStatus.BAD_REQUEST, errors);
+    }
+  }
+
+  private static void validateRuleType(DiscountRequestDto request, List<String> errors) {
+    if (request.ruleType() == null) {
+      errors.add("Rule type is required");
+    } else if (request.ruleType() == DiscountRuleType.TOOL_QUANTITY) {
+      if (request.appliesToWorkshop()) {
+        errors.add("Tool quantity discounts only apply to rentals");
+      }
+    } else if (!LOYALTY_RULES.contains(request.ruleType())) {
+      errors.add("Rule type must be TOOL_QUANTITY, TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR");
+    }
+  }
+
+  private static void validateAmount(double percentage, double fixed, List<String> errors) {
+    if (!Double.isFinite(percentage) || percentage < 0 || percentage > 100) {
+      errors.add("Percentage discount must be between 0 and 100");
+    } else if (!Double.isFinite(fixed) || fixed < 0) {
+      errors.add("Fixed discount cannot be negative");
+    } else if ((percentage > 0) == (fixed > 0)) {
+      errors.add("Exactly one of percentageDiscount or fixedDiscount must be set");
     }
   }
 
