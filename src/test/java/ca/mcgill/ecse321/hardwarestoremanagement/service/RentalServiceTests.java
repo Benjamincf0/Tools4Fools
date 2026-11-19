@@ -38,10 +38,10 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 
 @ExtendWith(MockitoExtension.class)
 public class RentalServiceTests {
@@ -63,7 +63,7 @@ public class RentalServiceTests {
   @Mock
   private PaymentRepository paymentRepository;
   @Mock
-  private WorkshopRegistrationRepository workshopRegistrationRepository;
+  private CertificateRepository certificateRepository;
   @Mock
   private EmployeeService employeeService;
 
@@ -215,12 +215,11 @@ public class RentalServiceTests {
   }
 
   @Test
-  public void testRecordCheckoutRejectsCertificationRequiredToolWithoutCompletedWorkshop() {
+  public void testRecordCheckoutRejectsCertificationRequiredToolWithoutCertificate() {
     rental.setDatePickedUp(null);
     saw.getType().setRequiresCertification(true);
     when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(23));
-    when(workshopRegistrationRepository
-        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId()))
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, saw.getType().getId()))
         .thenReturn(false);
     stubRental();
     stubEmployee();
@@ -237,12 +236,11 @@ public class RentalServiceTests {
   }
 
   @Test
-  public void testRecordCheckoutAllowsCertificationRequiredToolAfterWorkshopCompletion() {
+  public void testRecordCheckoutAllowsCertificationRequiredToolWithCertificate() {
     rental.setDatePickedUp(null);
     saw.getType().setRequiresCertification(true);
     when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(23));
-    when(workshopRegistrationRepository
-        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId()))
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, saw.getType().getId()))
         .thenReturn(true);
     stubRental();
     stubEmployee();
@@ -253,8 +251,7 @@ public class RentalServiceTests {
         new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"), List.of()), USERNAME);
 
     assertEquals(Date.valueOf("2026-10-01"), result.getDatePickedUp());
-    verify(workshopRegistrationRepository)
-        .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(23, saw.getType().getId());
+    verify(certificateRepository).existsByHolder_IdAndCertifiedFor_Id(23, saw.getType().getId());
     verify(rentalRepository).save(rental);
   }
 

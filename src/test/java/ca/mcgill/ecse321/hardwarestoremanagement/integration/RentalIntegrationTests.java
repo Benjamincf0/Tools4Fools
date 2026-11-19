@@ -29,6 +29,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Rental;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Customer;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Certificate;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
@@ -39,6 +40,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Workshop;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.WorkshopRegistration;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
@@ -54,6 +56,8 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   @Autowired
   private ToolTypeRepository toolTypeRepository;
+  @Autowired
+  private CertificateRepository certificateRepository;
   @Autowired
   private CustomerRepository customerRepository;
   @Autowired
@@ -88,6 +92,7 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
 
   @AfterEach
   public void clearDatabase() {
+    certificateRepository.deleteAll();
     workshopRegistrationRepository.deleteAll();
     paymentRepository.deleteAll();
     workshopRepository.deleteAll();
@@ -173,8 +178,9 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     Payment workshopPayment = paymentRepository.save(new Payment(
         40, Date.valueOf("2020-09-01"), java.sql.Time.valueOf("10:00:00"), customer, workshop));
     WorkshopRegistration registration = new WorkshopRegistration(customer, workshop, workshopPayment);
-    registration.setCompletedAt(Date.valueOf("2020-10-01"));
     workshopRegistrationRepository.save(registration);
+    certificateRepository.save(new Certificate(
+        Date.valueOf("2020-10-01"), customer, saw.getType(), workshop));
 
     assertEquals(HttpStatus.OK, checkout(rental, "2026-10-01"));
     assertNotNull(rentalRepository.findRentalById(rental.getId()).getDatePickedUp());

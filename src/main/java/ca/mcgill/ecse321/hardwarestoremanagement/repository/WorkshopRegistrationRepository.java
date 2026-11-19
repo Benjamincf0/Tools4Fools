@@ -10,7 +10,4 @@ public interface WorkshopRegistrationRepository
   boolean existsByCustomerIdAndWorkshopId(int customerId, int workshopId);
 
   WorkshopRegistration findWorkshopRegistrationById(int id);
-
-  boolean existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(
-      int customerId, int toolTypeId);
 }

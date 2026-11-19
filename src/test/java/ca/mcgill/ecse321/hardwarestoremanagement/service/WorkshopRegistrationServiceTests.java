@@ -15,6 +15,7 @@ class WorkshopRegistrationServiceTests {
   final int actor = 1;
   WorkshopRepository workshops;
   WorkshopRegistrationRepository registrations;
+  CertificateRepository certificates;
   EmployeeService employees;
   PaymentRepository payments;
   AccountRepository accounts;
@@ -29,6 +30,7 @@ class WorkshopRegistrationServiceTests {
   void setup() {
     workshops = mock(WorkshopRepository.class);
     registrations = mock(WorkshopRegistrationRepository.class);
+    certificates = mock(CertificateRepository.class);
     employees = mock(EmployeeService.class);
     payments = mock(PaymentRepository.class);
     accounts = mock(AccountRepository.class);
@@ -39,7 +41,8 @@ class WorkshopRegistrationServiceTests {
         .thenAnswer(i -> new DiscountService.Pricing(i.getArgument(1), java.util.List.of()));
     service =
         new WorkshopRegistrationService(
-          workshops, registrations, employees, payments, accounts, customers, gateway, discounts, clock);
+          workshops, registrations, certificates, employees, payments, accounts, customers, gateway,
+          discounts, clock);
     Account a = new Account("alice", "hash", "a@example.com");
     Customer c = new Customer();
     c.setId(3);
@@ -55,9 +58,11 @@ class WorkshopRegistrationServiceTests {
             40,
             new Employee());
     workshop.setId(1);
+    workshop.setTeaches(new ToolType("Drill", 24.99, true));
     when(workshops.findForRegistration(1)).thenReturn(workshop);
     when(payments.save(any())).thenAnswer(i -> i.getArgument(0));
     when(registrations.save(any())).thenAnswer(i -> i.getArgument(0));
+    when(certificates.save(any())).thenAnswer(i -> i.getArgument(0));
   }
 
   @Test
@@ -164,7 +169,33 @@ class WorkshopRegistrationServiceTests {
     var completion = service.complete(1, 9, "staff");
 
     assertEquals(Date.valueOf("2026-11-07"), completion.completedAt());
-    assertEquals(Date.valueOf("2026-11-07"), registration.getCompletedAt());
+    var saved = org.mockito.ArgumentCaptor.forClass(Certificate.class);
+    verify(certificates).save(saved.capture());
+    assertEquals(Date.valueOf("2026-11-07"), saved.getValue().getDateIssued());
+    assertSame(registration.getCustomer(), saved.getValue().getHolder());
+    assertSame(workshop.getTeaches(), saved.getValue().getCertifiedFor());
+    assertSame(workshop, saved.getValue().getEarnedFrom());
+  }
+
+  @Test
+  void repeatedCompletionReusesExistingCertificate() {
+    workshop.setEndDate(Date.valueOf("2026-11-06"));
+    Customer customer = new Customer();
+    Payment payment =
+        new Payment(40, Date.valueOf("2026-11-01"), Time.valueOf("10:00:00"), customer, workshop);
+    WorkshopRegistration registration = new WorkshopRegistration(customer, workshop, payment);
+    Certificate certificate =
+        new Certificate(Date.valueOf("2026-11-06"), customer, workshop.getTeaches(), workshop);
+    when(workshops.findWorkshopById(1)).thenReturn(workshop);
+    when(registrations.findWorkshopRegistrationById(9)).thenReturn(registration);
+    when(certificates.findCertificateByHolder_IdAndEarnedFrom_Id(customer.getId(), 1))
+        .thenReturn(certificate);
+    when(employees.findEmployee("staff")).thenReturn(new Employee());
+
+    var completion = service.complete(1, 9, "staff");
+
+    assertEquals(Date.valueOf("2026-11-06"), completion.completedAt());
+    verify(certificates, never()).save(any());
   }
 
   @Test

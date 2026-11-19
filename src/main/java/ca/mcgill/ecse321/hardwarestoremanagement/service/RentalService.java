@@ -26,10 +26,10 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolReservation;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRegistrationRepository;
 
 @Service
 public class RentalService {
@@ -39,19 +39,19 @@ public class RentalService {
   private final ToolNoteRepository toolNoteRepository;
   private final ToolReservationRepository toolReservationRepository;
   private final PaymentRepository paymentRepository;
-  private final WorkshopRegistrationRepository workshopRegistrationRepository;
+  private final CertificateRepository certificateRepository;
   private final EmployeeService employeeService;
 
   public RentalService(RentalRepository rentalRepository, ToolRepository toolRepository,
       ToolNoteRepository toolNoteRepository, ToolReservationRepository toolReservationRepository,
-      PaymentRepository paymentRepository, WorkshopRegistrationRepository workshopRegistrationRepository,
+      PaymentRepository paymentRepository, CertificateRepository certificateRepository,
       EmployeeService employeeService) {
     this.rentalRepository = rentalRepository;
     this.toolRepository = toolRepository;
     this.toolNoteRepository = toolNoteRepository;
     this.toolReservationRepository = toolReservationRepository;
     this.paymentRepository = paymentRepository;
-    this.workshopRegistrationRepository = workshopRegistrationRepository;
+    this.certificateRepository = certificateRepository;
     this.employeeService = employeeService;
   }
 
@@ -253,9 +253,8 @@ public class RentalService {
     int customerId = customerIds.get(0);
     List<String> errors = new ArrayList<>();
     for (Tool tool : restrictedTools) {
-      if (!workshopRegistrationRepository
-          .existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(
-              customerId, tool.getType().getId())) {
+      if (!certificateRepository.existsByHolder_IdAndCertifiedFor_Id(
+          customerId, tool.getType().getId())) {
         errors.add("Customer has not completed the required workshop for tool " + tool.getId());
       }
     }
