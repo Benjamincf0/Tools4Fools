@@ -243,4 +243,31 @@ class WorkshopRegistrationIntegrationTests {
     assertEquals(0, customers.count());
     assertEquals(0, payments.count());
   }
+
+  @Test
+  void employeeCanRecordCompletionForPaidRegistration() {
+    Employee employee = employees.save(new Employee());
+    employeeAccount(employee, false);
+    Customer customer = customers.save(new Customer());
+    Workshop workshop = workshops.save(new Workshop(
+        Date.valueOf("2020-11-09"), Date.valueOf("2020-11-09"),
+        Time.valueOf("10:00:00"), Time.valueOf("12:00:00"), 5, 40, employee));
+    Payment payment = payments.save(new Payment(
+        40, Date.valueOf("2020-11-01"), Time.valueOf("10:00:00"), customer, workshop));
+    WorkshopRegistration registration = registrations.save(
+        new WorkshopRegistration(customer, workshop, payment));
+    var session = new LoginTestDriver(client).login(username, "secret-pass");
+
+    var response = client.postForEntity(
+        "/workshops/" + workshop.getId() + "/registrations/" + registration.getId() + "/completion",
+        new HttpEntity<>(session.headers()),
+        WorkshopDtos.Completion.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(registration.getId(), response.getBody().registrationId());
+    assertEquals(customer.getId(), response.getBody().customerId());
+    assertNotNull(response.getBody().completedAt());
+    assertEquals(response.getBody().completedAt(),
+        registrations.findWorkshopRegistrationById(registration.getId()).getCompletedAt());
+  }
 }

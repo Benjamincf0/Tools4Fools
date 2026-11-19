@@ -7,6 +7,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
+import java.util.List;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Service;
 
 public interface PaymentRepository extends CrudRepository<Payment, Integer> {
@@ -22,5 +23,8 @@ public interface PaymentRepository extends CrudRepository<Payment, Integer> {
           SELECT r.id FROM Payment p JOIN Rental r ON r.id = p.service.id
           WHERE p.customer.id = :customerId AND p.date >= :since)""")
     long countToolsRentedSince(@Param("customerId") int customerId, @Param("since") Date since);
+
+    @Query("SELECT p.customer.id FROM Payment p WHERE p.service.id = :serviceId")
+    List<Integer> findCustomerIdsByServiceId(@Param("serviceId") int serviceId);
 
 }
