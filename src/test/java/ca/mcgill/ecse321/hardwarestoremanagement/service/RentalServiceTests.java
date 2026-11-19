@@ -54,7 +54,6 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CustomerRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.RentalRepository;
-import ca.mcgill.ecse321.hardwarestoremanagement.repository.PaymentRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;

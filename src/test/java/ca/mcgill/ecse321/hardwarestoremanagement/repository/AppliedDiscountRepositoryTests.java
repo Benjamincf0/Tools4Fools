@@ -2,7 +2,6 @@ package ca.mcgill.ecse321.hardwarestoremanagement.repository;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.AppliedDiscount;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Discount;
-import ca.mcgill.ecse321.hardwarestoremanagement.model.Manager;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Payment;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
