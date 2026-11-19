@@ -8,4 +8,9 @@ public interface WorkshopRegistrationRepository
   long countByWorkshopId(int workshopId);
 
   boolean existsByCustomerIdAndWorkshopId(int customerId, int workshopId);
+
+  WorkshopRegistration findWorkshopRegistrationById(int id);
+
+  boolean existsByCustomer_IdAndWorkshop_Teaches_IdAndCompletedAtIsNotNull(
+      int customerId, int toolTypeId);
 }

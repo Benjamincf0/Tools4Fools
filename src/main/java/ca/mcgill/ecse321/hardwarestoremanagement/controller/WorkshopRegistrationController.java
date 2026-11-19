@@ -5,6 +5,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreExceptio
 import ca.mcgill.ecse321.hardwarestoremanagement.service.WorkshopRegistrationService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -38,5 +39,13 @@ public class WorkshopRegistrationController {
     if (!(accountId instanceof Integer actorId))
       throw new HardwareStoreException(HttpStatus.UNAUTHORIZED, "Please log in again");
     return workshops.register(actorId, id, request.paymentToken());
+  }
+
+  @PostMapping("/{id}/registrations/{registrationId}/completion")
+  public WorkshopDtos.Completion complete(
+      Principal principal,
+      @PathVariable int id,
+      @PathVariable int registrationId) {
+    return workshops.complete(id, registrationId, principal.getName());
   }
 }

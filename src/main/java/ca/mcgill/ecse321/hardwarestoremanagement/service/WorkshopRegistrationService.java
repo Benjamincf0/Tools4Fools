@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class WorkshopRegistrationService {
   private final WorkshopRepository workshops;
   private final WorkshopRegistrationRepository registrations;
+  private final EmployeeService employees;
   private final PaymentRepository payments;
   private final AccountRepository accounts;
   private final CustomerRepository customers;
@@ -27,6 +28,7 @@ public class WorkshopRegistrationService {
   public WorkshopRegistrationService(
       WorkshopRepository workshops,
       WorkshopRegistrationRepository registrations,
+      EmployeeService employees,
       PaymentRepository payments,
       AccountRepository accounts,
       CustomerRepository customers,
@@ -35,6 +37,7 @@ public class WorkshopRegistrationService {
       Clock clock) {
     this.workshops = workshops;
     this.registrations = registrations;
+    this.employees = employees;
     this.payments = payments;
     this.accounts = accounts;
     this.customers = customers;
@@ -57,6 +60,28 @@ public class WorkshopRegistrationService {
     Workshop workshop = workshops.findWorkshopById(id);
     if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
     return new WorkshopDtos.Response(workshop, registrations.countByWorkshopId(id));
+  }
+
+  @Transactional
+  public WorkshopDtos.Completion complete(int workshopId, int registrationId, String username) {
+    employees.findEmployee(username);
+    Workshop workshop = workshops.findWorkshopById(workshopId);
+    if (workshop == null) throw error(HttpStatus.NOT_FOUND, "Workshop not found");
+    WorkshopRegistration registration = registrations.findWorkshopRegistrationById(registrationId);
+    if (registration == null || registration.getWorkshop().getId() != workshopId)
+      throw error(HttpStatus.NOT_FOUND, "Workshop registration not found");
+    if (registration.getCompletedAt() == null) {
+      if (workshop.getEndDate() == null || workshop.getEndTime() == null)
+        throw error(HttpStatus.CONFLICT, "Workshop schedule is incomplete");
+      Instant end = LocalDateTime.of(
+              workshop.getEndDate().toLocalDate(), workshop.getEndTime().toLocalTime())
+          .atZone(clock.getZone())
+          .toInstant();
+      if (clock.instant().isBefore(end))
+        throw error(HttpStatus.CONFLICT, "Workshop has not ended");
+      registration.setCompletedAt(Date.valueOf(LocalDate.now(clock)));
+    }
+    return new WorkshopDtos.Completion(registration);
   }
 
   /** Payment and registration records commit together; workshop lock protects seat availability. */

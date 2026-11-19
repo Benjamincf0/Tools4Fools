@@ -52,4 +52,14 @@ public final class WorkshopDtos {
           r.getWorkshop().getPrice());
     }
   }
+
+  public record Completion(int registrationId, int workshopId, int customerId, Date completedAt) {
+    public Completion(WorkshopRegistration registration) {
+      this(
+          registration.getId(),
+          registration.getWorkshop().getId(),
+          registration.getCustomer().getId(),
+          registration.getCompletedAt());
+    }
+  }
 }
