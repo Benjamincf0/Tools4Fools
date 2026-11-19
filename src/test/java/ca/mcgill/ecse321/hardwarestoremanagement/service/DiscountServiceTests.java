@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -148,6 +149,25 @@ public class DiscountServiceTests {
 
     assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
     verify(discountRepository, never()).save(any());
+  }
+
+  @Test
+  public void testCreateToolQuantityDiscount() {
+    when(discountRepository.save(any(Discount.class))).thenAnswer(returnsFirstArg());
+    when(toolTypeRepository.findToolTypeById(5)).thenReturn(drillType);
+
+    DiscountResponseDto response = service.createDiscount(
+        request(10, 0, DiscountRuleType.TOOL_QUANTITY, 3, START, END, false, List.of(5)), MANAGER);
+
+    assertEquals(DiscountRuleType.TOOL_QUANTITY, response.ruleType());
+    assertEquals(3, response.threshold());
+    verify(eligibleToolTypeRepository, times(1)).save(any(EligibleToolType.class));
+  }
+
+  @Test
+  public void testCreateDiscountUnsupportedRuleType() {
+    assertBadRequest(request(10, 0, DiscountRuleType.PURCHASE_AMOUNT, 2, START, END, false, List.of()),
+        List.of("Rule type must be TOOL_QUANTITY, TOOLS_RENTED_IN_LAST_MONTH or WORKSHOPS_ATTENDED_IN_LAST_YEAR"));
   }
 
   @Test
@@ -393,6 +413,57 @@ public class DiscountServiceTests {
     DiscountService.Pricing pricing = service.priceRental(customer, drillType, 1, 2, TODAY);
 
     assertEquals(39.98, pricing.amount());
+  }
+
+  @Test
+  public void testBulkDiscountAtThreshold() {
+    Discount bulk = discount(1, 10, 0, DiscountRuleType.TOOL_QUANTITY, 3, false, false);
+    when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(bulk));
+    when(eligibleToolTypeRepository.findByKey_Discount_Id(1))
+        .thenReturn(List.of(new EligibleToolType(bulk, drillType)));
+
+    // No customer needed: bulk discounts only depend on the order.
+    DiscountService.Pricing pricing = service.priceRental(null, drillType, 3, 1, TODAY);
+
+    assertEquals(67.47, pricing.amount()); // 24.99 x 3 = 74.97, minus 10%
+    assertEquals(List.of(bulk), pricing.discounts());
+  }
+
+  @Test
+  public void testBulkDiscountBelowThreshold() {
+    Discount bulk = discount(1, 10, 0, DiscountRuleType.TOOL_QUANTITY, 3, false, false);
+    when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(bulk));
+
+    DiscountService.Pricing pricing = service.priceRental(customer, drillType, 2, 1, TODAY);
+
+    assertEquals(49.98, pricing.amount());
+    assertTrue(pricing.discounts().isEmpty());
+  }
+
+  @Test
+  public void testBulkDiscountForOtherToolType() {
+    Discount bulk = discount(1, 10, 0, DiscountRuleType.TOOL_QUANTITY, 3, false, false);
+    ToolType saw = new ToolType("Saw", 9.99, false);
+    saw.setId(6);
+    when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(bulk));
+    when(eligibleToolTypeRepository.findByKey_Discount_Id(1))
+        .thenReturn(List.of(new EligibleToolType(bulk, drillType)));
+
+    DiscountService.Pricing pricing = service.priceRental(customer, saw, 3, 1, TODAY);
+
+    assertEquals(29.97, pricing.amount());
+    assertTrue(pricing.discounts().isEmpty());
+  }
+
+  @Test
+  public void testRentalLoyaltyDiscountSkippedWithoutCustomer() {
+    Discount loyalty = discount(1, 20, 0, TOOLS, 1, false, false);
+    when(discountRepository.findActiveOn(Date.valueOf(TODAY))).thenReturn(List.of(loyalty));
+
+    DiscountService.Pricing pricing = service.priceRental(null, drillType, 1, 2, TODAY);
+
+    assertEquals(49.98, pricing.amount());
+    verify(paymentRepository, never()).countToolsRentedSince(anyInt(), any());
   }
 
   @Test
