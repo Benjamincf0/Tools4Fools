@@ -16,12 +16,17 @@ public class WorkshopConfiguration {
   /** Course simulation: confirms a test payment without charging real money. */
   @Bean
   public WorkshopPaymentGateway workshopPayments() {
-    return (token, amount) -> {
-      if (!Double.isFinite(amount) || amount < 0)
-        throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Payment amount is invalid");
-      // Keep the original demo token accepted for existing test drivers and clients.
-      if (!"sim-approved".equals(token) && !"demo-approved".equals(token))
-        throw new HardwareStoreException(HttpStatus.PAYMENT_REQUIRED, "Simulated payment declined");
+    return new WorkshopPaymentGateway() {
+      public void pay(String token, double amount) {
+        if (!Double.isFinite(amount) || amount < 0)
+          throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Payment amount is invalid");
+        // Keep the original demo token accepted for existing test drivers and clients.
+        if (!"sim-approved".equals(token) && !"demo-approved".equals(token))
+          throw new HardwareStoreException(HttpStatus.PAYMENT_REQUIRED, "Simulated payment declined");
+      }
+
+      /** Simulated refunds always succeed. */
+      public void refund(double amount) {}
     };
   }
 }
