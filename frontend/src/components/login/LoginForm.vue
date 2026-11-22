@@ -1,23 +1,58 @@
+<script setup>
+import { ref } from 'vue'
+import { useAuthStore } from '../../stores/auth'
+
+const username = ref('')
+const password = ref('')
+const auth = useAuthStore()
+
+async function submitLogin() {
+  await auth.login(username.value, password.value)
+  password.value = ''
+}
+</script>
 <template>
   <section class="login-form" aria-labelledby="login-heading">
-    <h1 id="login-heading">Log in</h1>
-    <p>Sign in to your hardware store account.</p>
+    <h1 id="login-heading">{{ auth.account ? 'Your account' : 'Log in' }}</h1>
 
-    <form @submit.prevent>
-      <label for="login-username">Username</label>
-      <input id="login-username" name="username" type="text" autocomplete="username" required />
+    <template v-if="auth.account">
+      <p role="status">Signed in as {{ auth.account.username }}.</p>
+      <button type="button" :disabled="auth.loading" @click="auth.logout()">
+        {{ auth.loading ? 'Logging out…' : 'Log out' }}
+      </button>
+    </template>
 
-      <label for="login-password">Password</label>
-      <input
-        id="login-password"
-        name="password"
-        type="password"
-        autocomplete="current-password"
-        required
-      />
+    <template v-else>
+      <p>Sign in to your hardware store account.</p>
 
-      <button type="submit">Log in</button>
-    </form>
+      <form @submit.prevent="submitLogin">
+        <label for="login-username">Username</label>
+        <input
+          id="login-username"
+          v-model="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          required
+        />
+
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          v-model="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+
+        <button type="submit" :disabled="auth.loading">
+          {{ auth.loading ? 'Logging in…' : 'Log in' }}
+        </button>
+      </form>
+    </template>
+
+    <p v-if="auth.error" role="alert">{{ auth.error }}</p>
   </section>
 </template>
 
