@@ -6,6 +6,7 @@ export const useAuthStore = defineStore('auth', () => {
   const error = ref('')
   const loading = ref(false)
 
+  // Log in the user with the provided username and password
   async function login(username, password) {
     error.value = ''
     loading.value = true
@@ -51,6 +52,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Restore the user session if a valid session exists
   async function restoreSession() {
     try {
       const response = await fetch('/accounts/me', {
@@ -68,6 +70,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  // Log out the user and clear the session
   async function logout() {
     error.value = ''
     loading.value = true
