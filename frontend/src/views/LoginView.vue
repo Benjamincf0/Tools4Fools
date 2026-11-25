@@ -14,6 +14,6 @@ main {
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: #f4f6f8;
+  background: var(--color-background);
 }
 </style>

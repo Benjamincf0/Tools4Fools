@@ -52,7 +52,7 @@ async function submitLogin() {
       </form>
     </template>
 
-    <p v-if="auth.error" role="alert">{{ auth.error }}</p>
+    <p v-if="auth.error" class="login-error" role="alert">{{ auth.error }}</p>
   </section>
 </template>
 
@@ -60,10 +60,10 @@ async function submitLogin() {
 .login-form {
   width: min(100%, 28rem);
   padding: 2rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
-  background: white;
-  color: #1f2937;
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .login-form p {
@@ -79,7 +79,9 @@ async function submitLogin() {
 .login-form input {
   width: 100%;
   padding: 0.7rem;
-  border: 1px solid #9ca3af;
+  border: 1px solid var(--color-input-border);
+  background: var(--color-surface);
+  color: var(--color-text);
   border-radius: 6px;
   font: inherit;
 }
@@ -90,9 +92,27 @@ async function submitLogin() {
   padding: 0.75rem;
   border: 0;
   border-radius: 6px;
-  background: #174a6e;
-  color: white;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font: inherit;
   cursor: pointer;
+}
+
+.login-form button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.login-form button:disabled {
+  background: var(--color-disabled-background);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.login-form .login-error {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--color-error-background);
+  color: var(--color-error);
 }
 </style>

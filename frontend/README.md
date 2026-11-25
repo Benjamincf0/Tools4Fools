@@ -37,6 +37,12 @@ Start the backend first (`./gradlew bootRun` from the repository root). Call bac
 `apiFetch` in `src/api.js`, e.g. `apiFetch('/tools')`. The dev server forwards every `/api/...` request to
 `http://localhost:8080` without the `/api` prefix, so new endpoints need no proxy changes.
 
+### Colours (NFR4)
+
+Use only the colour variables in `src/assets/theme.css`, e.g. `var(--color-primary)`. To add a colour, add it
+there and add its pairs to `scripts/check-contrast.js`, then run `npm run check:contrast`. See the
+[Accessibility (NFR4) wiki page](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Accessibility-NFR4).
+
 ### Compile and Minify for Production
 
 ```sh
