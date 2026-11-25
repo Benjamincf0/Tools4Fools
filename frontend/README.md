@@ -31,6 +31,12 @@ npm install
 npm run dev
 ```
 
+### Backend calls
+
+Start the backend first (`./gradlew bootRun` from the repository root). Call backend endpoints through
+`apiFetch` in `src/api.js`, e.g. `apiFetch('/tools')`. The dev server forwards every `/api/...` request to
+`http://localhost:8080` without the `/api` prefix, so new endpoints need no proxy changes.
+
 ### Compile and Minify for Production
 
 ```sh

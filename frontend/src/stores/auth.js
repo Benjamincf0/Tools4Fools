@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { apiFetch } from '../api'
 
 export const useAuthStore = defineStore('auth', () => {
   const account = ref(null)
@@ -12,9 +13,7 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
 
     try {
-      const csrfResponse = await fetch('/auth/csrf', {
-        credentials: 'same-origin',
-      })
+      const csrfResponse = await apiFetch('/auth/csrf')
 
       if (!csrfResponse.ok) {
         throw new Error('Could not get a CSRF token')
@@ -22,9 +21,8 @@ export const useAuthStore = defineStore('auth', () => {
 
       const csrf = await csrfResponse.json()
 
-      const response = await fetch('/auth/login', {
+      const response = await apiFetch('/auth/login', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
           [csrf.headerName]: csrf.token,
@@ -55,9 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
   // Restore the user session if a valid session exists
   async function restoreSession() {
     try {
-      const response = await fetch('/accounts/me', {
-        credentials: 'same-origin',
-      })
+      const response = await apiFetch('/accounts/me')
 
       if (!response.ok) {
         account.value = null
@@ -76,9 +72,7 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
 
     try {
-      const csrfResponse = await fetch('/auth/csrf', {
-        credentials: 'same-origin',
-      })
+      const csrfResponse = await apiFetch('/auth/csrf')
 
       if (!csrfResponse.ok) {
         throw new Error('Could not get a CSRF token')
@@ -86,9 +80,8 @@ export const useAuthStore = defineStore('auth', () => {
 
       const csrf = await csrfResponse.json()
 
-      const response = await fetch('/auth/logout', {
+      const response = await apiFetch('/auth/logout', {
         method: 'POST',
-        credentials: 'same-origin',
         headers: {
           [csrf.headerName]: csrf.token,
         },
