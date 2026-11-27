@@ -28,6 +28,12 @@ const router = createRouter({
       // We use the meta json to detect it.
       meta: { role: 'Manager' },
     },
+    {
+      path: '/manager/workshops',
+      name: 'manager-workshops',
+      component: () => import('../views/ManagerWorkshopsView.vue'),
+      meta: { role: 'Manager' },
+    },
   ],
 })
 
