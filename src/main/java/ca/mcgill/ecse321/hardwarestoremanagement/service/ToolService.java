@@ -124,8 +124,8 @@ public class ToolService {
     }
 
     /**
-     * Removes a tool from the inventory. Only managers can do this. A tool with notes or reservations is kept
-     * and marked REMOVED so its history stays valid; otherwise it is deleted.
+     * Removes a tool from circulation. Only managers can do this. The tool is kept and marked REMOVED, so the
+     * store keeps a record of every removed tool and its rental and inspection history stays valid.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool does not exist
      */
@@ -133,13 +133,8 @@ public class ToolService {
     public void removeTool(int id, String username) {
         managerService.findManager(username);
         Tool t = getToolById(id); // 404 if missing
-        if (toolNoteRepo.existsByTool(t) || toolReservationRepo.existsByKey_ReservedFor(t)) {
-            // The tool has history, so keep it and mark it as removed from circulation
-            t.setStatus(ToolStatus.REMOVED);
-            toolRepo.save(t);
-        } else {
-            toolRepo.delete(t);
-        }
+        t.setStatus(ToolStatus.REMOVED);
+        toolRepo.save(t);
     }
 
     @Transactional(readOnly = true)
