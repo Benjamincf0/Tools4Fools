@@ -21,7 +21,7 @@ const loading = ref(true) // true until the first load finishes
 const busy = ref(false) // true while a create/update/delete is in progress, to disable buttons
 const error = ref('')
 const success = ref('')
-const statusFilter = ref('') // '' shows all tools
+const statusFilter = ref('') // '' hides removed tools, 'ALL' shows every tool
 
 // The id being edited, or null when the form adds a new item.
 const editingTypeId = ref(null)
@@ -30,8 +30,16 @@ const editingToolId = ref(null)
 const toolForm = ref(emptyToolForm())
 
 // Tools shown in the table, recomputed whenever the list or the filter changes.
-const filteredTools = computed(() =>
-  statusFilter.value ? tools.value.filter((t) => t.status === statusFilter.value) : tools.value,
+const filteredTools = computed(() => {
+  if (statusFilter.value === 'ALL') return tools.value
+  if (!statusFilter.value) return tools.value.filter((t) => t.status !== 'REMOVED')
+  return tools.value.filter((t) => t.status === statusFilter.value)
+})
+
+// Tools are taken out of circulation with the Remove button, so the form only offers Removed
+// when editing a tool that is already removed (e.g. to put it back).
+const formStatuses = computed(() =>
+  STATUSES.filter((s) => s !== 'REMOVED' || toolForm.value.status === 'REMOVED'),
 )
 
 function emptyTypeForm() {
@@ -136,8 +144,13 @@ async function saveTool() {
 }
 
 async function removeTool(tool) {
-  if (!confirm(`Delete tool "${tool.serialNumber}"?`)) return
-  const ok = await run(() => deleteTool(tool.id), 'Tool deleted.')
+  if (
+    !confirm(
+      `Remove tool "${tool.serialNumber}" from circulation? It is kept as Removed for records.`,
+    )
+  )
+    return
+  const ok = await run(() => deleteTool(tool.id), 'Tool removed from circulation.')
   if (ok && editingToolId.value === tool.id) resetToolForm()
 }
 
@@ -230,7 +243,7 @@ onMounted(loadInventory)
           <label>
             Status
             <select v-model="toolForm.status">
-              <option v-for="s in STATUSES" :key="s" :value="s">{{ label(s) }}</option>
+              <option v-for="s in formStatuses" :key="s" :value="s">{{ label(s) }}</option>
             </select>
           </label>
           <label>
@@ -248,7 +261,8 @@ onMounted(loadInventory)
         <label class="filter">
           Filter by status
           <select v-model="statusFilter">
-            <option value="">All</option>
+            <option value="">All except removed</option>
+            <option value="ALL">All</option>
             <option v-for="s in STATUSES" :key="s" :value="s">{{ label(s) }}</option>
           </select>
         </label>
@@ -273,8 +287,14 @@ onMounted(loadInventory)
                 <td>{{ label(tool.condition) }}</td>
                 <td class="row-actions">
                   <button type="button" :disabled="busy" @click="editTool(tool)">Edit</button>
-                  <button type="button" class="danger" :disabled="busy" @click="removeTool(tool)">
-                    Delete
+                  <button
+                    v-if="tool.status !== 'REMOVED'"
+                    type="button"
+                    class="danger"
+                    :disabled="busy"
+                    @click="removeTool(tool)"
+                  >
+                    Remove
                   </button>
                 </td>
               </tr>
