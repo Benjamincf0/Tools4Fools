@@ -37,6 +37,10 @@ Start the backend first (`./gradlew bootRun` from the repository root). Call bac
 `apiFetch` in `src/api.js`, e.g. `apiFetch('/tools')`. The dev server forwards every `/api/...` request to
 `http://localhost:8080` without the `/api` prefix, so new endpoints need no proxy changes.
 
+For JSON endpoints, use `apiGet(path)` and `apiPost(path, body)` from the same file. `apiPost` adds the CSRF token
+the backend requires on every POST. Both throw an `ApiError` whose `messages` are the backend's error messages,
+ready to show with `components/common/ErrorMessage.vue`. See `src/services/rentals.js` for an example.
+
 ### Colours (NFR4)
 
 Use only the colour variables in `src/assets/theme.css`, e.g. `var(--color-primary)`. To add a colour, add it

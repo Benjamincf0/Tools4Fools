@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { useAuthStore } from '../stores/auth'
+
+const employeeOnly = { requiresRole: 'Employee' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -19,7 +22,44 @@ const router = createRouter({
       name: 'about',
       component: () => import('../views/AboutView.vue'),
     },
+    {
+      path: '/employee/rentals',
+      name: 'employee-rentals',
+      component: () => import('../views/employee/RentalsView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id',
+      name: 'employee-rental-details',
+      component: () => import('../views/employee/RentalDetailsView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id/checkout',
+      name: 'employee-rental-checkout',
+      component: () => import('../views/employee/RentalCheckoutView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id/return',
+      name: 'employee-rental-return',
+      component: () => import('../views/employee/RentalReturnView.vue'),
+      meta: employeeOnly,
+    },
   ],
+})
+
+// Pages with meta.requiresRole need a logged-in account with that role. On a page reload the
+// store is empty, so the session is restored first; without one, the user is sent to log in
+// and brought back afterwards.
+router.beforeEach(async (to) => {
+  const role = to.meta.requiresRole
+  if (!role) return true
+
+  const auth = useAuthStore()
+  if (!auth.account) await auth.restoreSession()
+  if (!auth.account) return { name: 'login', query: { redirect: to.fullPath } }
+  return auth.hasRole(role) ? true : { name: 'home' }
 })
 
 export default router

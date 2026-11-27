@@ -1,14 +1,22 @@
 <script setup>
 import { ref } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const username = ref('')
 const password = ref('')
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 
 async function submitLogin() {
-  await auth.login(username.value, password.value)
+  const loggedIn = await auth.login(username.value, password.value)
   password.value = ''
+  // Only follow in-app paths, so a crafted ?redirect= can't send the user to another site.
+  const redirect = route.query.redirect
+  if (loggedIn && typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    router.push(redirect)
+  }
 }
 </script>
 <template>
@@ -17,6 +25,9 @@ async function submitLogin() {
 
     <template v-if="auth.account">
       <p role="status">Signed in as {{ auth.account.username }}.</p>
+      <RouterLink v-if="auth.hasRole('Employee')" class="login-link" :to="{ name: 'employee-rentals' }">
+        Go to rentals
+      </RouterLink>
       <button type="button" :disabled="auth.loading" @click="auth.logout()">
         {{ auth.loading ? 'Logging out…' : 'Log out' }}
       </button>
@@ -106,6 +117,10 @@ async function submitLogin() {
   background: var(--color-disabled-background);
   color: var(--color-disabled-text);
   cursor: not-allowed;
+}
+
+.login-form .login-link {
+  font-weight: 600;
 }
 
 .login-form .login-error {

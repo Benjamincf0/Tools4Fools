@@ -41,6 +41,8 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       account.value = await response.json()
+      // The login response has no roles, so load the full account for role-based pages.
+      await restoreSession()
       return true
     } catch {
       error.value = 'Unable to reach the server. Please try again.'
@@ -102,5 +104,10 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { account, error, loading, login, restoreSession, logout }
+  // role: 'Customer', 'Employee' or 'Manager', as listed by /accounts/me
+  function hasRole(role) {
+    return account.value?.roles?.includes(role) ?? false
+  }
+
+  return { account, error, loading, login, restoreSession, logout, hasRole }
 })
