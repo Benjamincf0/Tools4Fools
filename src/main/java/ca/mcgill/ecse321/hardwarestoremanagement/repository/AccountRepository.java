@@ -15,4 +15,9 @@ public interface AccountRepository extends CrudRepository<Account, Integer> {
       @org.springframework.data.repository.query.Param("id") int id);
 
   Account findAccountByUsername(String username);
+
+  /** Finds every account that has an Employee role. */
+  @org.springframework.data.jpa.repository.Query(
+      "select a from Account a join a.role r where type(r) = Employee")
+  java.util.List<Account> findEmployeeAccounts();
 }

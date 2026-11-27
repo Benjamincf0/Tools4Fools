@@ -28,6 +28,15 @@ public final class AccountDtos {
     }
   }
 
+  /** id is the Employee role's id, which workshops use as teacherId. */
+  public record EmployeeSummary(int id, String username) {
+    public EmployeeSummary(Account account) {
+      this(
+          account.getRole().stream().filter(Employee.class::isInstance).findFirst().get().getId(),
+          account.getUsername());
+    }
+  }
+
   public record Password(
       @NotBlank String currentPassword, @NotBlank @Size(min = 8, max = 72) String newPassword) {
     @Override
