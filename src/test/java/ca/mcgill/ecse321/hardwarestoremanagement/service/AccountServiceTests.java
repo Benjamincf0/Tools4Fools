@@ -96,6 +96,25 @@ class AccountServiceTests {
   }
 
   @Test
+  void managersListEmployees() {
+    account().setRole(new Manager());
+    Account employee = new Account("bob", "hash", "b@example.com");
+    when(accounts.findEmployeeAccounts()).thenReturn(java.util.List.of(employee));
+    assertEquals(java.util.List.of(employee), service.listEmployees(actor));
+  }
+
+  @Test
+  void customersCannotListEmployees() {
+    account();
+    assertEquals(
+        403,
+        assertThrows(HardwareStoreException.class, () -> service.listEmployees(actor))
+            .getStatus()
+            .value());
+    verify(accounts, never()).findEmployeeAccounts();
+  }
+
+  @Test
   void passwordChangeRequiresOldPasswordAndStoresNewHash() {
     Account a = account();
     assertThrows(

@@ -32,6 +32,13 @@ public class AccountController {
         accounts.createEmployee((AccountSessionIdentity) principal.getDetails(), request));
   }
 
+  @GetMapping("/employees")
+  public java.util.List<AccountDtos.EmployeeSummary> employees(Authentication principal) {
+    return accounts.listEmployees((AccountSessionIdentity) principal.getDetails()).stream()
+        .map(AccountDtos.EmployeeSummary::new)
+        .toList();
+  }
+
   @GetMapping("/me")
   public AccountDtos.Response me(Authentication principal) {
     return new AccountDtos.Response(

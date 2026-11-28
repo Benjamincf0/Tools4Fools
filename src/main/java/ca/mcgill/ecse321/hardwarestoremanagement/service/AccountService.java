@@ -43,6 +43,14 @@ public class AccountService {
     return create(request, true);
   }
 
+  /** Only a manager can list employees, e.g. to pick a workshop instructor. */
+  @Transactional(readOnly = true)
+  public java.util.List<Account> listEmployees(AccountSessionIdentity actor) {
+    if (current(actor).getRole().stream().noneMatch(Manager.class::isInstance))
+      throw error(HttpStatus.FORBIDDEN, "Only managers can view employees");
+    return accounts.findEmployeeAccounts();
+  }
+
   private Account create(AccountDtos.Create request, boolean employee) {
     validateProfile(request.username(), request.email());
     validatePassword(request.password());
