@@ -135,6 +135,44 @@ class AccountIntegrationTests {
   }
 
   @Test
+  void employeeListingRequiresManagerAndReturnsEmployeeRoleIds() {
+    signup();
+    var customer = new LoginTestDriver(client).login(username, "secret-pass");
+    assertEquals(
+        HttpStatus.FORBIDDEN,
+        client
+            .exchange(
+                "/accounts/employees",
+                HttpMethod.GET,
+                new HttpEntity<>(customer.headers()),
+                String.class)
+            .getStatusCode());
+    Account employee =
+        new Account("employee-" + UUID.randomUUID(), encoder.encode("secret-pass"), "e@example.com");
+    Employee role = employees.save(new Employee());
+    employee.addRole(role);
+    accounts.save(employee);
+    Account manager =
+        new Account("manager-" + UUID.randomUUID(), encoder.encode("secret-pass"), "m@example.com");
+    manager.addRole(managers.save(new Manager()));
+    accounts.save(manager);
+    var session = new LoginTestDriver(client).login(manager.getUsername(), "secret-pass");
+    var response =
+        client.exchange(
+            "/accounts/employees",
+            HttpMethod.GET,
+            new HttpEntity<>(session.headers()),
+            AccountDtos.EmployeeSummary[].class);
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertTrue(
+        java.util.List.of(response.getBody())
+            .contains(new AccountDtos.EmployeeSummary(role.getId(), employee.getUsername())));
+    assertFalse(
+        java.util.List.of(response.getBody()).stream()
+            .anyMatch(e -> e.username().equals(manager.getUsername())));
+  }
+
+  @Test
   void passwordUpdateInvalidatesSessionAndAllowsNewLogin() {
     signup();
     var session = new LoginTestDriver(client).login(username, "secret-pass");

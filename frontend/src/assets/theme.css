@@ -32,6 +32,9 @@
   --color-warning: #92400e; /* 7.1:1 on surface, 6.8:1 on warning background */
   --color-warning-background: #fffbeb;
 
+  /* Destructive buttons (delete, remove): on-primary text on the error colour */
+  --color-danger-hover: #991b1b; /* on-primary text: 8.3:1; on error: 6.5:1 */
+
   /* Disabled controls */
   --color-disabled-background: #e5e7eb;
   --color-disabled-text: #4b5563; /* 6.5:1 on disabled background */

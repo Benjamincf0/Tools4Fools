@@ -70,6 +70,17 @@
   background: var(--color-background);
 }
 
+.button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-primary);
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
 .button-small {
   padding: 0.35rem 0.7rem;
   font-size: 0.9rem;
@@ -107,6 +118,70 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Status tabs with a search box, used by the list pages */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.search label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.search input {
+  width: 16rem;
+  max-width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.search input::placeholder {
+  color: var(--color-text-muted);
 }
 
 /* Forms */
@@ -147,6 +222,16 @@
   margin-top: 1.5rem;
 }
 
+/* Status label; each badge component sets its colours from the palette. */
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Messages */
 .message {
   margin: 1rem 0;
@@ -157,6 +242,16 @@
 .message-success {
   background: var(--color-success-background);
   color: var(--color-success);
+}
+
+.message-error {
+  background: var(--color-error-background);
+  color: var(--color-error);
+}
+
+.message-warning {
+  background: var(--color-warning-background);
+  color: var(--color-warning);
 }
 
 .muted {

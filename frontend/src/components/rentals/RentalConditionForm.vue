@@ -179,7 +179,5 @@ async function submit() {
 
 .message-warning {
   margin-top: 0;
-  background: var(--color-warning-background);
-  color: var(--color-warning);
 }
 </style>

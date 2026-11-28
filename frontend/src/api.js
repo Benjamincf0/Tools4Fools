@@ -6,6 +6,7 @@ export function apiFetch(path, options = {}) {
 }
 
 // An error with the messages the backend sent back, ready to show to the user.
+// error.message joins them; error.messages keeps them separate for a list.
 export class ApiError extends Error {
   constructor(status, messages) {
     super(messages.join(' '))
@@ -19,7 +20,8 @@ const STATUS_MESSAGES = {
   403: 'You do not have permission to do this.',
 }
 
-async function readJson(response) {
+// Returns the response's JSON body, or throws an ApiError with the backend's error messages.
+export async function readJson(response) {
   if (response.ok) {
     return response.status === 204 ? null : response.json()
   }
@@ -31,11 +33,31 @@ async function readJson(response) {
   throw new ApiError(response.status, messages)
 }
 
-async function send(path, options) {
+// Sends a POST/PUT/PATCH/DELETE request with the CSRF token and an optional JSON body.
+// Spring Security rejects these without a token, so a fresh one is fetched first
+// (login rotates it, so it can't be cached).
+export async function apiSend(path, method, body) {
+  const csrf = await readJson(await apiFetch('/auth/csrf'))
+  const headers = { [csrf.headerName]: csrf.token }
+
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+
+  return apiFetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+}
+
+// Turns a network failure (backend not running) into the same kind of error as a failed request.
+async function request(send) {
   let response
   try {
-    response = await apiFetch(path, options)
-  } catch {
+    response = await send()
+  } catch (error) {
+    if (error instanceof ApiError) throw error
     throw new ApiError(0, ['Unable to reach the server. Please try again.'])
   }
   return readJson(response)
@@ -43,16 +65,10 @@ async function send(path, options) {
 
 // GET a backend endpoint and return its JSON body.
 export function apiGet(path) {
-  return send(path)
+  return request(() => apiFetch(path))
 }
 
-// POST JSON to a backend endpoint. Spring Security rejects POSTs without a CSRF token,
-// so a fresh one is fetched first (login rotates it, so it can't be cached).
-export async function apiPost(path, body) {
-  const csrf = await apiGet('/auth/csrf')
-  return send(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', [csrf.headerName]: csrf.token },
-    body: JSON.stringify(body),
-  })
+// POST JSON to a backend endpoint and return its JSON body.
+export function apiPost(path, body) {
+  return request(() => apiSend(path, 'POST', body))
 }

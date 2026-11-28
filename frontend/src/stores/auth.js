@@ -41,8 +41,6 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       account.value = await response.json()
-      // The login response has no roles, so load the full account for role-based pages.
-      await restoreSession()
       return true
     } catch {
       error.value = 'Unable to reach the server. Please try again.'

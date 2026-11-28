@@ -3,6 +3,7 @@ import HomeView from '../views/HomeView.vue'
 import { useAuthStore } from '../stores/auth'
 
 const employeeOnly = { requiresRole: 'Employee' }
+const managerOnly = { requiresRole: 'Manager' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -45,6 +46,12 @@ const router = createRouter({
       name: 'employee-rental-return',
       component: () => import('../views/employee/RentalReturnView.vue'),
       meta: employeeOnly,
+    },
+    {
+      path: '/manager/inventory',
+      name: 'manager-inventory',
+      component: () => import('../views/ManagerInventoryView.vue'),
+      meta: managerOnly,
     },
   ],
 })

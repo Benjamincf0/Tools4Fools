@@ -286,41 +286,10 @@ public class ToolServiceTests {
   // removeTool
 
   @Test
-  public void testRemoveToolWithoutHistoryIsDeleted() {
+  public void testRemoveToolWithoutHistoryIsMarkedRemoved() {
     // Arrange
     Tool existing = savedTool(TOOL_ID, SERIAL, savedToolType(TYPE_ID, "Drill"));
     when(toolRepo.findToolById(TOOL_ID)).thenReturn(existing);
-
-    // Act
-    service.removeTool(TOOL_ID, MANAGER);
-
-    // Assert
-    verify(toolRepo).delete(existing);
-    verify(toolRepo, never()).save(any());
-  }
-
-  @Test
-  public void testRemoveToolWithNotesIsMarkedRemoved() {
-    // Arrange
-    Tool existing = savedTool(TOOL_ID, SERIAL, savedToolType(TYPE_ID, "Drill"));
-    when(toolRepo.findToolById(TOOL_ID)).thenReturn(existing);
-    when(toolNoteRepo.existsByTool(existing)).thenReturn(true);
-
-    // Act
-    service.removeTool(TOOL_ID, MANAGER);
-
-    // Assert
-    assertEquals(ToolStatus.REMOVED, existing.getStatus());
-    verify(toolRepo).save(existing);
-    verify(toolRepo, never()).delete(any());
-  }
-
-  @Test
-  public void testRemoveToolWithReservationsIsMarkedRemoved() {
-    // Arrange
-    Tool existing = savedTool(TOOL_ID, SERIAL, savedToolType(TYPE_ID, "Drill"));
-    when(toolRepo.findToolById(TOOL_ID)).thenReturn(existing);
-    when(toolReservationRepo.existsByKey_ReservedFor(existing)).thenReturn(true);
 
     // Act
     service.removeTool(TOOL_ID, MANAGER);
