@@ -81,3 +81,7 @@ npm run build
 ```sh
 npm run lint
 ```
+
+### Customer workshops and accounts
+
+The customer workshop flow is available at `/workshops`. It loads the workshop list and details from the backend and sends registration with the simulated payment token; no real payment is taken. Signup is at `/signup`, profile and password changes are at `/account`, and managers can create employees at `/manager/employees/new`. API writes use the shared session and CSRF helper. Username and password changes invalidate the current session, so the user must log in again.
