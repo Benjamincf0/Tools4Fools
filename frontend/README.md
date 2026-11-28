@@ -31,6 +31,17 @@ npm install
 npm run dev
 ```
 
+### Pages
+
+Log in at `/login`. The header shows the links for the account's roles, and the router sends anyone without the
+role back to the home page (or to log in first).
+
+| Role | Pages |
+| --- | --- |
+| Employee | `/employee/rentals` (checkout and return), `/employee/tools` (inspection and history) |
+| Manager | `/manager/inventory` (tool types and tools), `/manager/discounts` (loyalty discounts) |
+| Customer | `/customer/rewards` (progress toward loyalty discounts) |
+
 ### Backend calls
 
 Start the backend first (`./gradlew bootRun` from the repository root). Call backend endpoints through
