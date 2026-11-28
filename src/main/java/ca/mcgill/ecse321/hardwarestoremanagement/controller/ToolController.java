@@ -21,6 +21,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolService;
 
 @RestController
@@ -38,8 +39,8 @@ public class ToolController {
 
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
-    public List<ToolResponseDto> getAll() {
-        return toolService.getAllTools().stream().map(ToolResponseDto::new).toList();
+    public List<ToolResponseDto> getAll(@RequestParam(name = "status", required = false) List<ToolStatus> status) {
+        return toolService.getTools(status).stream().map(ToolResponseDto::new).toList();
     }
 
     @PostMapping
@@ -70,7 +71,7 @@ public class ToolController {
 
     @GetMapping("/{toolId}/notes")
     public List<ToolNoteResponseDto> getToolNotes(@PathVariable("toolId") int toolId, Principal principal) {
-        return toolService.getToolNotes(toolId, principal.getName()).stream().map(ToolNoteResponseDto::new).toList();
+        return toolService.describeToolNotes(toolId, principal.getName());
     }
 
     @GetMapping("/{toolId}/availability")

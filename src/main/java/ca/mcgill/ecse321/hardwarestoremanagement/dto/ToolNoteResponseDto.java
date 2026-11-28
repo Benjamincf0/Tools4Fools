@@ -14,6 +14,7 @@ public class ToolNoteResponseDto {
   private String contents;
   private ToolCondition conditionObserved;
   private int authorId;
+  private String authorUsername;
 
   // Without this, Jackson builds the DTO through its entity constructor when reading JSON.
   @JsonCreator
@@ -21,11 +22,16 @@ public class ToolNoteResponseDto {
   }
 
   public ToolNoteResponseDto(ToolNote note) {
+    this(note, null);
+  }
+
+  public ToolNoteResponseDto(ToolNote note, String authorUsername) {
     this.id = note.getId();
     this.date = note.getDate();
     this.contents = note.getContents();
     this.conditionObserved = note.getConditionObserved();
     this.authorId = note.getAuthor().getId();
+    this.authorUsername = authorUsername;
   }
 
   public int getId() {
@@ -46,5 +52,9 @@ public class ToolNoteResponseDto {
 
   public int getAuthorId() {
     return authorId;
+  }
+
+  public String getAuthorUsername() {
+    return authorUsername;
   }
 }
