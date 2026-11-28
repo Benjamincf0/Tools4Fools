@@ -270,6 +270,23 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
   }
 
+  /** Browsers send and read dates as plain "yyyy-MM-dd" days, which must not shift with the server's time zone. */
+  @Test
+  public void testDatesAreSentAndReadAsPlainDays() {
+    HttpHeaders headers = new HttpHeaders();
+    headers.addAll(authHeaders);
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    String body = "{\"datePickedUp\":\"2026-10-01\",\"tools\":[]}";
+
+    ResponseEntity<String> response =
+        client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(body, headers), String.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(Date.valueOf("2026-10-01"), rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
+    assertTrue(response.getBody().contains("\"startDate\":\"2026-10-01\""), response.getBody());
+    assertTrue(response.getBody().contains("\"datePickedUp\":\"2026-10-01\""), response.getBody());
+  }
+
   @Test
   public void testRestrictedToolCheckoutRequiresCompletedWorkshop() {
     saw.getType().setRequiresCertification(true);
