@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const username = ref('')
@@ -25,9 +25,6 @@ async function submitLogin() {
 
     <template v-if="auth.account">
       <p role="status">Signed in as {{ auth.account.username }}.</p>
-      <RouterLink v-if="auth.hasRole('Employee')" class="login-link" :to="{ name: 'employee-rentals' }">
-        Go to rentals
-      </RouterLink>
       <button type="button" :disabled="auth.loading" @click="auth.logout()">
         {{ auth.loading ? 'Logging out…' : 'Log out' }}
       </button>
@@ -117,10 +114,6 @@ async function submitLogin() {
   background: var(--color-disabled-background);
   color: var(--color-disabled-text);
   cursor: not-allowed;
-}
-
-.login-form .login-link {
-  font-weight: 600;
 }
 
 .login-form .login-error {

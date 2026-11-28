@@ -1,5 +1,5 @@
 <script setup>
-import { TOOL_CONDITIONS } from '../../services/rentals'
+import { TOOL_CONDITIONS, formatCondition } from '../../services/tools'
 
 // One tool's condition entry for checkout or return, bound with v-model:entry to
 // {toolId, condition, notes, needsRepair}.
@@ -22,10 +22,10 @@ const idPrefix = `tool-${props.tool.id}`
       <label :for="`${idPrefix}-condition`">Condition</label>
       <select :id="`${idPrefix}-condition`" v-model="entry.condition" required>
         <option v-for="condition in TOOL_CONDITIONS" :key="condition" :value="condition">
-          {{ condition.charAt(0) + condition.slice(1).toLowerCase() }}
+          {{ formatCondition(condition) }}
         </option>
       </select>
-      <p class="form-hint">Recorded before: {{ tool.condition ?? 'unknown' }}</p>
+      <p class="form-hint">Recorded before: {{ formatCondition(tool.condition) }}</p>
     </div>
 
     <div v-if="showRepair" class="form-field checkbox-field">

@@ -6,8 +6,6 @@ export const RENTAL_STATUSES = {
   RETURNED: 'Returned',
 }
 
-export const TOOL_CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
-
 // status: 'AWAITING_PICKUP', 'CHECKED_OUT', 'RETURNED', or omitted for both active statuses.
 export function listRentals(status) {
   return apiGet(status ? `/rentals?status=${status}` : '/rentals')

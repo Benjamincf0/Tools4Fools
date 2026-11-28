@@ -46,6 +46,24 @@ const router = createRouter({
       component: () => import('../views/employee/RentalReturnView.vue'),
       meta: employeeOnly,
     },
+    {
+      path: '/employee/tools',
+      name: 'employee-tools',
+      component: () => import('../views/employee/ToolInspectionView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/tools/:id/verify',
+      name: 'employee-tool-verify',
+      component: () => import('../views/employee/ToolVerifyView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/tools/:id/history',
+      name: 'employee-tool-history',
+      component: () => import('../views/employee/ToolHistoryView.vue'),
+      meta: employeeOnly,
+    },
   ],
 })
 

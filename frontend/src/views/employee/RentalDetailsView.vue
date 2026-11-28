@@ -3,7 +3,9 @@ import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import ErrorMessage from '../../components/common/ErrorMessage.vue'
 import RentalStatusBadge from '../../components/rentals/RentalStatusBadge.vue'
+import ToolStatusBadge from '../../components/tools/ToolStatusBadge.vue'
 import { useRental } from '../../composables/useRental'
+import { INSPECTION_STATUSES, formatCondition } from '../../services/tools'
 import { formatDate } from '../../utils/dates'
 
 const route = useRoute()
@@ -17,15 +19,8 @@ const successMessage = computed(() => {
   return ''
 })
 
-const toolStatusLabels = {
-  IN_CIRCULATION: 'In circulation',
-  AWAITING_INSPECTION: 'Awaiting inspection',
-  UNDER_REPAIR: 'Under repair',
-  REMOVED: 'Removed',
-}
-
-function titleCase(value) {
-  return value ? value.charAt(0) + value.slice(1).toLowerCase() : '—'
+function canInspect(tool) {
+  return INSPECTION_STATUSES.includes(tool.status)
 }
 </script>
 
@@ -100,14 +95,32 @@ function titleCase(value) {
                 <th scope="col">Serial number</th>
                 <th scope="col">Status</th>
                 <th scope="col">Condition</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="tool in rental.tools" :key="tool.id">
                 <th scope="row">{{ tool.toolTypeName }}</th>
                 <td>{{ tool.serialNumber }}</td>
-                <td>{{ toolStatusLabels[tool.status] ?? tool.status }}</td>
-                <td>{{ titleCase(tool.condition) }}</td>
+                <td><ToolStatusBadge :status="tool.status" /></td>
+                <td>{{ formatCondition(tool.condition) }}</td>
+                <td>
+                  <div class="actions">
+                    <RouterLink
+                      v-if="canInspect(tool)"
+                      class="button button-small"
+                      :to="{ name: 'employee-tool-verify', params: { id: tool.id } }"
+                    >
+                      Verify<span class="visually-hidden"> {{ tool.serialNumber }}</span>
+                    </RouterLink>
+                    <RouterLink
+                      class="button button-secondary button-small"
+                      :to="{ name: 'employee-tool-history', params: { id: tool.id } }"
+                    >
+                      History<span class="visually-hidden"> of {{ tool.serialNumber }}</span>
+                    </RouterLink>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
