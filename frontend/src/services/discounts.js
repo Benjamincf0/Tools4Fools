@@ -51,3 +51,10 @@ export async function deleteDiscount(discountId) {
   const discount = await apiDelete(`/discounts/${discountId}`)
   return discount === null ? { deleted: true } : { deleted: false, discount }
 }
+
+// The logged-in customer's progress toward each active loyalty discount:
+// [{discountId, ruleType, appliesToWorkshop, eligibleToolTypeIds, threshold, current, remaining, qualified,
+//   percentageDiscount, fixedDiscount, endDate}]
+export function getMyIncentives() {
+  return apiGet('/discounts/my-incentives')
+}

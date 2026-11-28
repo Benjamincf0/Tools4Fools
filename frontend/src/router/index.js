@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/auth'
 
 const employeeOnly = { requiresRole: 'Employee' }
 const managerOnly = { requiresRole: 'Manager' }
+const customerOnly = { requiresRole: 'Customer' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -88,6 +89,12 @@ const router = createRouter({
       name: 'manager-discount-edit',
       component: () => import('../views/manager/DiscountFormView.vue'),
       meta: managerOnly,
+    },
+    {
+      path: '/customer/rewards',
+      name: 'customer-rewards',
+      component: () => import('../views/customer/RewardsView.vue'),
+      meta: customerOnly,
     },
   ],
 })
