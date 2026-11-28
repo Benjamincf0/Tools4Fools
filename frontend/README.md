@@ -39,10 +39,12 @@ Start the backend first (`./gradlew bootRun` from the repository root). Call bac
 
 For JSON endpoints, use the helpers in the same file:
 
-- `apiGet(path)` and `apiPost(path, body)` return the response's JSON body.
-- For PUT and DELETE, use `apiSend(path, method, body)` and pass its response to `readJson(response)`.
+- `apiGet(path)`, `apiPost(path, body)`, `apiPut(path, body)` and `apiDelete(path)` return the response's JSON body
+  (`null` for a 204 No Content).
+- For lower-level control, `apiSend(path, method, body)` returns the raw response; pass it to `readJson(response)`.
 
-Every request other than a GET needs a CSRF token, which `apiPost` and `apiSend` fetch for you. On failure the helpers
+Every request other than a GET needs a CSRF token, which these helpers fetch for you. Dates are sent and received
+as plain `yyyy-MM-dd` strings; use `today()`, `formatDate()` and `dayBefore()` from `src/utils/dates.js`. On failure the helpers
 throw an `ApiError`. Its `messages` are the backend's error messages, ready to show with
 `components/common/ErrorMessage.vue`. See `src/services/rentals.js` and `src/api/inventory.js` for examples.
 
@@ -52,7 +54,8 @@ Use only the colour variables in `src/assets/theme.css`, e.g. `var(--color-prima
 there and add its pairs to `scripts/check-contrast.js`, then run `npm run check:contrast`.
 
 Before writing your own button, message, table or card styles, reuse the shared classes in
-`src/assets/components.css`, such as `.button`, `.button-danger`, `.message-error` and `.data-table`. They only use
+`src/assets/components.css`, such as `.button`, `.button-danger`, `.message-error`, `.data-table` and `.choice`
+(a checkbox or radio button with its label). They only use
 checked colour pairs, so a component's own styles only need layout. See the
 [Accessibility (NFR4) wiki page](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Accessibility-NFR4).
 
