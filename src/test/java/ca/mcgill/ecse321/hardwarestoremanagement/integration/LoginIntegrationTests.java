@@ -3,6 +3,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -58,6 +59,7 @@ public class LoginIntegrationTests {
     LoginTestDriver.LoginSession session = new LoginTestDriver(client).login(username, password);
     assertEquals(account.getId(), session.response().get("id"));
     assertEquals(username, session.response().get("username"));
+    assertEquals(List.of(), session.response().get("roles"));
     assertFalse(session.response().containsKey("passwordHash"));
 
     HttpHeaders sessionHeaders = session.headers();

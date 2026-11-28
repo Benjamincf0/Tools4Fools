@@ -70,6 +70,17 @@
   background: var(--color-background);
 }
 
+.button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-primary);
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
 .button-small {
   padding: 0.35rem 0.7rem;
   font-size: 0.9rem;
@@ -211,6 +222,16 @@
   margin-top: 1.5rem;
 }
 
+/* Status label; each badge component sets its colours from the palette. */
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* Messages */
 .message {
   margin: 1rem 0;
@@ -221,6 +242,11 @@
 .message-success {
   background: var(--color-success-background);
   color: var(--color-success);
+}
+
+.message-error {
+  background: var(--color-error-background);
+  color: var(--color-error);
 }
 
 .message-warning {

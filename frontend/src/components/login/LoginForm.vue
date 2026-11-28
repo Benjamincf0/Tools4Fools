@@ -20,12 +20,12 @@ async function submitLogin() {
 }
 </script>
 <template>
-  <section class="login-form" aria-labelledby="login-heading">
+  <section class="card login-form" aria-labelledby="login-heading">
     <h1 id="login-heading">{{ auth.account ? 'Your account' : 'Log in' }}</h1>
 
     <template v-if="auth.account">
       <p role="status">Signed in as {{ auth.account.username }}.</p>
-      <button type="button" :disabled="auth.loading" @click="auth.logout()">
+      <button type="button" class="button" :disabled="auth.loading" @click="auth.logout()">
         {{ auth.loading ? 'Logging out…' : 'Log out' }}
       </button>
     </template>
@@ -54,24 +54,22 @@ async function submitLogin() {
           required
         />
 
-        <button type="submit" :disabled="auth.loading">
+        <button type="submit" class="button" :disabled="auth.loading">
           {{ auth.loading ? 'Logging in…' : 'Log in' }}
         </button>
       </form>
     </template>
 
-    <p v-if="auth.error" class="login-error" role="alert">{{ auth.error }}</p>
+    <p v-if="auth.error" class="message message-error" role="alert">{{ auth.error }}</p>
   </section>
 </template>
 
 <style scoped>
+/* Colours, borders, buttons and the error message come from the shared card, button and
+   message classes in components.css; only the login layout is defined here. */
 .login-form {
   width: min(100%, 28rem);
   padding: 2rem;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 
 .login-form p {
@@ -88,39 +86,19 @@ async function submitLogin() {
   width: 100%;
   padding: 0.7rem;
   border: 1px solid var(--color-input-border);
+  border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
-  border-radius: 6px;
   font: inherit;
 }
 
-.login-form button {
+.login-form .button {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.75rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font: inherit;
-  cursor: pointer;
 }
 
-.login-form button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.login-form button:disabled {
-  background: var(--color-disabled-background);
-  color: var(--color-disabled-text);
-  cursor: not-allowed;
-}
-
-.login-form .login-error {
+.login-form .message {
   margin: 1rem 0 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  background: var(--color-error-background);
-  color: var(--color-error);
 }
 </style>

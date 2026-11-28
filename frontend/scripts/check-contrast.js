@@ -22,6 +22,8 @@ const PAIRS = [
   ['success', 'success-background', NORMAL_TEXT],
   ['warning', 'surface', NORMAL_TEXT],
   ['warning', 'warning-background', NORMAL_TEXT],
+  ['on-primary', 'error', NORMAL_TEXT],
+  ['on-primary', 'danger-hover', NORMAL_TEXT],
   ['disabled-text', 'disabled-background', NORMAL_TEXT],
   ['input-border', 'surface', NON_TEXT],
   ['focus', 'surface', NON_TEXT],

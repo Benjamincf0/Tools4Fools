@@ -2,7 +2,6 @@ package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Date;
@@ -254,13 +253,13 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
   // DELETE /tools/{id}
 
   @Test
-  public void testRemoveToolWithoutHistoryDeletesIt() {
+  public void testRemoveToolWithoutHistoryMarksItRemoved() {
     // Act
     ResponseEntity<Void> response = sendAsManager(HttpMethod.DELETE, "/tools/" + drill.getId(), null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-    assertNull(toolRepository.findToolById(drill.getId()));
+    assertEquals(ToolStatus.REMOVED, toolRepository.findToolById(drill.getId()).getStatus());
   }
 
   @Test

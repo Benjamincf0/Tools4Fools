@@ -14,15 +14,6 @@ defineProps({
 </template>
 
 <style scoped>
-.status-badge {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 .status-awaiting_inspection {
   background: var(--color-warning-background);
   color: var(--color-warning);

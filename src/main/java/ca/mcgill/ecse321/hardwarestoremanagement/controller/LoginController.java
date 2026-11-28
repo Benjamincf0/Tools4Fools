@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.LoginRequestDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.dto.LoginResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.AccountDtos;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.config.AccountSessionIdentity;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.LoginService;
@@ -39,7 +39,7 @@ public class LoginController {
   private final CsrfTokenRepository csrfTokenRepository = new HttpSessionCsrfTokenRepository(); // stored csrf token
 
   @PostMapping("/login") // handles post request
-  public LoginResponseDto login(@Valid @RequestBody LoginRequestDto loginRequest, HttpServletRequest request, HttpServletResponse response) {
+  public AccountDtos.Response login(@Valid @RequestBody LoginRequestDto loginRequest, HttpServletRequest request, HttpServletResponse response) {
     Account account = loginService.authenticate(loginRequest.getUsername(), loginRequest.getPassword());
     UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken.authenticated(account.getUsername(), null, List.of()); // called after login service confirms the password
 
@@ -53,7 +53,7 @@ public class LoginController {
     securityContextRepository.saveContext(context, request, response);
     request.getSession().setAttribute("accountId", account.getId());
 
-    return new LoginResponseDto(account);
+    return new AccountDtos.Response(account);
   }
 
   @GetMapping("/csrf")
