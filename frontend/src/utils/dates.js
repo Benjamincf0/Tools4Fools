@@ -17,3 +17,11 @@ export function formatDate(value) {
     day: 'numeric',
   })
 }
+
+// The day before a yyyy-MM-dd date, e.g. the last day a discount applies, since its end date is excluded.
+export function dayBefore(value) {
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(year, month - 1, day - 1)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}

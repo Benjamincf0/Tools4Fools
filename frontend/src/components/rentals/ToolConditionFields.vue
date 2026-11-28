@@ -28,7 +28,7 @@ const idPrefix = `tool-${props.tool.id}`
       <p class="form-hint">Recorded before: {{ formatCondition(tool.condition) }}</p>
     </div>
 
-    <div v-if="showRepair" class="form-field checkbox-field">
+    <div v-if="showRepair" class="form-field choice">
       <input :id="`${idPrefix}-repair`" v-model="entry.needsRepair" type="checkbox" />
       <label :for="`${idPrefix}-repair`">Needs repair</label>
     </div>
@@ -58,21 +58,5 @@ const idPrefix = `tool-${props.tool.id}`
 .tool-fields legend {
   padding: 0 0.35rem;
   font-weight: 600;
-}
-
-.checkbox-field {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.checkbox-field input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--color-primary);
-}
-
-.checkbox-field label {
-  margin: 0;
 }
 </style>

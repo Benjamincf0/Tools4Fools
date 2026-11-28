@@ -71,6 +71,24 @@ const router = createRouter({
       component: () => import('../views/ManagerInventoryView.vue'),
       meta: managerOnly,
     },
+    {
+      path: '/manager/discounts',
+      name: 'manager-discounts',
+      component: () => import('../views/manager/DiscountsView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/discounts/new',
+      name: 'manager-discount-new',
+      component: () => import('../views/manager/DiscountFormView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/discounts/:id/edit',
+      name: 'manager-discount-edit',
+      component: () => import('../views/manager/DiscountFormView.vue'),
+      meta: managerOnly,
+    },
   ],
 })
 

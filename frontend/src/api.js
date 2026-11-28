@@ -72,3 +72,13 @@ export function apiGet(path) {
 export function apiPost(path, body) {
   return request(() => apiSend(path, 'POST', body))
 }
+
+// PUT JSON to a backend endpoint and return its JSON body.
+export function apiPut(path, body) {
+  return request(() => apiSend(path, 'PUT', body))
+}
+
+// DELETE a backend resource. Returns the JSON body, or null for 204 No Content.
+export function apiDelete(path) {
+  return request(() => apiSend(path, 'DELETE'))
+}

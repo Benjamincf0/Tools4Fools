@@ -113,11 +113,11 @@ async function submit() {
 
         <fieldset class="form-field result-field">
           <legend>Result</legend>
-          <div class="radio">
+          <div class="choice">
             <input id="verify-passed" v-model="passed" type="radio" name="result" :value="true" />
             <label for="verify-passed">Passed: put it back in circulation</label>
           </div>
-          <div class="radio">
+          <div class="choice">
             <input id="verify-failed" v-model="passed" type="radio" name="result" :value="false" />
             <label for="verify-failed">Failed: keep it under repair</label>
           </div>
@@ -150,24 +150,6 @@ async function submit() {
 .result-field {
   padding: 0;
   border: 0;
-}
-
-.radio {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.35rem 0;
-}
-
-.radio input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--color-primary);
-}
-
-.radio label {
-  margin: 0;
-  font-weight: 400;
 }
 
 .message-warning {

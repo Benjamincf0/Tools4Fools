@@ -10,6 +10,7 @@ const ROLE_LINKS = [
   { role: 'Employee', label: 'Rentals', to: { name: 'employee-rentals' } },
   { role: 'Employee', label: 'Tool inspection', to: { name: 'employee-tools' } },
   { role: 'Manager', label: 'Inventory', to: { name: 'manager-inventory' } },
+  { role: 'Manager', label: 'Discounts', to: { name: 'manager-discounts' } },
 ]
 
 async function logOut() {
