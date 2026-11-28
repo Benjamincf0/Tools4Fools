@@ -20,6 +20,12 @@ const router = createRouter({
       component: () => import('../views/LoginView.vue'),
     },
     {
+      path: '/account',
+      name: 'account',
+      component: () => import('../views/ProfileView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/signup',
       name: 'signup',
       component: () => import('../views/SignupView.vue'),
@@ -160,12 +166,12 @@ const router = createRouter({
 // and brought back afterwards.
 router.beforeEach(async (to) => {
   const role = to.meta.requiresRole
-  if (!role) return true
+  if (!role && !to.meta.requiresAuth) return true
 
   const auth = useAuthStore()
   if (!auth.account) await auth.restoreSession()
   if (!auth.account) return { name: 'login', query: { redirect: to.fullPath } }
-  return [role].flat().some(auth.hasRole) ? true : { name: 'home' }
+  return !role || [role].flat().some(auth.hasRole) ? true : { name: 'home' }
 })
 
 export default router
