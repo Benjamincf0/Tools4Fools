@@ -11,7 +11,8 @@
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "format": "prettier --write --experimental-cli src/",
+    "test:frontend": "vitest run"
   },
   "dependencies": {
     "pinia": "^4.0.3",
@@ -26,11 +27,13 @@
     "eslint-plugin-oxlint": "~1.82.0",
     "eslint-plugin-vue": "~10.11.0",
     "globals": "^17.12.0",
+    "happy-dom": "^21.0.4",
     "npm-run-all2": "^9.0.3",
     "oxlint": "~1.82.0",
     "prettier": "3.9.6",
     "vite": "^8.2.2",
     "vite-plugin-vue-devtools": "^8.2.1",
+    "vitest": "^4.1.12",
     "vue-eslint-parser": "^10.4.1"
   },
   "engines": {
