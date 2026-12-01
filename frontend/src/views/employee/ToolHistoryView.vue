@@ -40,7 +40,7 @@ const canVerify = computed(() => INSPECTION_STATUSES.includes(tool.value?.status
       </header>
 
       <section class="card">
-        <p v-if="!notes.length" class="muted">No notes recorded yet.</p>
+        <p v-if="!notes.length" class="empty-state">No notes recorded yet.</p>
 
         <div v-else class="table-wrapper">
           <table class="data-table">

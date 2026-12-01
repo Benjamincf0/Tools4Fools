@@ -91,7 +91,7 @@ async function submit() {
           {{ formatCondition(latestNote.conditionObserved) }}<template v-if="latestNote.contents"> —
             “{{ latestNote.contents }}”</template>
         </p>
-        <p v-else class="muted">No notes recorded for this tool yet.</p>
+        <p v-else class="empty-state">No notes recorded for this tool yet.</p>
       </section>
 
       <section v-if="!canVerify" class="card">

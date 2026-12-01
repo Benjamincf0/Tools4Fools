@@ -130,7 +130,7 @@ onMounted(loadTools)
       <div id="tools-panel" role="tabpanel" :aria-labelledby="`tab-${activeStatus}`">
         <p v-if="loading && !tools.length" class="muted" role="status">Loading tools…</p>
 
-        <p v-else-if="!visibleTools.length && !errors.length" class="muted">{{ emptyText }}</p>
+        <p v-else-if="!visibleTools.length && !errors.length" class="empty-state">{{ emptyText }}</p>
 
         <div v-else-if="visibleTools.length" class="table-wrapper">
           <table class="data-table">

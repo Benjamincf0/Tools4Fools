@@ -195,7 +195,7 @@ onMounted(load)
           />
           <label :for="`discount-type-${type.id}`">{{ type.name }}</label>
         </div>
-        <p v-if="!toolTypes.length" class="muted">No tool types exist yet.</p>
+        <p v-if="!toolTypes.length" class="empty-state">No tool types exist yet.</p>
       </fieldset>
 
       <fieldset class="form-field">

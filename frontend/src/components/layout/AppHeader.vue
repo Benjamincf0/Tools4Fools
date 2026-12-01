@@ -36,7 +36,12 @@ async function logOut() {
     <div class="account">
       <template v-if="auth.account">
         <span class="muted">Signed in as {{ auth.account.username }}</span>
-        <button type="button" class="button button-secondary button-small" :disabled="auth.loading" @click="logOut">
+        <button
+          type="button"
+          class="button button-secondary button-small"
+          :disabled="auth.loading"
+          @click="logOut"
+        >
           {{ auth.loading ? 'Logging out…' : 'Log out' }}
         </button>
       </template>
@@ -50,17 +55,32 @@ async function logOut() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.5rem;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
+  gap: 0.75rem 1.75rem;
+  padding: 0.9rem clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 4px solid var(--color-primary);
+  background-color: var(--color-primary-hover);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--color-on-primary) 7%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-on-primary) 7%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
 }
 
 .brand {
-  color: var(--color-heading);
-  font-size: 1.1rem;
-  font-weight: 700;
+  color: var(--color-on-primary);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  font-weight: 400;
+  letter-spacing: 0.065em;
   text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 nav {
@@ -70,29 +90,47 @@ nav {
 nav ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .nav-link {
+  position: relative;
   display: block;
-  padding: 0.4rem 0.75rem;
-  border-radius: 6px;
-  color: var(--color-text);
+  padding: 0.6rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-on-primary) 55%, transparent);
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--color-on-primary) 8%, transparent);
+  color: var(--color-on-primary);
+  font-size: 0.85rem;
   font-weight: 600;
+  letter-spacing: 0.07em;
   text-decoration: none;
+  text-transform: uppercase;
+}
+
+.nav-link::after {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--color-primary-hover);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  content: '';
 }
 
 .nav-link:hover {
-  background: var(--color-background);
+  background: color-mix(in srgb, var(--color-on-primary) 18%, transparent);
 }
 
 /* RouterLink adds this class on the current section, including its subpages. */
 .nav-link.router-link-active {
-  background: var(--color-background);
+  background: var(--color-surface);
   color: var(--color-primary);
+  box-shadow: inset 0 -3px 0 var(--color-primary);
 }
 
 .account {
@@ -100,5 +138,26 @@ nav ul {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+}
+
+.account .muted {
+  color: var(--color-on-primary);
+  font-size: 0.9rem;
+}
+
+.account .button {
+  border-color: var(--color-on-primary);
+  background: transparent;
+  color: var(--color-on-primary);
+}
+
+.account .button:hover:not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.brand:focus-visible,
+.nav-link:not(.router-link-active):focus-visible {
+  outline-color: var(--color-on-primary);
 }
 </style>

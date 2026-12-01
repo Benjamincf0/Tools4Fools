@@ -201,7 +201,7 @@ onMounted(loadInventory)
           </div>
         </form>
 
-        <p v-if="toolTypes.length === 0" class="muted">No tool types yet.</p>
+        <p v-if="toolTypes.length === 0" class="empty-state">No tool types yet.</p>
         <div v-else class="table-wrapper">
           <table class="data-table">
             <thead>
@@ -245,7 +245,7 @@ onMounted(loadInventory)
       <section class="card" aria-labelledby="tools-heading">
         <h2 id="tools-heading">Tools</h2>
 
-        <p v-if="toolTypes.length === 0" class="muted">Add a tool type before adding tools.</p>
+        <p v-if="toolTypes.length === 0" class="empty-state">Add a tool type before adding tools.</p>
         <form v-else @submit.prevent="saveTool">
           <h3>{{ editingToolId ? 'Edit tool' : 'Add tool' }}</h3>
           <label>
@@ -293,7 +293,7 @@ onMounted(loadInventory)
           </select>
         </label>
 
-        <p v-if="filteredTools.length === 0" class="muted">No tools to show.</p>
+        <p v-if="filteredTools.length === 0" class="empty-state">No tools to show.</p>
         <div v-else class="table-wrapper">
           <table class="data-table">
             <thead>
