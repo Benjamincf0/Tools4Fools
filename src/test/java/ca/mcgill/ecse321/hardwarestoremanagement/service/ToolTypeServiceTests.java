@@ -1,6 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCategory;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EligibleToolTypeRepository;
@@ -79,40 +81,54 @@ public class ToolTypeServiceTests {
     when(toolTypeRepo.save(any(ToolType.class))).thenAnswer(inv -> inv.getArgument(0));
 
     // Act
-    ToolType created = service.createToolType(NAME, RATE, true, MANAGER);
+    ToolType created = service.createToolType(NAME, RATE, true, ToolCategory.POWER_TOOLS, MANAGER);
 
     // Assert
     assertEquals(NAME, created.getName());
     assertEquals(RATE, created.getDailyRate());
     assertEquals(true, created.getRequiresCertification());
+    assertEquals(ToolCategory.POWER_TOOLS, created.getCategory());
+    assertNull(created.getImageLocation());
     verify(toolTypeRepo).save(created);
+  }
+
+  @Test
+  public void testCreateToolTypeWithoutCategoryUsesOther() {
+    // Arrange
+    when(toolTypeRepo.save(any(ToolType.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    // Act
+    ToolType created = service.createToolType(NAME, RATE, false, null, MANAGER);
+
+    // Assert
+    assertEquals(ToolCategory.OTHER, created.getCategory());
   }
 
   @Test
   public void testCreateToolTypeNullName() {
     assertFails(HttpStatus.BAD_REQUEST, "Name is required.",
-        () -> service.createToolType(null, RATE, false, MANAGER));
+        () -> service.createToolType(null, RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
   @Test
   public void testCreateToolTypeEmptyName() {
     assertFails(HttpStatus.BAD_REQUEST, "Name is required.",
-        () -> service.createToolType("", RATE, false, MANAGER));
+        () -> service.createToolType("", RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
   @Test
   public void testCreateToolTypeZeroRate() {
     assertFails(HttpStatus.BAD_REQUEST, "Daily rate must be positive.",
-        () -> service.createToolType(NAME, 0, false, MANAGER));
+        () -> service.createToolType(NAME, 0, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
   @Test
   public void testCreateToolTypeNegativeRate() {
     assertFails(HttpStatus.BAD_REQUEST, "Daily rate must be positive.",
-        () -> service.createToolType(NAME, -5, false, MANAGER));
+        () -> service.createToolType(NAME, -5, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
@@ -123,7 +139,7 @@ public class ToolTypeServiceTests {
 
     // Act and Assert
     assertFails(HttpStatus.CONFLICT, "Tool type already exists.",
-        () -> service.createToolType(NAME, RATE, false, MANAGER));
+        () -> service.createToolType(NAME, RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
@@ -137,13 +153,14 @@ public class ToolTypeServiceTests {
     when(toolTypeRepo.save(existing)).thenReturn(existing);
 
     // Act
-    ToolType updated = service.updateToolType(ID, "Hammer", 30.0, true, MANAGER);
+    ToolType updated = service.updateToolType(ID, "Hammer", 30.0, true, ToolCategory.HAND_TOOLS, MANAGER);
 
     // Assert
     assertSame(existing, updated);
     assertEquals("Hammer", updated.getName());
     assertEquals(30.0, updated.getDailyRate());
     assertEquals(true, updated.getRequiresCertification());
+    assertEquals(ToolCategory.HAND_TOOLS, updated.getCategory());
     verify(toolTypeRepo).existsByName("Hammer");
   }
 
@@ -151,15 +168,18 @@ public class ToolTypeServiceTests {
   public void testUpdateToolTypeSuccessSameName() {
     // Arrange
     ToolType existing = savedToolType(ID, NAME);
+    existing.setCategory(ToolCategory.PLUMBING);
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
     when(toolTypeRepo.save(existing)).thenReturn(existing);
 
     // Act
-    ToolType updated = service.updateToolType(ID, NAME, 30.0, false, MANAGER);
+    ToolType updated = service.updateToolType(ID, NAME, 30.0, false, null, MANAGER);
 
     // Assert
     assertEquals(NAME, updated.getName());
     assertEquals(30.0, updated.getDailyRate());
+    // Leaving out the category keeps the current one
+    assertEquals(ToolCategory.PLUMBING, updated.getCategory());
     // Keeping its own name must not count as a duplicate
     verify(toolTypeRepo, never()).existsByName(anyString());
   }
@@ -171,7 +191,7 @@ public class ToolTypeServiceTests {
 
     // Act and Assert
     assertFails(HttpStatus.NOT_FOUND, "Tool type " + ID + " not found.",
-        () -> service.updateToolType(ID, NAME, RATE, false, MANAGER));
+        () -> service.updateToolType(ID, NAME, RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
@@ -183,14 +203,14 @@ public class ToolTypeServiceTests {
 
     // Act and Assert
     assertFails(HttpStatus.CONFLICT, "Tool type already exists.",
-        () -> service.updateToolType(ID, "Saw", RATE, false, MANAGER));
+        () -> service.updateToolType(ID, "Saw", RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
   @Test
   public void testUpdateToolTypeInvalidData() {
     assertFails(HttpStatus.BAD_REQUEST, "Daily rate must be positive.",
-        () -> service.updateToolType(ID, NAME, -1, false, MANAGER));
+        () -> service.updateToolType(ID, NAME, -1, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
@@ -322,14 +342,14 @@ public class ToolTypeServiceTests {
   @Test
   public void testCreateToolTypeNotManager() {
     stubNotManager();
-    assertFails(HttpStatus.FORBIDDEN, NOT_MANAGER, () -> service.createToolType(NAME, RATE, false, MANAGER));
+    assertFails(HttpStatus.FORBIDDEN, NOT_MANAGER, () -> service.createToolType(NAME, RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 
   @Test
   public void testUpdateToolTypeNotManager() {
     stubNotManager();
-    assertFails(HttpStatus.FORBIDDEN, NOT_MANAGER, () -> service.updateToolType(ID, NAME, RATE, false, MANAGER));
+    assertFails(HttpStatus.FORBIDDEN, NOT_MANAGER, () -> service.updateToolType(ID, NAME, RATE, false, null, MANAGER));
     verify(toolTypeRepo, never()).save(any());
   }
 

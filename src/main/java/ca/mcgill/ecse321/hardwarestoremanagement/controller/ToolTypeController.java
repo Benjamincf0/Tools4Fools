@@ -34,14 +34,16 @@ public class ToolTypeController {
     @ResponseStatus(HttpStatus.CREATED)
     public ToolTypeResponseDto create(@RequestBody ToolTypeRequestDto req, Principal principal) {
         return new ToolTypeResponseDto(
-                service.createToolType(req.name(), req.dailyRate(), req.requiresCertification(), principal.getName()));
+                service.createToolType(
+                        req.name(), req.dailyRate(), req.requiresCertification(), req.category(), principal.getName()));
     }
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
     public ToolTypeResponseDto update(@RequestBody ToolTypeRequestDto req, @PathVariable int id, Principal principal) {
         return new ToolTypeResponseDto(
-            service.updateToolType(id, req.name(), req.dailyRate(), req.requiresCertification(), principal.getName())
+            service.updateToolType(
+                id, req.name(), req.dailyRate(), req.requiresCertification(), req.category(), principal.getName())
         );
     }
 

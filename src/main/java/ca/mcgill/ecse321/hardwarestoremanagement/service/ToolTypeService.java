@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCategory;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EligibleToolTypeRepository;
@@ -39,28 +40,32 @@ public class ToolTypeService {
     }
 
     /**
-     * Creates a tool type. Only managers can do this.
+     * Creates a tool type. Only managers can do this. A null category means {@link ToolCategory#OTHER}.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 400 if the name is empty or the daily
      *                                rate is not positive, 409 if a tool type with this name already exists
      */
     @Transactional
-    public ToolType createToolType(String name, double dailyRate, boolean requiresCert, String username) {
+    public ToolType createToolType(
+            String name, double dailyRate, boolean requiresCert, ToolCategory category, String username) {
         managerService.findManager(username);
         validateToolType(name, dailyRate);
         if (toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
-        return toolTypeRepo.save(new ToolType(name, dailyRate, requiresCert));
+        ToolCategory chosen = category == null ? ToolCategory.OTHER : category;
+        return toolTypeRepo.save(new ToolType(name, null, dailyRate, requiresCert, chosen));
     }
 
     /**
-     * Updates the name, daily rate and certification requirement of a tool type. Only managers can do this.
+     * Updates the name, daily rate, certification requirement and category of a tool type. Only managers can
+     * do this. A null category leaves the current category unchanged.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 400 if the data is invalid, 404 if the
      *                                tool type does not exist, 409 if another tool type already has this name
      */
     @Transactional
-    public ToolType updateToolType(int id, String name, double dailyRate, boolean requiresCert, String username) {
+    public ToolType updateToolType(
+            int id, String name, double dailyRate, boolean requiresCert, ToolCategory category, String username) {
         managerService.findManager(username);
         validateToolType(name, dailyRate);
         ToolType updatedToolType = getToolType(id);
@@ -69,6 +74,8 @@ public class ToolTypeService {
         updatedToolType.setName(name);
         updatedToolType.setDailyRate(dailyRate);
         updatedToolType.setRequiresCertification(requiresCert);
+        if (category != null)
+            updatedToolType.setCategory(category);
         return toolTypeRepo.save(updatedToolType);
     }
 

@@ -2,9 +2,11 @@ package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +21,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool;
+import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCategory;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
@@ -62,7 +65,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
   @Test
   public void testCreateToolType() {
     // Arrange
-    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, true);
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, true, ToolCategory.POWER_TOOLS);
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response =
@@ -76,7 +79,37 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals("Drill", body.name());
     assertEquals(20.0, body.dailyRate());
     assertEquals(true, body.requiresCertification());
-    assertNotNull(toolTypeRepo.findToolTypeById(body.id()));
+    assertEquals(ToolCategory.POWER_TOOLS, body.category());
+    assertNull(body.imageLocation());
+    assertEquals(ToolCategory.POWER_TOOLS, toolTypeRepo.findToolTypeById(body.id()).getCategory());
+  }
+
+  @Test
+  public void testCreateToolTypeWithoutCategory() {
+    // Arrange
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false);
+
+    // Act
+    ResponseEntity<ToolTypeResponseDto> response =
+        sendAsManager(HttpMethod.POST, "/tool-types", request, ToolTypeResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    assertEquals(ToolCategory.OTHER, response.getBody().category());
+  }
+
+  @Test
+  public void testCreateToolTypeInvalidCategory() {
+    // Arrange
+    Map<String, Object> request =
+        Map.of("name", "Drill", "dailyRate", 20.0, "requiresCertification", false, "category", "SPACESHIPS");
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(0, toolTypeRepo.count());
   }
 
   @Test
@@ -180,7 +213,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
   public void testUpdateToolType() {
     // Arrange
     int id = existingToolType("Drill");
-    ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true);
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true, ToolCategory.POWER_TOOLS);
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
@@ -189,10 +222,29 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertNotNull(response.getBody());
     assertEquals("Hammer Drill", response.getBody().name());
+    assertEquals(ToolCategory.POWER_TOOLS, response.getBody().category());
     ToolType saved = toolTypeRepo.findToolTypeById(id);
     assertEquals("Hammer Drill", saved.getName());
     assertEquals(35.0, saved.getDailyRate());
     assertEquals(true, saved.getRequiresCertification());
+    assertEquals(ToolCategory.POWER_TOOLS, saved.getCategory());
+  }
+
+  @Test
+  public void testUpdateToolTypeWithoutCategoryKeepsIt() {
+    // Arrange
+    ToolType existing = new ToolType("Drill", 20.0, false);
+    existing.setCategory(ToolCategory.HAND_TOOLS);
+    int id = toolTypeRepo.save(existing).getId();
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 25.0, false);
+
+    // Act
+    ResponseEntity<ToolTypeResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(ToolCategory.HAND_TOOLS, response.getBody().category());
+    assertEquals(ToolCategory.HAND_TOOLS, toolTypeRepo.findToolTypeById(id).getCategory());
   }
 
   @Test

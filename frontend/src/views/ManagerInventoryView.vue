@@ -11,6 +11,7 @@ import {
   updateToolType,
 } from '../api/inventory'
 import ToolStatusBadge from '../components/tools/ToolStatusBadge.vue'
+import { TOOL_CATEGORIES } from '../services/tools'
 
 // Must match the backend's ToolStatus and ToolCondition enums.
 const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMOVED']
@@ -44,7 +45,7 @@ const formStatuses = computed(() =>
 )
 
 function emptyTypeForm() {
-  return { name: '', dailyRate: 0, requiresCertification: false }
+  return { name: '', dailyRate: 0, requiresCertification: false, category: 'OTHER' }
 }
 
 function emptyToolForm() {
@@ -95,6 +96,7 @@ function editType(type) {
     name: type.name,
     dailyRate: type.dailyRate,
     requiresCertification: type.requiresCertification,
+    category: type.category,
   }
 }
 
@@ -187,6 +189,14 @@ onMounted(loadInventory)
             Daily rate ($)
             <input v-model.number="typeForm.dailyRate" type="number" min="0" step="0.01" required />
           </label>
+          <label>
+            Category
+            <select v-model="typeForm.category">
+              <option v-for="(text, value) in TOOL_CATEGORIES" :key="value" :value="value">
+                {{ text }}
+              </option>
+            </select>
+          </label>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
             Requires workshop certification
@@ -207,6 +217,7 @@ onMounted(loadInventory)
             <thead>
               <tr>
                 <th scope="col">Name</th>
+                <th scope="col">Category</th>
                 <th scope="col">Daily rate</th>
                 <th scope="col">Certification</th>
                 <!-- Header text only read by screen readers. -->
@@ -216,6 +227,7 @@ onMounted(loadInventory)
             <tbody>
               <tr v-for="type in toolTypes" :key="type.id">
                 <td>{{ type.name }}</td>
+                <td>{{ TOOL_CATEGORIES[type.category] ?? type.category }}</td>
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
                 <td class="row-actions">

@@ -9,6 +9,17 @@ export const TOOL_STATUSES = {
 
 export const TOOL_CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
 
+// Must match the backend's ToolCategory enum. Listed in display order.
+export const TOOL_CATEGORIES = {
+  HAND_TOOLS: 'Hand tools',
+  POWER_TOOLS: 'Power tools',
+  LAWN_AND_GARDEN: 'Lawn and garden',
+  PLUMBING: 'Plumbing',
+  ELECTRICAL: 'Electrical',
+  LADDERS_AND_SCAFFOLDING: 'Ladders and scaffolding',
+  OTHER: 'Other',
+}
+
 // Statuses a tool can be verified from: back from a rental, or sent to repair.
 export const INSPECTION_STATUSES = ['AWAITING_INSPECTION', 'UNDER_REPAIR']
 
