@@ -27,7 +27,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
@@ -58,6 +60,9 @@ public class ToolServiceTests {
 
   @Mock
   private ManagerService managerService;
+
+  @Mock
+  private AccountRepository accountRepo;
 
   @InjectMocks
   private ToolService service;
@@ -113,6 +118,27 @@ public class ToolServiceTests {
 
     // Assert
     assertEquals(List.of(first, second), all);
+  }
+
+  @Test
+  public void testGetToolsWithoutStatusReturnsAll() {
+    Tool first = savedTool(1, "DRILL-001", savedToolType(TYPE_ID, "Drill"));
+    when(toolRepo.findAll()).thenReturn(List.of(first));
+
+    assertEquals(List.of(first), service.getTools(null));
+    assertEquals(List.of(first), service.getTools(List.of()));
+    verify(toolRepo, never()).findByStatusInOrderByIdAsc(any());
+  }
+
+  @Test
+  public void testGetToolsByStatus() {
+    Tool waiting = savedTool(1, "DRILL-001", savedToolType(TYPE_ID, "Drill"));
+    waiting.setStatus(ToolStatus.AWAITING_INSPECTION);
+    List<ToolStatus> statuses = List.of(ToolStatus.AWAITING_INSPECTION, ToolStatus.UNDER_REPAIR);
+    when(toolRepo.findByStatusInOrderByIdAsc(statuses)).thenReturn(List.of(waiting));
+
+    assertEquals(List.of(waiting), service.getTools(statuses));
+    verify(toolRepo, never()).findAll();
   }
 
   @Test
@@ -551,6 +577,41 @@ public class ToolServiceTests {
     assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
     assertEquals(ToolStatus.AWAITING_INSPECTION, tool.getStatus());
     assertNothingSaved();
+  }
+
+  private ToolNote savedNote(int id, String date, String contents) {
+    ToolNote note = new ToolNote(Date.valueOf(date), contents, ToolCondition.GOOD, tool, employee);
+    note.setId(id);
+    return note;
+  }
+
+  @Test
+  public void testDescribeToolNotesNewestFirstWithAuthor() {
+    ToolNote checkout = savedNote(1, "2026-10-01", "Checked out");
+    ToolNote returned = savedNote(2, "2026-10-04", "Returned");
+    ToolNote verified = savedNote(3, "2026-10-04", "Verified");
+    when(toolRepo.findToolById(TOOL_ID)).thenReturn(tool);
+    when(toolNoteRepo.findByToolId(TOOL_ID)).thenReturn(List.of(checkout, verified, returned));
+    when(accountRepo.findUsernameByRoleId(EMPLOYEE_ID)).thenReturn(USERNAME);
+
+    List<ToolNoteResponseDto> notes = service.describeToolNotes(TOOL_ID, USERNAME);
+
+    assertEquals(List.of(3, 2, 1), notes.stream().map(ToolNoteResponseDto::getId).toList());
+    assertEquals(USERNAME, notes.get(0).getAuthorUsername());
+    assertEquals(EMPLOYEE_ID, notes.get(0).getAuthorId());
+  }
+
+  @Test
+  public void testDescribeToolNotesNotAnEmployee() {
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e =
+        assertThrows(HardwareStoreException.class, () -> service.describeToolNotes(TOOL_ID, USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    verify(toolNoteRepo, never()).findByToolId(TOOL_ID);
+    verify(accountRepo, never()).findUsernameByRoleId(anyInt());
   }
 
   @Test

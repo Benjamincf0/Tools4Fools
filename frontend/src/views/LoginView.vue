@@ -10,7 +10,8 @@ import LoginForm from '../components/login/LoginForm.vue'
 
 <style scoped>
 main {
-  min-height: 100vh;
+  /* Fills the screen below the header, so the form stays centred. */
+  min-height: calc(100vh - 4rem);
   display: grid;
   place-items: center;
   padding: 1.5rem;

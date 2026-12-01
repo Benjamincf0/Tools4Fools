@@ -102,5 +102,10 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { account, error, loading, login, restoreSession, logout }
+  // role: 'Customer', 'Employee' or 'Manager', as listed by /accounts/me
+  function hasRole(role) {
+    return account.value?.roles?.includes(role) ?? false
+  }
+
+  return { account, error, loading, login, restoreSession, logout, hasRole }
 })

@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
@@ -170,6 +171,43 @@ public class RentalService {
       toolIds.add(tool.getId());
     }
     return toolIds;
+  }
+
+  /** Lists rentals for employees. A null status returns the active ones: awaiting pickup, then checked out. */
+  @Transactional(readOnly = true)
+  public List<RentalResponseDto> listRentals(RentalResponseDto.Status status, String username) {
+    employeeService.findEmployee(username);
+    List<Rental> rentals = new ArrayList<>();
+    if (status == null || status == RentalResponseDto.Status.AWAITING_PICKUP) {
+      rentals.addAll(rentalRepository.findByDatePickedUpIsNullAndDateReturnedIsNullOrderByStartDateAsc());
+    }
+    if (status == null || status == RentalResponseDto.Status.CHECKED_OUT) {
+      rentals.addAll(rentalRepository.findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc());
+    }
+    if (status == RentalResponseDto.Status.RETURNED) {
+      rentals.addAll(rentalRepository.findByDateReturnedIsNotNullOrderByDateReturnedDesc());
+    }
+    return rentals.stream().map(this::describe).toList();
+  }
+
+  /** The rental with its reserved tools and customer, for employees. */
+  @Transactional(readOnly = true)
+  public RentalResponseDto describeRental(int rentalId, String username) {
+    employeeService.findEmployee(username);
+    return describe(findRental(rentalId));
+  }
+
+  private RentalResponseDto describe(Rental rental) {
+    return new RentalResponseDto(rental, findReservedTools(rental.getId()), customerUsername(rental.getId()));
+  }
+
+  /** Rentals only reach their customer through the payment, so a rental without one has no customer. */
+  private String customerUsername(int rentalId) {
+    List<Integer> customerIds = paymentRepository.findCustomerIdsByServiceId(rentalId);
+    if (customerIds.size() != 1 || customerIds.get(0) == null) {
+      return null;
+    }
+    return accountRepository.findUsernameByRoleId(customerIds.get(0));
   }
 
   @Transactional(readOnly = true)
