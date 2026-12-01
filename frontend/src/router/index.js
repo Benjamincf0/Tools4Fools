@@ -2,6 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import { useAuthStore } from '../stores/auth'
 
+const employeeOnly = { requiresRole: 'Employee' }
+const managerOnly = { requiresRole: 'Manager' }
+const customerOnly = { requiresRole: 'Customer' }
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -21,12 +25,76 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
+      path: '/employee/rentals',
+      name: 'employee-rentals',
+      component: () => import('../views/employee/RentalsView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id',
+      name: 'employee-rental-details',
+      component: () => import('../views/employee/RentalDetailsView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id/checkout',
+      name: 'employee-rental-checkout',
+      component: () => import('../views/employee/RentalCheckoutView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/rentals/:id/return',
+      name: 'employee-rental-return',
+      component: () => import('../views/employee/RentalReturnView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/tools',
+      name: 'employee-tools',
+      component: () => import('../views/employee/ToolInspectionView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/tools/:id/verify',
+      name: 'employee-tool-verify',
+      component: () => import('../views/employee/ToolVerifyView.vue'),
+      meta: employeeOnly,
+    },
+    {
+      path: '/employee/tools/:id/history',
+      name: 'employee-tool-history',
+      component: () => import('../views/employee/ToolHistoryView.vue'),
+      meta: employeeOnly,
+    },
+    {
       path: '/manager/inventory',
       name: 'manager-inventory',
       component: () => import('../views/ManagerInventoryView.vue'),
-      // If a user isn't logged in or isn't manager, we wanna redirect to login.
-      // We use the meta json to detect it.
-      meta: { role: 'Manager' },
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/discounts',
+      name: 'manager-discounts',
+      component: () => import('../views/manager/DiscountsView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/discounts/new',
+      name: 'manager-discount-new',
+      component: () => import('../views/manager/DiscountFormView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/discounts/:id/edit',
+      name: 'manager-discount-edit',
+      component: () => import('../views/manager/DiscountFormView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/customer/rewards',
+      name: 'customer-rewards',
+      component: () => import('../views/customer/RewardsView.vue'),
+      meta: customerOnly,
     },
     {
       path: '/manager/workshops',
@@ -37,26 +105,17 @@ const router = createRouter({
   ],
 })
 
-// Routes with meta.role require a logged-in account with that role; others go to the login page.
+// Pages with meta.requiresRole need a logged-in account with that role. On a page reload the
+// store is empty, so the session is restored first; without one, the user is sent to log in
+// and brought back afterwards.
 router.beforeEach(async (to) => {
-  if (!to.meta.role) {
-    // If the route has no meta.role, we let it route to the specified Vue component.
-    return true
-  }
+  const role = to.meta.requiresRole
+  if (!role) return true
 
   const auth = useAuthStore()
-
-  // On a page refresh the session may not be restored yet.
-  if (!auth.account) {
-    await auth.restoreSession()
-  }
-
-  // Check that the user account's role matches the required role for this route.
-  if (!auth.account?.roles?.includes(to.meta.role)) {
-    return { name: 'login' }
-  }
-
-  return true
+  if (!auth.account) await auth.restoreSession()
+  if (!auth.account) return { name: 'login', query: { redirect: to.fullPath } }
+  return auth.hasRole(role) ? true : { name: 'home' }
 })
 
 export default router

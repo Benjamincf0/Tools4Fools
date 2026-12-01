@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -31,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalDtos;
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.RentalResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolCheckoutRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolConditionEntryDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolReturnRequestDto;
@@ -166,6 +168,122 @@ public class RentalServiceTests {
   }
 
   // Read methods
+
+  private Rental awaitingPickup(int id) {
+    Rental pending = new Rental(Date.valueOf("2026-11-12"), Date.valueOf("2026-11-13"), null, null);
+    pending.setId(id);
+    return pending;
+  }
+
+  @Test
+  public void testListRentalsAwaitingPickup() {
+    Rental pending = awaitingPickup(43);
+    when(rentalRepository.findByDatePickedUpIsNullAndDateReturnedIsNullOrderByStartDateAsc())
+        .thenReturn(List.of(pending));
+    when(toolReservationRepository.findByKeyReservesId(43)).thenReturn(List.of(new ToolReservation(drill, pending)));
+
+    List<RentalResponseDto> rentals = service.listRentals(RentalResponseDto.Status.AWAITING_PICKUP, USERNAME);
+
+    assertEquals(1, rentals.size());
+    assertEquals(43, rentals.get(0).getId());
+    assertEquals(RentalResponseDto.Status.AWAITING_PICKUP, rentals.get(0).getStatus());
+    assertEquals(1, rentals.get(0).getTools().size());
+    verify(rentalRepository, never()).findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc();
+  }
+
+  @Test
+  public void testListRentalsCheckedOut() {
+    when(rentalRepository.findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc())
+        .thenReturn(List.of(rental));
+    stubReservations();
+
+    List<RentalResponseDto> rentals = service.listRentals(RentalResponseDto.Status.CHECKED_OUT, USERNAME);
+
+    assertEquals(List.of(RENTAL_ID), rentals.stream().map(RentalResponseDto::getId).toList());
+    assertEquals(RentalResponseDto.Status.CHECKED_OUT, rentals.get(0).getStatus());
+    verify(rentalRepository, never()).findByDatePickedUpIsNullAndDateReturnedIsNullOrderByStartDateAsc();
+  }
+
+  @Test
+  public void testListRentalsWithoutStatusReturnsActiveRentals() {
+    when(rentalRepository.findByDatePickedUpIsNullAndDateReturnedIsNullOrderByStartDateAsc())
+        .thenReturn(List.of(awaitingPickup(43)));
+    when(rentalRepository.findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc())
+        .thenReturn(List.of(rental));
+
+    List<RentalResponseDto> rentals = service.listRentals(null, USERNAME);
+
+    assertEquals(List.of(43, RENTAL_ID), rentals.stream().map(RentalResponseDto::getId).toList());
+    verify(rentalRepository, never()).findByDateReturnedIsNotNullOrderByDateReturnedDesc();
+  }
+
+  @Test
+  public void testListRentalsReturned() {
+    rental.setDateReturned(Date.valueOf("2026-10-04"));
+    when(rentalRepository.findByDateReturnedIsNotNullOrderByDateReturnedDesc()).thenReturn(List.of(rental));
+
+    List<RentalResponseDto> rentals = service.listRentals(RentalResponseDto.Status.RETURNED, USERNAME);
+
+    assertEquals(RentalResponseDto.Status.RETURNED, rentals.get(0).getStatus());
+    assertTrue(rentals.get(0).isReturned());
+  }
+
+  @Test
+  public void testListRentalsIncludesCustomerUsername() {
+    when(rentalRepository.findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc())
+        .thenReturn(List.of(rental));
+    when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(3));
+    when(accountRepository.findUsernameByRoleId(3)).thenReturn("alice");
+
+    List<RentalResponseDto> rentals = service.listRentals(RentalResponseDto.Status.CHECKED_OUT, USERNAME);
+
+    assertEquals("alice", rentals.get(0).getCustomerUsername());
+  }
+
+  @Test
+  public void testListRentalsWithoutPaymentHasNoCustomer() {
+    when(rentalRepository.findByDatePickedUpIsNotNullAndDateReturnedIsNullOrderByEndDateAsc())
+        .thenReturn(List.of(rental));
+
+    List<RentalResponseDto> rentals = service.listRentals(RentalResponseDto.Status.CHECKED_OUT, USERNAME);
+
+    assertNull(rentals.get(0).getCustomerUsername());
+    verify(accountRepository, never()).findUsernameByRoleId(anyInt());
+  }
+
+  @Test
+  public void testListRentalsNotAnEmployee() {
+    when(employeeService.findEmployee(USERNAME))
+        .thenThrow(new HardwareStoreException(HttpStatus.FORBIDDEN, "Only employees can perform this action"));
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.listRentals(null, USERNAME));
+
+    assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+    verifyNoInteractions(rentalRepository);
+  }
+
+  @Test
+  public void testDescribeRental() {
+    stubRental();
+    stubReservations();
+    when(paymentRepository.findCustomerIdsByServiceId(RENTAL_ID)).thenReturn(List.of(3));
+    when(accountRepository.findUsernameByRoleId(3)).thenReturn("alice");
+
+    RentalResponseDto body = service.describeRental(RENTAL_ID, USERNAME);
+
+    assertEquals(RENTAL_ID, body.getId());
+    assertEquals(RentalResponseDto.Status.CHECKED_OUT, body.getStatus());
+    assertEquals("alice", body.getCustomerUsername());
+    assertEquals(2, body.getTools().size());
+  }
+
+  @Test
+  public void testDescribeRentalNotFound() {
+    HardwareStoreException e =
+        assertThrows(HardwareStoreException.class, () -> service.describeRental(RENTAL_ID, USERNAME));
+
+    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
+  }
 
   @Test
   public void testGetRental() {

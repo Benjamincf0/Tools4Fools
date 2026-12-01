@@ -1,23 +1,31 @@
 <script setup>
 import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const username = ref('')
 const password = ref('')
 const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
 
 async function submitLogin() {
-  await auth.login(username.value, password.value)
+  const loggedIn = await auth.login(username.value, password.value)
   password.value = ''
+  // Only follow in-app paths, so a crafted ?redirect= can't send the user to another site.
+  const redirect = route.query.redirect
+  if (loggedIn && typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    router.push(redirect)
+  }
 }
 </script>
 <template>
-  <section class="login-form" aria-labelledby="login-heading">
+  <section class="card login-form" aria-labelledby="login-heading">
     <h1 id="login-heading">{{ auth.account ? 'Your account' : 'Log in' }}</h1>
 
     <template v-if="auth.account">
       <p role="status">Signed in as {{ auth.account.username }}.</p>
-      <button type="button" :disabled="auth.loading" @click="auth.logout()">
+      <button type="button" class="button" :disabled="auth.loading" @click="auth.logout()">
         {{ auth.loading ? 'Logging out…' : 'Log out' }}
       </button>
     </template>
@@ -46,24 +54,22 @@ async function submitLogin() {
           required
         />
 
-        <button type="submit" :disabled="auth.loading">
+        <button type="submit" class="button" :disabled="auth.loading">
           {{ auth.loading ? 'Logging in…' : 'Log in' }}
         </button>
       </form>
     </template>
 
-    <p v-if="auth.error" role="alert">{{ auth.error }}</p>
+    <p v-if="auth.error" class="message message-error" role="alert">{{ auth.error }}</p>
   </section>
 </template>
 
 <style scoped>
+/* Colours, borders, buttons and the error message come from the shared card, button and
+   message classes in components.css; only the login layout is defined here. */
 .login-form {
   width: min(100%, 28rem);
   padding: 2rem;
-  border: 1px solid #d1d5db;
-  border-radius: 12px;
-  background: white;
-  color: #1f2937;
 }
 
 .login-form p {
@@ -79,20 +85,20 @@ async function submitLogin() {
 .login-form input {
   width: 100%;
   padding: 0.7rem;
-  border: 1px solid #9ca3af;
+  border: 1px solid var(--color-input-border);
   border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
 }
 
-.login-form button {
+.login-form .button {
   width: 100%;
   margin-top: 1.5rem;
   padding: 0.75rem;
-  border: 0;
-  border-radius: 6px;
-  background: #174a6e;
-  color: white;
-  font: inherit;
-  cursor: pointer;
+}
+
+.login-form .message {
+  margin: 1rem 0 0;
 }
 </style>

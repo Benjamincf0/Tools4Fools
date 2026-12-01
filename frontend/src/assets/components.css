@@ -1,0 +1,555 @@
+/* Shared page building blocks. Colours come only from theme.css (NFR4). */
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.page-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.page-header::after {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  width: min(12rem, 35%);
+  height: 8px;
+  background-image:
+    repeating-linear-gradient(90deg, var(--color-primary) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, var(--color-primary) 0 1px, transparent 1px 48px);
+  background-position: right bottom;
+  background-size:
+    100% 4px,
+    100% 8px;
+  background-repeat: repeat-x;
+  content: '';
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.page-header h1 {
+  padding-left: 0.85rem;
+  border-left: 0.3rem solid var(--color-primary);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  line-height: 1.2;
+}
+
+.page-header p {
+  max-width: 65ch;
+  margin-top: 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.card {
+  position: relative;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-surface);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-primary) 13%, transparent);
+}
+
+.card::after {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-top: 1px solid var(--color-primary);
+  border-right: 1px solid var(--color-primary);
+  content: '';
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.card > h2:not(.visually-hidden) {
+  display: inline-block;
+  max-width: calc(100% + 1.5rem);
+  margin: -0.25rem 0 1.25rem -1.5rem;
+  padding: 0.5rem 2rem 0.5rem 1.5rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.065em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - 0.75rem) 0, 100% 0.75rem, 100% 100%, 0 100%);
+}
+
+.card + .card {
+  margin-top: 1.5rem;
+}
+
+/* Buttons, also used on RouterLinks that look like buttons */
+.button {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--color-primary-hover);
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--color-primary-hover);
+}
+
+.button:disabled {
+  border-color: var(--color-disabled-background);
+  background: var(--color-disabled-background);
+  color: var(--color-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.button-secondary {
+  border-color: var(--color-input-border);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 3px 0 var(--color-input-border);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--color-background);
+}
+
+.button-secondary:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--color-input-border);
+}
+
+.button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-primary);
+  box-shadow: 0 3px 0 var(--color-danger-hover);
+}
+
+.button-danger:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+.button-danger:active:not(:disabled) {
+  box-shadow: 0 1px 0 var(--color-danger-hover);
+}
+
+.button-small {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+/* Tables */
+.table-wrapper {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table caption {
+  margin-bottom: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table thead th {
+  border-bottom: 3px solid var(--color-primary-hover);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.data-table thead th + th {
+  border-left: 1px solid color-mix(in srgb, var(--color-on-primary) 30%, transparent);
+}
+
+.data-table tbody th[scope='row'] {
+  color: var(--color-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+
+.data-table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-primary) 5%, var(--color-surface));
+}
+
+.data-table .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Status tabs with a search box, used by the list pages */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.tabs {
+  display: flex;
+  max-width: 100%;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.25rem 0.2rem 0;
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.tab {
+  flex: 0 0 auto;
+  margin-bottom: -2px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-input-border);
+  border-bottom: 2px solid var(--color-primary);
+  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+  color: var(--color-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 1.6rem;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.search label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.search input {
+  width: 16rem;
+  max-width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* Forms */
+.card:not(.login-form) > form:not(.card),
+form.card {
+  position: relative;
+  border-left: 4px solid var(--color-primary);
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  box-shadow:
+    0 2px 0 var(--color-surface),
+    6px 7px 0 color-mix(in srgb, var(--color-primary) 12%, transparent);
+}
+
+.card:not(.login-form) > form:not(.card) {
+  width: 100%;
+  max-width: 38rem;
+  margin-top: 0.75rem;
+}
+
+.card:not(.login-form) > form:not(.card)::before,
+form.card::before {
+  position: absolute;
+  top: -0.5rem;
+  left: calc(50% - 2rem);
+  width: 4rem;
+  height: 0.8rem;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  content: '';
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+.card:not(.login-form) > form:not(.card)::after,
+form.card::after {
+  position: absolute;
+  top: auto;
+  right: 0;
+  bottom: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  border-left: 1px solid var(--color-border);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-primary) 12%, var(--color-surface)) 50%,
+    var(--color-surface) 50%
+  );
+  content: '';
+  opacity: 1;
+  pointer-events: none;
+}
+
+.card > form:not(.card) > h3 {
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--color-primary);
+  color: var(--color-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.form-field {
+  margin-bottom: 1rem;
+}
+
+.form-field label,
+.form-field legend {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.form-field input:not([type='checkbox'], [type='radio']),
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  max-width: 24rem;
+  padding: 0.6rem;
+  border: 1px solid var(--color-input-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.form-hint {
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+/* Inventory-tag shape; each badge component sets its colours from the palette. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.9rem 0.25rem 0.55rem;
+  border: 1px solid currentColor;
+  clip-path: polygon(0 0, calc(100% - 0.5rem) 0, 100% 0.5rem, 100% 100%, 0 100%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.status-badge::before {
+  width: 0.3rem;
+  height: 0.3rem;
+  margin-right: 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: '';
+}
+
+/* A checkbox or radio button with its label beside it: <div class="choice"><input><label></div> */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.35rem 0;
+}
+
+.choice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.form-field .choice label,
+.choice label {
+  display: inline;
+  margin: 0;
+  font-weight: 400;
+}
+
+/* Messages */
+.message {
+  position: relative;
+  margin: 1.4rem 0 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid currentColor;
+  border-left-width: 4px;
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.message::before {
+  position: absolute;
+  top: -0.4rem;
+  left: calc(50% - 1.6rem);
+  width: 3.2rem;
+  height: 0.7rem;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+  content: '';
+  opacity: 0.9;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+
+.message-success {
+  background: var(--color-success-background);
+  color: var(--color-success);
+}
+
+.message-error {
+  background: var(--color-error-background);
+  color: var(--color-error);
+}
+
+.message-warning {
+  background: var(--color-warning-background);
+  color: var(--color-warning);
+}
+
+.muted {
+  color: var(--color-text-muted);
+}
+
+/* Blueprint panels appear only when a list has nothing to display. */
+.empty-state {
+  margin: 1rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--color-primary-hover);
+  border-radius: 4px;
+  background-color: var(--color-primary);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-on-primary) 12%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-on-primary) 12%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 20px 20px;
+  color: var(--color-on-primary);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+.empty-state::before {
+  display: block;
+  margin-bottom: 0.75rem;
+  color: var(--color-on-primary);
+  content: 'Nothing here yet';
+  font-family: Chalkduster, 'Bradley Hand', 'Segoe Print', cursive;
+  font-size: 1.3rem;
+}
+
+/* Read by screen readers but not shown, e.g. which rental a "Details" button is for. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .page,
+  .card {
+    padding: 1rem;
+  }
+
+  .tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+  }
+
+  .search,
+  .search input {
+    width: 100%;
+  }
+
+  .empty-state {
+    padding: 1rem;
+  }
+}

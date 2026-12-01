@@ -10,6 +10,7 @@ import {
   updateTool,
   updateToolType,
 } from '../api/inventory'
+import ToolStatusBadge from '../components/tools/ToolStatusBadge.vue'
 
 // Must match the backend's ToolStatus and ToolCondition enums.
 const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMOVED']
@@ -21,7 +22,7 @@ const loading = ref(true) // true until the first load finishes
 const busy = ref(false) // true while a create/update/delete is in progress, to disable buttons
 const error = ref('')
 const success = ref('')
-const statusFilter = ref('') // '' shows all tools
+const statusFilter = ref('') // '' hides removed tools, 'ALL' shows every tool
 
 // The id being edited, or null when the form adds a new item.
 const editingTypeId = ref(null)
@@ -30,8 +31,16 @@ const editingToolId = ref(null)
 const toolForm = ref(emptyToolForm())
 
 // Tools shown in the table, recomputed whenever the list or the filter changes.
-const filteredTools = computed(() =>
-  statusFilter.value ? tools.value.filter((t) => t.status === statusFilter.value) : tools.value,
+const filteredTools = computed(() => {
+  if (statusFilter.value === 'ALL') return tools.value
+  if (!statusFilter.value) return tools.value.filter((t) => t.status !== 'REMOVED')
+  return tools.value.filter((t) => t.status === statusFilter.value)
+})
+
+// Tools are taken out of circulation with the Remove button, so the form only offers Removed
+// when editing a tool that is already removed (e.g. to put it back).
+const formStatuses = computed(() =>
+  STATUSES.filter((s) => s !== 'REMOVED' || toolForm.value.status === 'REMOVED'),
 )
 
 function emptyTypeForm() {
@@ -136,8 +145,13 @@ async function saveTool() {
 }
 
 async function removeTool(tool) {
-  if (!confirm(`Delete tool "${tool.serialNumber}"?`)) return
-  const ok = await run(() => deleteTool(tool.id), 'Tool deleted.')
+  if (
+    !confirm(
+      `Remove tool "${tool.serialNumber}" from circulation? It is kept as Removed for records.`,
+    )
+  )
+    return
+  const ok = await run(() => deleteTool(tool.id), 'Tool removed from circulation.')
   if (ok && editingToolId.value === tool.id) resetToolForm()
 }
 
@@ -145,16 +159,21 @@ onMounted(loadInventory)
 </script>
 
 <template>
-  <main>
-    <h1>Inventory</h1>
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <h1>Inventory</h1>
+        <p>Add, edit and remove tool types and the tools of each type.</p>
+      </div>
+    </header>
 
-    <p v-if="error" class="message error" role="alert">{{ error }}</p>
-    <p v-if="success" class="message success" role="status">{{ success }}</p>
+    <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
+    <p v-if="success" class="message message-success" role="status">{{ success }}</p>
 
-    <p v-if="loading">Loading inventory…</p>
+    <p v-if="loading" class="muted" role="status">Loading inventory…</p>
 
     <template v-else>
-      <section aria-labelledby="types-heading">
+      <section class="card" aria-labelledby="types-heading">
         <h2 id="types-heading">Tool types</h2>
 
         <!-- Same form for adding and editing; editingTypeId decides which. -->
@@ -173,21 +192,25 @@ onMounted(loadInventory)
             Requires workshop certification
           </label>
           <div class="actions">
-            <button type="submit" :disabled="busy">{{ editingTypeId ? 'Save' : 'Add' }}</button>
-            <button v-if="editingTypeId" type="button" @click="resetTypeForm">Cancel</button>
+            <button type="submit" class="button" :disabled="busy">
+              {{ editingTypeId ? 'Save' : 'Add' }}
+            </button>
+            <button v-if="editingTypeId" type="button" class="button button-secondary" @click="resetTypeForm">
+              Cancel
+            </button>
           </div>
         </form>
 
-        <p v-if="toolTypes.length === 0">No tool types yet.</p>
-        <div v-else class="table-wrap">
-          <table>
+        <p v-if="toolTypes.length === 0" class="empty-state">No tool types yet.</p>
+        <div v-else class="table-wrapper">
+          <table class="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Daily rate</th>
-                <th>Certification</th>
+                <th scope="col">Name</th>
+                <th scope="col">Daily rate</th>
+                <th scope="col">Certification</th>
                 <!-- Header text only read by screen readers. -->
-                <th><span class="visually-hidden">Actions</span></th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -196,8 +219,20 @@ onMounted(loadInventory)
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
                 <td class="row-actions">
-                  <button type="button" :disabled="busy" @click="editType(type)">Edit</button>
-                  <button type="button" class="danger" :disabled="busy" @click="removeType(type)">
+                  <button
+                    type="button"
+                    class="button button-secondary button-small"
+                    :disabled="busy"
+                    @click="editType(type)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-danger button-small"
+                    :disabled="busy"
+                    @click="removeType(type)"
+                  >
                     Delete
                   </button>
                 </td>
@@ -207,10 +242,10 @@ onMounted(loadInventory)
         </div>
       </section>
 
-      <section aria-labelledby="tools-heading">
+      <section class="card" aria-labelledby="tools-heading">
         <h2 id="tools-heading">Tools</h2>
 
-        <p v-if="toolTypes.length === 0">Add a tool type before adding tools.</p>
+        <p v-if="toolTypes.length === 0" class="empty-state">Add a tool type before adding tools.</p>
         <form v-else @submit.prevent="saveTool">
           <h3>{{ editingToolId ? 'Edit tool' : 'Add tool' }}</h3>
           <label>
@@ -230,7 +265,7 @@ onMounted(loadInventory)
           <label>
             Status
             <select v-model="toolForm.status">
-              <option v-for="s in STATUSES" :key="s" :value="s">{{ label(s) }}</option>
+              <option v-for="s in formStatuses" :key="s" :value="s">{{ label(s) }}</option>
             </select>
           </label>
           <label>
@@ -240,41 +275,59 @@ onMounted(loadInventory)
             </select>
           </label>
           <div class="actions">
-            <button type="submit" :disabled="busy">{{ editingToolId ? 'Save' : 'Add' }}</button>
-            <button v-if="editingToolId" type="button" @click="resetToolForm">Cancel</button>
+            <button type="submit" class="button" :disabled="busy">
+              {{ editingToolId ? 'Save' : 'Add' }}
+            </button>
+            <button v-if="editingToolId" type="button" class="button button-secondary" @click="resetToolForm">
+              Cancel
+            </button>
           </div>
         </form>
 
         <label class="filter">
           Filter by status
           <select v-model="statusFilter">
-            <option value="">All</option>
+            <option value="">All except removed</option>
+            <option value="ALL">All</option>
             <option v-for="s in STATUSES" :key="s" :value="s">{{ label(s) }}</option>
           </select>
         </label>
 
-        <p v-if="filteredTools.length === 0">No tools to show.</p>
-        <div v-else class="table-wrap">
-          <table>
+        <p v-if="filteredTools.length === 0" class="empty-state">No tools to show.</p>
+        <div v-else class="table-wrapper">
+          <table class="data-table">
             <thead>
               <tr>
-                <th>Serial number</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Condition</th>
-                <th><span class="visually-hidden">Actions</span></th>
+                <th scope="col">Serial number</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+                <th scope="col">Condition</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="tool in filteredTools" :key="tool.id">
                 <td>{{ tool.serialNumber }}</td>
                 <td>{{ tool.toolTypeName }}</td>
-                <td>{{ label(tool.status) }}</td>
+                <td><ToolStatusBadge :status="tool.status" /></td>
                 <td>{{ label(tool.condition) }}</td>
                 <td class="row-actions">
-                  <button type="button" :disabled="busy" @click="editTool(tool)">Edit</button>
-                  <button type="button" class="danger" :disabled="busy" @click="removeTool(tool)">
-                    Delete
+                  <button
+                    type="button"
+                    class="button button-secondary button-small"
+                    :disabled="busy"
+                    @click="editTool(tool)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    v-if="tool.status !== 'REMOVED'"
+                    type="button"
+                    class="button button-danger button-small"
+                    :disabled="busy"
+                    @click="removeTool(tool)"
+                  >
+                    Remove
                   </button>
                 </td>
               </tr>
@@ -287,25 +340,26 @@ onMounted(loadInventory)
 </template>
 
 <style scoped>
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
+section + section {
+  margin-top: 1.5rem;
 }
 
-section {
-  margin-top: 2rem;
+section h2 {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
 }
 
+/* Add/edit forms: fields side by side, wrapping on narrow screens. */
 form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+  background: var(--color-background);
 }
 
 form h3 {
@@ -326,82 +380,31 @@ label.checkbox {
   align-items: center;
 }
 
+label.checkbox input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-primary);
+}
+
 input:not([type='checkbox']),
 select {
   padding: 0.5rem;
-  border: 1px solid #9ca3af;
+  border: 1px solid var(--color-input-border);
   border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
-}
-
-button {
-  padding: 0.5rem 0.9rem;
-  border: 0;
-  border-radius: 6px;
-  background: #174a6e;
-  color: white;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button.danger {
-  background: #b42318;
 }
 
 .actions,
 .row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .filter {
-  margin-bottom: 0.75rem;
   max-width: 16rem;
-}
-
-/* Lets wide tables scroll sideways on narrow screens. */
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-}
-
-.message {
-  padding: 0.75rem;
-  border-radius: 6px;
-}
-
-.error {
-  background: #fde8e8;
-  color: #8a1c1c;
-}
-
-.success {
-  background: #e3f4e8;
-  color: #1d5b33;
-}
-
-/* Hidden on screen but still read by screen readers. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+  margin-bottom: 0.75rem;
 }
 </style>

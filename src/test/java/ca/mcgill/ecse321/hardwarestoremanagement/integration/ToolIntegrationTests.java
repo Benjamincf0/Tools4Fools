@@ -2,7 +2,6 @@ package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Date;
@@ -254,13 +253,13 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
   // DELETE /tools/{id}
 
   @Test
-  public void testRemoveToolWithoutHistoryDeletesIt() {
+  public void testRemoveToolWithoutHistoryMarksItRemoved() {
     // Act
     ResponseEntity<Void> response = sendAsManager(HttpMethod.DELETE, "/tools/" + drill.getId(), null, Void.class);
 
     // Assert
     assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-    assertNull(toolRepository.findToolById(drill.getId()));
+    assertEquals(ToolStatus.REMOVED, toolRepository.findToolById(drill.getId()).getStatus());
   }
 
   @Test
@@ -335,6 +334,57 @@ public class ToolIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(1, response.getBody().length);
     assertEquals("Clean", response.getBody()[0].getContents());
     assertEquals(employee.getId(), response.getBody()[0].getAuthorId());
+  }
+
+  @Test
+  public void testGetToolNotesNewestFirstWithAuthorUsername() {
+    toolNoteRepository.save(new ToolNote(Date.valueOf("2026-10-01"), "Checked out", ToolCondition.GOOD, drill, employee));
+    toolNoteRepository.save(new ToolNote(Date.valueOf("2026-10-04"), "Returned", ToolCondition.FAIR, drill, employee));
+
+    ResponseEntity<ToolNoteResponseDto[]> response =
+        send(HttpMethod.GET, "/tools/" + drill.getId() + "/notes", null, ToolNoteResponseDto[].class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(List.of("Returned", "Checked out"),
+        List.of(response.getBody()).stream().map(ToolNoteResponseDto::getContents).toList());
+    assertEquals("test-employee", response.getBody()[0].getAuthorUsername());
+  }
+
+  // GET /tools?status=
+
+  private List<String> serialsWithStatus(String query) {
+    ResponseEntity<ToolResponseDto[]> response = send(HttpMethod.GET, "/tools" + query, null, ToolResponseDto[].class);
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    return List.of(response.getBody()).stream().map(ToolResponseDto::serialNumber).toList();
+  }
+
+  private void saveInspectionTools() {
+    toolRepository.save(new Tool("002WAIT", ToolStatus.AWAITING_INSPECTION, ToolCondition.GOOD, drillType));
+    toolRepository.save(new Tool("003REPAIR", ToolStatus.UNDER_REPAIR, ToolCondition.DAMAGED, drillType));
+  }
+
+  @Test
+  public void testGetToolsByStatus() {
+    saveInspectionTools();
+
+    assertEquals(List.of("002WAIT"), serialsWithStatus("?status=AWAITING_INSPECTION"));
+    assertEquals(List.of("002WAIT", "003REPAIR"),
+        serialsWithStatus("?status=AWAITING_INSPECTION&status=UNDER_REPAIR"));
+  }
+
+  @Test
+  public void testGetToolsWithoutStatusReturnsAll() {
+    saveInspectionTools();
+
+    assertEquals(3, serialsWithStatus("").size());
+  }
+
+  @Test
+  public void testGetToolsInvalidStatus() {
+    ResponseEntity<ErrorResponseDto> response = send(HttpMethod.GET, "/tools?status=abc", null, ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("Invalid value for status"), response.getBody().getErrors());
   }
 
   @Test

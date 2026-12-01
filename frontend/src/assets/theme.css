@@ -1,0 +1,41 @@
+/*
+ * Application colour palette (NFR4, WCAG 2 SC 1.4.3).
+ * Use these variables in every component instead of hard-coded colours.
+ * Text pairs below are at least 4.5:1; borders and focus outlines are at least 3:1.
+ * Run `npm run check:contrast` after changing a colour.
+ */
+:root {
+  /* Backgrounds */
+  --color-background: #f4f6f8; /* page */
+  --color-surface: #ffffff; /* cards, forms, inputs */
+
+  /* Text */
+  --color-text: #1f2937; /* 14.7:1 on surface, 13.6:1 on background */
+  --color-heading: #1f2937;
+  --color-text-muted: #4b5563; /* 7.6:1 on surface, 7.0:1 on background */
+
+  /* Primary actions and links */
+  --color-primary: #174a6e; /* buttons, links: 9.4:1 on surface, 8.7:1 on background */
+  --color-primary-hover: #0f3550;
+  --color-on-primary: #ffffff; /* text on primary: 9.4:1, on hover: 12.8:1 */
+
+  /* Borders and focus */
+  --color-border: #d1d5db; /* decorative outlines only */
+  --color-input-border: #6b7280; /* 4.8:1 on surface */
+  --color-focus: #2563eb; /* focus outline: 5.2:1 on surface, 4.8:1 on background */
+
+  /* Messages: text colour on its matching light background */
+  --color-error: #b91c1c; /* 6.5:1 on surface, 5.9:1 on error background */
+  --color-error-background: #fef2f2;
+  --color-success: #15803d; /* 5.0:1 on surface, 4.8:1 on success background */
+  --color-success-background: #f0fdf4;
+  --color-warning: #92400e; /* 7.1:1 on surface, 6.8:1 on warning background */
+  --color-warning-background: #fffbeb;
+
+  /* Destructive buttons (delete, remove): on-primary text on the error colour */
+  --color-danger-hover: #991b1b; /* on-primary text: 8.3:1; on error: 6.5:1 */
+
+  /* Disabled controls */
+  --color-disabled-background: #e5e7eb;
+  --color-disabled-text: #4b5563; /* 6.5:1 on disabled background */
+}

@@ -3,6 +3,7 @@ package ca.mcgill.ecse321.hardwarestoremanagement.service;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolNoteResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolVerificationRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
@@ -18,6 +20,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.model.Tool.ToolStatus;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCondition;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolNote;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolType;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.AccountRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolNoteRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolReservationRepository;
@@ -42,6 +45,9 @@ public class ToolService {
     @Autowired
     private ManagerService managerService;
 
+    @Autowired
+    private AccountRepository accountRepo;
+
     private void validateTool(String serialNumber, ToolStatus status, ToolCondition condition) {
         if (serialNumber == null || serialNumber.isEmpty() || status == null || condition == null) {
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST,
@@ -54,6 +60,14 @@ public class ToolService {
         List<Tool> list = new ArrayList<>();
         toolRepo.findAll().forEach(list::add);
         return list;
+    }
+
+    /** Returns the tools with any of the given statuses, or all tools when none are given. */
+    public List<Tool> getTools(List<ToolStatus> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return getAllTools();
+        }
+        return toolRepo.findByStatusInOrderByIdAsc(statuses);
     }
 
     /**
@@ -124,8 +138,8 @@ public class ToolService {
     }
 
     /**
-     * Removes a tool from the inventory. Only managers can do this. A tool with notes or reservations is kept
-     * and marked REMOVED so its history stays valid; otherwise it is deleted.
+     * Removes a tool from circulation. Only managers can do this. The tool is kept and marked REMOVED, so the
+     * store keeps a record of every removed tool and its rental and inspection history stays valid.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool does not exist
      */
@@ -133,13 +147,8 @@ public class ToolService {
     public void removeTool(int id, String username) {
         managerService.findManager(username);
         Tool t = getToolById(id); // 404 if missing
-        if (toolNoteRepo.existsByTool(t) || toolReservationRepo.existsByKey_ReservedFor(t)) {
-            // The tool has history, so keep it and mark it as removed from circulation
-            t.setStatus(ToolStatus.REMOVED);
-            toolRepo.save(t);
-        } else {
-            toolRepo.delete(t);
-        }
+        t.setStatus(ToolStatus.REMOVED);
+        toolRepo.save(t);
     }
 
     @Transactional(readOnly = true)
@@ -147,6 +156,15 @@ public class ToolService {
         employeeService.findEmployee(username);
         getToolById(toolId);
         return toolNoteRepo.findByToolId(toolId);
+    }
+
+    /** The tool's notes, newest first, with the username of the employee who wrote each one. */
+    @Transactional(readOnly = true)
+    public List<ToolNoteResponseDto> describeToolNotes(int toolId, String username) {
+        return getToolNotes(toolId, username).stream()
+                .sorted(Comparator.comparing(ToolNote::getDate).thenComparing(ToolNote::getId).reversed())
+                .map(note -> new ToolNoteResponseDto(note, accountRepo.findUsernameByRoleId(note.getAuthor().getId())))
+                .toList();
     }
 
     @Transactional

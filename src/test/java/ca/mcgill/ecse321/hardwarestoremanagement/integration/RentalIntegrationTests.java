@@ -167,6 +167,91 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(List.of("Rental " + UNKNOWN_ID + " not found"), response.getBody().getErrors());
   }
 
+  // Rental list (GET /rentals)
+
+  private ResponseEntity<RentalResponseDto[]> listRentals(String query) {
+    return client.exchange("/rentals" + query, HttpMethod.GET, new HttpEntity<>(authHeaders), RentalResponseDto[].class);
+  }
+
+  private static List<Integer> ids(ResponseEntity<RentalResponseDto[]> response) {
+    return List.of(response.getBody()).stream().map(RentalResponseDto::getId).toList();
+  }
+
+  @Test
+  public void testListRentalsAwaitingPickup() {
+    ResponseEntity<RentalResponseDto[]> response = listRentals("?status=AWAITING_PICKUP");
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(List.of(rental.getId()), ids(response));
+    RentalResponseDto body = response.getBody()[0];
+    assertEquals(RentalResponseDto.Status.AWAITING_PICKUP, body.getStatus());
+    assertEquals(2, body.getTools().size());
+    assertNull(body.getCustomerUsername());
+    assertTrue(ids(listRentals("?status=CHECKED_OUT")).isEmpty());
+  }
+
+  @Test
+  public void testListRentalsCheckedOut() {
+    markPickedUp();
+
+    ResponseEntity<RentalResponseDto[]> response = listRentals("?status=CHECKED_OUT");
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(List.of(rental.getId()), ids(response));
+    assertEquals(RentalResponseDto.Status.CHECKED_OUT, response.getBody()[0].getStatus());
+    assertTrue(ids(listRentals("?status=AWAITING_PICKUP")).isEmpty());
+  }
+
+  @Test
+  public void testListRentalsWithoutStatusExcludesReturned() {
+    Rental returned = rentalRepository.save(
+        new Rental(Date.valueOf("2026-09-01"), Date.valueOf("2026-09-02"), Date.valueOf("2026-09-01"),
+            Date.valueOf("2026-09-02")));
+
+    List<Integer> active = ids(listRentals(""));
+    List<Integer> returnedIds = ids(listRentals("?status=RETURNED"));
+
+    assertEquals(List.of(rental.getId()), active);
+    assertEquals(List.of(returned.getId()), returnedIds);
+  }
+
+  @Test
+  public void testListRentalsShowsCustomerUsername() {
+    Customer customer = customerRepository.save(new Customer());
+    Account account = new Account("rental-customer", passwordEncoder.encode("customer-password"), "customer@test.com");
+    account.addRole(customer);
+    accountRepository.save(account);
+    paymentRepository.save(new Payment(
+        20, Date.valueOf("2026-10-01"), java.sql.Time.valueOf("10:00:00"), customer, rental));
+
+    ResponseEntity<RentalResponseDto[]> response = listRentals("?status=AWAITING_PICKUP");
+
+    assertEquals("rental-customer", response.getBody()[0].getCustomerUsername());
+    RentalResponseDto details = client.exchange("/rentals/" + rental.getId(), HttpMethod.GET,
+        new HttpEntity<>(authHeaders), RentalResponseDto.class).getBody();
+    assertEquals("rental-customer", details.getCustomerUsername());
+  }
+
+  @Test
+  public void testListRentalsInvalidStatus() {
+    ResponseEntity<ErrorResponseDto> response =
+        client.exchange("/rentals?status=abc", HttpMethod.GET, new HttpEntity<>(authHeaders), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("Invalid value for status"), response.getBody().getErrors());
+  }
+
+  @Test
+  public void testListRentalsRequiresEmployeeRole() {
+    assertEquals(HttpStatus.UNAUTHORIZED, client.getForEntity("/rentals", String.class).getStatusCode());
+
+    ResponseEntity<ErrorResponseDto> response = client.exchange("/rentals", HttpMethod.GET,
+        new HttpEntity<>(logInWithoutEmployeeRole()), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertEquals(List.of("Only employees can perform this action"), response.getBody().getErrors());
+  }
+
   @Test
   public void testRecordCheckout() {
     ToolCheckoutRequestDto request = new ToolCheckoutRequestDto(Date.valueOf("2026-10-01"),
@@ -183,6 +268,23 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(1, notes.size());
     assertEquals("Scuffed casing", notes.get(0).getContents());
     assertEquals(employee.getId(), notes.get(0).getAuthor().getId());
+  }
+
+  /** Browsers send and read dates as plain "yyyy-MM-dd" days, which must not shift with the server's time zone. */
+  @Test
+  public void testDatesAreSentAndReadAsPlainDays() {
+    HttpHeaders headers = new HttpHeaders();
+    headers.addAll(authHeaders);
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    String body = "{\"datePickedUp\":\"2026-10-01\",\"tools\":[]}";
+
+    ResponseEntity<String> response =
+        client.postForEntity("/rentals/" + rental.getId() + "/checkout", new HttpEntity<>(body, headers), String.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    assertEquals(Date.valueOf("2026-10-01"), rentalRepository.findRentalById(rental.getId()).getDatePickedUp());
+    assertTrue(response.getBody().contains("\"startDate\":\"2026-10-01\""), response.getBody());
+    assertTrue(response.getBody().contains("\"datePickedUp\":\"2026-10-01\""), response.getBody());
   }
 
   @Test
