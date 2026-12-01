@@ -123,7 +123,7 @@ onMounted(loadRentals)
       <div id="rentals-panel" role="tabpanel" :aria-labelledby="`tab-${activeStatus}`">
         <p v-if="loading && !rentals.length" class="muted" role="status">Loading rentals…</p>
 
-        <p v-else-if="!visibleRentals.length && !errors.length" class="muted">{{ emptyText }}</p>
+        <p v-else-if="!visibleRentals.length && !errors.length" class="empty-state">{{ emptyText }}</p>
 
         <div v-else-if="visibleRentals.length" class="table-wrapper">
           <table class="data-table">

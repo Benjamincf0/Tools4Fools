@@ -78,7 +78,7 @@ onMounted(load)
     <p v-if="loading" class="muted" role="status">Loading your rewards…</p>
 
     <template v-else-if="!errors.length">
-      <p v-if="!incentives.length" class="card muted">There are no rewards running right now. Check back later.</p>
+      <p v-if="!incentives.length" class="empty-state">There are no rewards running right now. Check back later.</p>
 
       <template v-else>
         <p class="summary" role="status">
