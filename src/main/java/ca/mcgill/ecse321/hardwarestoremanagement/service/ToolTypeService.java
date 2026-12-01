@@ -31,6 +31,8 @@ public class ToolTypeService {
     private EligibleToolTypeRepository eligibleToolTypeRepo;
     @Autowired
     private ManagerService managerService;
+    @Autowired
+    private ImageStorage imageStorage;
 
     private void validateToolType(String name, double dailyRate) {
         if (name == null || name.isEmpty())
@@ -79,6 +81,38 @@ public class ToolTypeService {
         return toolTypeRepo.save(updatedToolType);
     }
 
+    /**
+     * Sets the image of a tool type, replacing any earlier one. Only managers can do this.
+     *
+     * @throws HardwareStoreException 403 if the user is not a manager, 404 if the tool type does not exist,
+     *                                400 if the file is empty, too large, or not a PNG, JPEG or WebP image
+     */
+    @Transactional
+    public ToolType uploadImage(int id, String originalName, byte[] bytes, String username) {
+        managerService.findManager(username);
+        ToolType t = getToolType(id);
+        String oldLocation = t.getImageLocation();
+        String newLocation = imageStorage.save("tool-types/" + id, originalName, bytes);
+        t.setImageLocation(newLocation);
+        ToolType saved = toolTypeRepo.save(t);
+        // Uploading a file with the same name overwrites it, so only a different old file is removed.
+        if (oldLocation != null && !oldLocation.equals(newLocation))
+            imageStorage.delete(oldLocation);
+        return saved;
+    }
+
+    /**
+     * Returns the uploaded image of a tool type.
+     *
+     * @throws HardwareStoreException 404 if the tool type does not exist or has no uploaded image
+     */
+    public ImageStorage.StoredImage getImage(int id) {
+        ToolType t = getToolType(id);
+        if (t.getImageLocation() == null)
+            throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool type " + id + " has no image.");
+        return imageStorage.load(t.getImageLocation());
+    }
+
     /** Returns all tool types. */
     public List<ToolType> getAllToolTypes() {
         List<ToolType> list = new ArrayList<>();
@@ -117,5 +151,7 @@ public class ToolTypeService {
         if (eligibleToolTypeRepo.existsByKey_ToolType(t))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type is used by a discount.");
         toolTypeRepo.delete(t);
+        if (t.getImageLocation() != null)
+            imageStorage.delete(t.getImageLocation());
     }
 }

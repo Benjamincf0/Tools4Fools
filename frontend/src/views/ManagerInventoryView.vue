@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import {
+  DEFAULT_IMAGE_NAME,
   createTool,
   createToolType,
   deleteTool,
@@ -9,6 +10,7 @@ import {
   getToolTypes,
   updateTool,
   updateToolType,
+  uploadToolTypeImage,
 } from '../api/inventory'
 import ToolStatusBadge from '../components/tools/ToolStatusBadge.vue'
 import { TOOL_CATEGORIES } from '../services/tools'
@@ -16,6 +18,9 @@ import { TOOL_CATEGORIES } from '../services/tools'
 // Must match the backend's ToolStatus and ToolCondition enums.
 const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMOVED']
 const CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
+// Must match the backend's ImageStorage checks.
+const IMAGE_TYPES = 'image/png,image/jpeg,image/webp'
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const toolTypes = ref([])
 const tools = ref([])
@@ -30,6 +35,14 @@ const editingTypeId = ref(null)
 const typeForm = ref(emptyTypeForm())
 const editingToolId = ref(null)
 const toolForm = ref(emptyToolForm())
+
+// The tool type's current image, and a newly picked file that is uploaded when the form is saved.
+const savedImageName = ref(null)
+const pickedImage = ref(null)
+const imageInput = ref(null) // the hidden <input type="file"> the Change button opens
+const imageName = computed(
+  () => pickedImage.value?.name ?? savedImageName.value ?? DEFAULT_IMAGE_NAME,
+)
 
 // Tools shown in the table, recomputed whenever the list or the filter changes.
 const filteredTools = computed(() => {
@@ -98,18 +111,45 @@ function editType(type) {
     requiresCertification: type.requiresCertification,
     category: type.category,
   }
+  savedImageName.value = type.imageName
+  pickedImage.value = null
 }
 
 function resetTypeForm() {
   editingTypeId.value = null
   typeForm.value = emptyTypeForm()
+  savedImageName.value = null
+  pickedImage.value = null
 }
 
-// Creates or updates depending on whether a row is being edited.
+// Keeps the file the manager picked; it is uploaded when the form is saved.
+function pickImage(event) {
+  const file = event.target.files[0]
+  // Clearing the input lets the same file be picked again after an error.
+  event.target.value = ''
+  if (!file) return
+  if (file.size > MAX_IMAGE_BYTES) {
+    success.value = ''
+    error.value = 'Image must be 5 MB or smaller.'
+    return
+  }
+  error.value = ''
+  pickedImage.value = file
+}
+
+// Creates or updates depending on whether a row is being edited, then uploads a newly picked image.
 async function saveType() {
   const id = editingTypeId.value
   const ok = await run(
-    () => (id ? updateToolType(id, typeForm.value) : createToolType(typeForm.value)),
+    async () => {
+      const saved = id
+        ? await updateToolType(id, typeForm.value)
+        : await createToolType(typeForm.value)
+      // The tool type now exists, so if the upload fails, saving again updates it instead of
+      // trying to add it a second time.
+      editingTypeId.value = saved.id
+      if (pickedImage.value) await uploadToolTypeImage(saved.id, pickedImage.value)
+    },
     id ? 'Tool type updated.' : 'Tool type added.',
   )
   if (ok) resetTypeForm()
@@ -197,6 +237,30 @@ onMounted(loadInventory)
               </option>
             </select>
           </label>
+          <!-- The name is read-only: Change opens the file picker, and the file is uploaded on save. -->
+          <div class="image-field">
+            <label for="type-image-name">Image</label>
+            <div class="image-picker">
+              <input id="type-image-name" :value="imageName" readonly />
+              <button
+                type="button"
+                class="button button-secondary"
+                :disabled="busy"
+                @click="imageInput.click()"
+              >
+                Change<span class="visually-hidden"> image</span>
+              </button>
+            </div>
+            <input
+              ref="imageInput"
+              type="file"
+              :accept="IMAGE_TYPES"
+              class="visually-hidden"
+              tabindex="-1"
+              aria-hidden="true"
+              @change="pickImage"
+            />
+          </div>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
             Requires workshop certification
@@ -218,6 +282,7 @@ onMounted(loadInventory)
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Category</th>
+                <th scope="col">Image</th>
                 <th scope="col">Daily rate</th>
                 <th scope="col">Certification</th>
                 <!-- Header text only read by screen readers. -->
@@ -228,6 +293,7 @@ onMounted(loadInventory)
               <tr v-for="type in toolTypes" :key="type.id">
                 <td>{{ type.name }}</td>
                 <td>{{ TOOL_CATEGORIES[type.category] ?? type.category }}</td>
+                <td :class="{ muted: !type.imageName }">{{ type.imageName ?? DEFAULT_IMAGE_NAME }}</td>
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
                 <td class="row-actions">
@@ -406,6 +472,28 @@ select {
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+
+.image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.image-field > label {
+  display: block;
+}
+
+.image-picker {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Read-only: shows which file will be used, but can't be typed in. */
+.image-picker input[readonly] {
+  width: 12rem;
+  background: var(--color-background);
+  color: var(--color-text-muted);
 }
 
 .actions,

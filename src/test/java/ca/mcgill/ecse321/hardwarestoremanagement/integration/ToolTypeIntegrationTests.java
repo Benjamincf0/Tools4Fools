@@ -1,5 +1,6 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.integration;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -12,10 +13,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ErrorResponseDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeRequestDto;
@@ -60,6 +66,24 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     return toolTypeRepo.save(new ToolType(name, 20.0, false)).getId();
   }
 
+  /** The first bytes of a PNG file, which is all the backend's format check reads. */
+  private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
+
+  /** Uploads a file as the image of a tool type, as a browser form would. */
+  private <T> ResponseEntity<T> uploadImage(int id, String filename, byte[] bytes, HttpHeaders auth, Class<T> responseType) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.addAll(auth);
+    headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+    MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+    body.add("file", new ByteArrayResource(bytes) {
+      @Override
+      public String getFilename() {
+        return filename;
+      }
+    });
+    return client.exchange("/tool-types/" + id + "/image", HttpMethod.POST, new HttpEntity<>(body, headers), responseType);
+  }
+
   // POST /tool-types
 
   @Test
@@ -80,7 +104,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(20.0, body.dailyRate());
     assertEquals(true, body.requiresCertification());
     assertEquals(ToolCategory.POWER_TOOLS, body.category());
-    assertNull(body.imageLocation());
+    assertNull(body.imageName());
     assertEquals(ToolCategory.POWER_TOOLS, toolTypeRepo.findToolTypeById(body.id()).getCategory());
   }
 
@@ -315,7 +339,76 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
   }
 
+  // POST and GET /tool-types/{id}/image
+
+  @Test
+  public void testUploadAndGetImage() {
+    // Arrange
+    int id = existingToolType("Drill");
+
+    // Act
+    ResponseEntity<ToolTypeResponseDto> upload = uploadImage(id, "drill.png", PNG, logInAsManager(), ToolTypeResponseDto.class);
+    ResponseEntity<byte[]> image = client.getForEntity("/tool-types/" + id + "/image", byte[].class);
+
+    // Assert
+    assertEquals(HttpStatus.OK, upload.getStatusCode());
+    assertEquals("drill.png", upload.getBody().imageName());
+    assertEquals("tool-types/" + id + "/drill.png", toolTypeRepo.findToolTypeById(id).getImageLocation());
+    // Anyone can view the image, like the rest of the tool type
+    assertEquals(HttpStatus.OK, image.getStatusCode());
+    assertEquals(MediaType.IMAGE_PNG, image.getHeaders().getContentType());
+    assertArrayEquals(PNG, image.getBody());
+  }
+
+  @Test
+  public void testUploadImageNotAnImage() {
+    // Arrange
+    int id = existingToolType("Drill");
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response =
+        uploadImage(id, "notes.png", "hello".getBytes(), logInAsManager(), ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("Image must be a PNG, JPEG or WebP file."), response.getBody().getErrors());
+    assertNull(toolTypeRepo.findToolTypeById(id).getImageLocation());
+  }
+
+  @Test
+  public void testUploadImageToolTypeNotFound() {
+    ResponseEntity<ErrorResponseDto> response =
+        uploadImage(MISSING_ID, "drill.png", PNG, logInAsManager(), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+  }
+
+  @Test
+  public void testGetImageWithoutUpload() {
+    // Arrange
+    int id = existingToolType("Drill");
+
+    // Act
+    ResponseEntity<String> response = client.getForEntity("/tool-types/" + id + "/image", String.class);
+
+    // Assert
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+  }
+
   // Manager-only writes: the logged-in test employee is not a manager
+
+  @Test
+  public void testUploadImageNotManager() {
+    // Arrange
+    int id = existingToolType("Drill");
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = uploadImage(id, "drill.png", PNG, authHeaders, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+    assertNull(toolTypeRepo.findToolTypeById(id).getImageLocation());
+  }
 
   @Test
   public void testCreateToolTypeNotManager() {

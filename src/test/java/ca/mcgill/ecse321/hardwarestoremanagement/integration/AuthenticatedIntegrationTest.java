@@ -8,6 +8,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Account;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.Employee;
@@ -18,6 +19,8 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.ManagerRepository;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
+// Uploaded test images go in build/, not the real uploads folder.
+@TestPropertySource(properties = "app.uploads.dir=build/test-uploads")
 public abstract class AuthenticatedIntegrationTest {
 
   private static final String USERNAME = "test-employee";
