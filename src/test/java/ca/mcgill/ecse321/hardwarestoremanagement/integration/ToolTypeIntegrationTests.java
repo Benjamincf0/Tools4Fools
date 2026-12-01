@@ -371,7 +371,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
 
     // Assert
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-    assertEquals(List.of("Image must be a PNG, JPEG or WebP file."), response.getBody().getErrors());
+    assertEquals(List.of("Image must be a PNG file."), response.getBody().getErrors());
     assertNull(toolTypeRepo.findToolTypeById(id).getImageLocation());
   }
 

@@ -19,7 +19,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 import ca.mcgill.ecse321.hardwarestoremanagement.model.ToolCategory;
@@ -52,7 +51,7 @@ public class ToolTypeServiceTests {
   private ManagerService managerService;
 
   @Mock
-  private ImageStorage imageStorage;
+  private ImageStorageService imageStorageService;
 
   @InjectMocks
   private ToolTypeService service;
@@ -348,7 +347,7 @@ public class ToolTypeServiceTests {
 
     // Assert
     verify(toolTypeRepo).delete(existing);
-    verify(imageStorage).delete("tool-types/1/drill.png");
+    verify(imageStorageService).delete("tool-types/1/drill.png");
   }
 
   // uploadImage and getImage
@@ -360,7 +359,7 @@ public class ToolTypeServiceTests {
     // Arrange
     ToolType existing = savedToolType(ID, NAME);
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
-    when(imageStorage.save("tool-types/1", "drill.png", IMAGE)).thenReturn("tool-types/1/drill.png");
+    when(imageStorageService.save("tool-types/1", "drill.png", IMAGE)).thenReturn("tool-types/1/drill.png");
     when(toolTypeRepo.save(existing)).thenReturn(existing);
 
     // Act
@@ -368,7 +367,7 @@ public class ToolTypeServiceTests {
 
     // Assert
     assertEquals("tool-types/1/drill.png", updated.getImageLocation());
-    verify(imageStorage, never()).delete(anyString());
+    verify(imageStorageService, never()).delete(anyString());
   }
 
   @Test
@@ -377,15 +376,15 @@ public class ToolTypeServiceTests {
     ToolType existing = savedToolType(ID, NAME);
     existing.setImageLocation("tool-types/1/old.png");
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
-    when(imageStorage.save("tool-types/1", "drill.jpg", IMAGE)).thenReturn("tool-types/1/drill.jpg");
+    when(imageStorageService.save("tool-types/1", "drill.png", IMAGE)).thenReturn("tool-types/1/drill.png");
     when(toolTypeRepo.save(existing)).thenReturn(existing);
 
     // Act
-    service.uploadImage(ID, "drill.jpg", IMAGE, MANAGER);
+    service.uploadImage(ID, "drill.png", IMAGE, MANAGER);
 
     // Assert
-    assertEquals("tool-types/1/drill.jpg", existing.getImageLocation());
-    verify(imageStorage).delete("tool-types/1/old.png");
+    assertEquals("tool-types/1/drill.png", existing.getImageLocation());
+    verify(imageStorageService).delete("tool-types/1/old.png");
   }
 
   @Test
@@ -394,14 +393,14 @@ public class ToolTypeServiceTests {
     ToolType existing = savedToolType(ID, NAME);
     existing.setImageLocation("tool-types/1/drill.png");
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
-    when(imageStorage.save("tool-types/1", "drill.png", IMAGE)).thenReturn("tool-types/1/drill.png");
+    when(imageStorageService.save("tool-types/1", "drill.png", IMAGE)).thenReturn("tool-types/1/drill.png");
     when(toolTypeRepo.save(existing)).thenReturn(existing);
 
     // Act
     service.uploadImage(ID, "drill.png", IMAGE, MANAGER);
 
     // Assert
-    verify(imageStorage, never()).delete(anyString());
+    verify(imageStorageService, never()).delete(anyString());
   }
 
   @Test
@@ -409,11 +408,11 @@ public class ToolTypeServiceTests {
     // Arrange
     ToolType existing = savedToolType(ID, NAME);
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
-    when(imageStorage.save("tool-types/1", "notes.txt", IMAGE))
-        .thenThrow(new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image must be a PNG, JPEG or WebP file."));
+    when(imageStorageService.save("tool-types/1", "notes.txt", IMAGE))
+        .thenThrow(new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image must be a PNG file."));
 
     // Act and Assert
-    assertFails(HttpStatus.BAD_REQUEST, "Image must be a PNG, JPEG or WebP file.",
+    assertFails(HttpStatus.BAD_REQUEST, "Image must be a PNG file.",
         () -> service.uploadImage(ID, "notes.txt", IMAGE, MANAGER));
     assertNull(existing.getImageLocation());
     verify(toolTypeRepo, never()).save(any());
@@ -427,7 +426,7 @@ public class ToolTypeServiceTests {
     // Act and Assert
     assertFails(HttpStatus.NOT_FOUND, "Tool type " + ID + " not found.",
         () -> service.uploadImage(ID, "drill.png", IMAGE, MANAGER));
-    verify(imageStorage, never()).save(anyString(), anyString(), any());
+    verify(imageStorageService, never()).save(anyString(), anyString(), any());
   }
 
   @Test
@@ -435,12 +434,11 @@ public class ToolTypeServiceTests {
     // Arrange
     ToolType existing = savedToolType(ID, NAME);
     existing.setImageLocation("tool-types/1/drill.png");
-    ImageStorage.StoredImage image = new ImageStorage.StoredImage(IMAGE, MediaType.IMAGE_PNG);
     when(toolTypeRepo.findToolTypeById(ID)).thenReturn(existing);
-    when(imageStorage.load("tool-types/1/drill.png")).thenReturn(image);
+    when(imageStorageService.load("tool-types/1/drill.png")).thenReturn(IMAGE);
 
     // Act and Assert
-    assertSame(image, service.getImage(ID));
+    assertSame(IMAGE, service.getImage(ID));
   }
 
   @Test
@@ -484,6 +482,6 @@ public class ToolTypeServiceTests {
   public void testUploadImageNotManager() {
     stubNotManager();
     assertFails(HttpStatus.FORBIDDEN, NOT_MANAGER, () -> service.uploadImage(ID, "drill.png", IMAGE, MANAGER));
-    verify(imageStorage, never()).save(anyString(), anyString(), any());
+    verify(imageStorageService, never()).save(anyString(), anyString(), any());
   }
 }

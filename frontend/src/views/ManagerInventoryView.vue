@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import {
-  DEFAULT_IMAGE_NAME,
   createTool,
   createToolType,
   deleteTool,
@@ -13,13 +12,12 @@ import {
   uploadToolTypeImage,
 } from '../api/inventory'
 import ToolStatusBadge from '../components/tools/ToolStatusBadge.vue'
-import { TOOL_CATEGORIES } from '../services/tools'
+import { DEFAULT_IMAGE_NAME, TOOL_CATEGORIES } from '../services/tools'
 
 // Must match the backend's ToolStatus and ToolCondition enums.
 const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMOVED']
 const CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
-// Must match the backend's ImageStorage checks.
-const IMAGE_TYPES = 'image/png,image/jpeg,image/webp'
+// Must match the backend's ImageStorageService checks: PNG only, at most 5 MB.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const toolTypes = ref([])
@@ -254,7 +252,7 @@ onMounted(loadInventory)
             <input
               ref="imageInput"
               type="file"
-              :accept="IMAGE_TYPES"
+              accept="image/png"
               class="visually-hidden"
               tabindex="-1"
               aria-hidden="true"

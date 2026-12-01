@@ -25,10 +25,6 @@ export async function uploadToolTypeImage(id, file) {
   form.append('file', file)
   return readJson(await apiSendForm(`/tool-types/${id}/image`, form))
 }
-
-// Shown for a tool type with no uploaded image (imageName is null); the file is public/images/default.png.
-export const DEFAULT_IMAGE_NAME = 'default.png'
-
 // Tools (/tools)
 
 export async function getTools() {

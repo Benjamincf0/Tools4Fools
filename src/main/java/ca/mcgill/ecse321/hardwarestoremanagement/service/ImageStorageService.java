@@ -4,83 +4,46 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 
 /**
- * Saves uploaded images in a folder on disk (app.uploads.dir, "uploads" by default). Locations are
+ * Saves uploaded PNG images in a folder on disk (app.uploads.dir, "uploads" by default). Locations are
  * relative to that folder, e.g. "tool-types/3/drill.png", so the folder can move without changing the
  * database.
  */
-@Component
-public class ImageStorage {
+@Service
+public class ImageStorageService {
   public static final int MAX_BYTES = 5 * 1024 * 1024;
   private static final int MAX_NAME_LENGTH = 60;
-
-  /** The image formats accepted, recognised by the first bytes of the file rather than its name. */
-  private enum ImageType {
-    PNG("png", MediaType.IMAGE_PNG),
-    JPEG("jpg", MediaType.IMAGE_JPEG),
-    WEBP("webp", MediaType.parseMediaType("image/webp"));
-
-    final String extension;
-    final MediaType mediaType;
-
-    ImageType(String extension, MediaType mediaType) {
-      this.extension = extension;
-      this.mediaType = mediaType;
-    }
-
-    static ImageType detect(byte[] b) {
-      if (b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G')
-        return PNG;
-      if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF)
-        return JPEG;
-      if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
-          && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P')
-        return WEBP;
-      return null;
-    }
-
-    static ImageType fromLocation(String location) {
-      String extension = location.substring(location.lastIndexOf('.') + 1);
-      for (ImageType type : values())
-        if (type.extension.equals(extension))
-          return type;
-      return null;
-    }
-  }
-
-  /** An image read back from disk, with the content type to send it with. */
-  public record StoredImage(byte[] bytes, MediaType mediaType) {
-  }
+  /** Every PNG file starts with these bytes, so the check doesn't rely on the file's name. */
+  private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
   private final Path root;
 
-  public ImageStorage(@Value("${app.uploads.dir:uploads}") String uploadsDir) {
+  public ImageStorageService(@Value("${app.uploads.dir:uploads}") String uploadsDir) {
     root = Path.of(uploadsDir).toAbsolutePath().normalize();
   }
 
   /**
-   * Saves an image in the given folder, named after the uploaded file, and returns its location.
+   * Saves a PNG image in the given folder, named after the uploaded file, and returns its location.
    *
-   * @throws HardwareStoreException 400 if the file is empty, too large, or not a PNG, JPEG or WebP image
+   * @throws HardwareStoreException 400 if the file is empty, too large, or not a PNG image
    */
   public String save(String folder, String originalName, byte[] bytes) {
     if (bytes == null || bytes.length == 0)
       throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image file is required.");
     if (bytes.length > MAX_BYTES)
       throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image must be 5 MB or smaller.");
-    ImageType type = ImageType.detect(bytes);
-    if (type == null)
-      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image must be a PNG, JPEG or WebP file.");
+    if (!isPng(bytes))
+      throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Image must be a PNG file.");
 
-    String location = folder + "/" + safeName(originalName) + "." + type.extension;
+    String location = folder + "/" + safeName(originalName) + ".png";
     Path target = resolve(location);
     try {
       Files.createDirectories(target.getParent());
@@ -96,13 +59,12 @@ public class ImageStorage {
    *
    * @throws HardwareStoreException 404 if the file is no longer there
    */
-  public StoredImage load(String location) {
+  public byte[] load(String location) {
     Path file = resolve(location);
-    ImageType type = ImageType.fromLocation(location);
-    if (type == null || !Files.isRegularFile(file))
+    if (!Files.isRegularFile(file))
       throw new HardwareStoreException(HttpStatus.NOT_FOUND, "Image not found.");
     try {
-      return new StoredImage(Files.readAllBytes(file), type.mediaType);
+      return Files.readAllBytes(file);
     } catch (IOException e) {
       throw new UncheckedIOException("Could not read image " + location, e);
     }
@@ -115,6 +77,11 @@ public class ImageStorage {
     } catch (IOException e) {
       // A leftover file is harmless, so a failed cleanup doesn't fail the request.
     }
+  }
+
+  private static boolean isPng(byte[] bytes) {
+    return bytes.length >= PNG_SIGNATURE.length
+        && Arrays.equals(bytes, 0, PNG_SIGNATURE.length, PNG_SIGNATURE, 0, PNG_SIGNATURE.length);
   }
 
   /** Turns a location into a path, refusing anything that would land outside the uploads folder. */

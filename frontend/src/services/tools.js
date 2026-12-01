@@ -20,6 +20,9 @@ export const TOOL_CATEGORIES = {
   OTHER: 'Other',
 }
 
+// Shown for a tool type with no uploaded image (imageName is null); the file is public/images/default.png.
+export const DEFAULT_IMAGE_NAME = 'default.png'
+
 // Statuses a tool can be verified from: back from a rental, or sent to repair.
 export const INSPECTION_STATUSES = ['AWAITING_INSPECTION', 'UNDER_REPAIR']
 

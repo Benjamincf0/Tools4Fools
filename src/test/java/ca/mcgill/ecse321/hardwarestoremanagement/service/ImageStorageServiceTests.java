@@ -13,24 +13,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.exception.HardwareStoreException;
 
-public class ImageStorageTests {
+public class ImageStorageServiceTests {
 
   /** The first bytes of a PNG file, which is all the format check reads. */
-  static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
+  private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0};
   private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0};
 
   @TempDir
   Path uploads;
 
-  private ImageStorage storage;
+  private ImageStorageService storage;
 
   @BeforeEach
   public void createStorage() {
-    storage = new ImageStorage(uploads.toString());
+    storage = new ImageStorageService(uploads.toString());
   }
 
   private static void assertFails(HttpStatus status, String message, Runnable action) {
@@ -40,25 +39,14 @@ public class ImageStorageTests {
   }
 
   @Test
-  public void testSaveAndLoadPng() {
+  public void testSaveAndLoad() {
     // Act
     String location = storage.save("tool-types/1", "drill.png", PNG);
 
     // Assert
     assertEquals("tool-types/1/drill.png", location);
     assertTrue(Files.isRegularFile(uploads.resolve("tool-types/1/drill.png")));
-    ImageStorage.StoredImage image = storage.load(location);
-    assertArrayEquals(PNG, image.bytes());
-    assertEquals(MediaType.IMAGE_PNG, image.mediaType());
-  }
-
-  @Test
-  public void testExtensionComesFromContentNotName() {
-    // A JPEG uploaded as "photo.png" is saved as .jpg, so it is served with the right type
-    String location = storage.save("tool-types/1", "photo.png", JPEG);
-
-    assertEquals("tool-types/1/photo.jpg", location);
-    assertEquals(MediaType.IMAGE_JPEG, storage.load(location).mediaType());
+    assertArrayEquals(PNG, storage.load(location));
   }
 
   @Test
@@ -71,8 +59,15 @@ public class ImageStorageTests {
   }
 
   @Test
+  public void testRejectsOtherImageFormats() {
+    // The check reads the file's content, so renaming a JPEG to .png doesn't get it through
+    assertFails(HttpStatus.BAD_REQUEST, "Image must be a PNG file.",
+        () -> storage.save("tool-types/1", "photo.png", JPEG));
+  }
+
+  @Test
   public void testRejectsFileThatIsNotAnImage() {
-    assertFails(HttpStatus.BAD_REQUEST, "Image must be a PNG, JPEG or WebP file.",
+    assertFails(HttpStatus.BAD_REQUEST, "Image must be a PNG file.",
         () -> storage.save("tool-types/1", "notes.png", "hello".getBytes()));
   }
 
@@ -83,7 +78,7 @@ public class ImageStorageTests {
 
   @Test
   public void testRejectsLargeFile() {
-    byte[] large = new byte[ImageStorage.MAX_BYTES + 1];
+    byte[] large = new byte[ImageStorageService.MAX_BYTES + 1];
     System.arraycopy(PNG, 0, large, 0, PNG.length);
 
     assertFails(HttpStatus.BAD_REQUEST, "Image must be 5 MB or smaller.", () -> storage.save("tool-types/1", "a.png", large));

@@ -23,7 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeResponseDto;
-import ca.mcgill.ecse321.hardwarestoremanagement.service.ImageStorage;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolTypeService;
 
 @RestController
@@ -59,7 +58,7 @@ public class ToolTypeController {
         return new ToolTypeResponseDto(service.getToolType(id));
     }
 
-    // Multipart form with the image in a "file" field.
+    // Multipart form with the PNG image in a "file" field.
     @PostMapping(path = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ToolTypeResponseDto uploadImage(
             @PathVariable int id, @RequestParam("file") MultipartFile file, Principal principal) throws IOException {
@@ -67,11 +66,12 @@ public class ToolTypeController {
             service.uploadImage(id, file.getOriginalFilename(), file.getBytes(), principal.getName()));
     }
 
+    // The content type is set on the response rather than with produces, so a 404 can still send JSON errors.
     @GetMapping("/{id}/image")
     public ResponseEntity<byte[]> getImage(@PathVariable int id) {
-        ImageStorage.StoredImage image = service.getImage(id);
         // no-cache: re-uploading a file with the same name must still show the new image.
-        return ResponseEntity.ok().contentType(image.mediaType()).cacheControl(CacheControl.noCache()).body(image.bytes());
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.noCache())
+            .body(service.getImage(id));
     }
 
     @DeleteMapping("/{id}")
