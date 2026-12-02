@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onMounted, ref } from 'vue'
 import { getToolTypes } from '../api/inventory'
+import { formatDate } from '../utils/dates'
 import {
   cancelWorkshop,
   createWorkshop,
@@ -43,6 +44,14 @@ function instructorName(id) {
 
 function toolTypeName(id) {
   return toolTypes.value.find((t) => t.id === id)?.name ?? '—'
+}
+
+// e.g. "Dec 15, 2026", or "Dec 15, 2026 to Dec 16, 2026" for a multi-day workshop.
+function dateRange(workshop) {
+  const start = formatDate(workshop.startDate)
+  return workshop.endDate === workshop.startDate
+    ? start
+    : `${start} to ${formatDate(workshop.endDate)}`
 }
 
 // The backend sends times as HH:mm:ss; time inputs and the table only need HH:mm.
@@ -127,14 +136,19 @@ async function save() {
 
 // Cancelled workshops are no longer listed, so cancelling also clears the form if it was editing it.
 async function cancel(workshop) {
-  if (!confirm(`Cancel the workshop on ${workshop.startDate}? Customers will no longer see it.`))
+  if (
+    !confirm(
+      `Cancel the workshop on ${formatDate(workshop.startDate)}? Customers will no longer see it.`,
+    )
+  )
     return
   const ok = await run(() => cancelWorkshop(workshop.id), 'Workshop cancelled.')
   if (ok && editingId.value === workshop.id) resetForm()
 }
 
 async function remove(workshop) {
-  if (!confirm(`Delete the workshop on ${workshop.startDate}? This cannot be undone.`)) return
+  if (!confirm(`Delete the workshop on ${formatDate(workshop.startDate)}? This cannot be undone.`))
+    return
   const ok = await run(() => deleteWorkshop(workshop.id), 'Workshop deleted.')
   if (ok && editingId.value === workshop.id) resetForm()
 }
@@ -245,8 +259,7 @@ onMounted(loadPage)
             <tbody>
               <tr v-for="w in workshops" :key="w.id">
                 <td>
-                  {{ w.startDate
-                  }}<template v-if="w.endDate !== w.startDate"> to {{ w.endDate }}</template>
+                  {{ dateRange(w) }}
                 </td>
                 <td>{{ shortTime(w.startTime) }}–{{ shortTime(w.endTime) }}</td>
                 <td>{{ instructorName(w.teacherId) }}</td>
