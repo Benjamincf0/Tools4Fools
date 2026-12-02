@@ -44,7 +44,7 @@ const formStatuses = computed(() =>
 )
 
 function emptyTypeForm() {
-  return { name: '', dailyRate: 0, requiresCertification: false }
+  return { name: '', dailyRate: '', requiresCertification: false }
 }
 
 function emptyToolForm() {
@@ -185,7 +185,7 @@ onMounted(loadInventory)
           </label>
           <label>
             Daily rate ($)
-            <input v-model.number="typeForm.dailyRate" type="number" min="0" step="0.01" required />
+            <input v-model.number="typeForm.dailyRate" type="number" min="0.01" step="0.01" required />
           </label>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
