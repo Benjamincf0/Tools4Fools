@@ -6,6 +6,8 @@ From the repository root, run:
 node demo/start.mjs
 ```
 
+Use this demo command when you want seeded data. The ordinary backend and frontend startup commands use their usual database configuration.
+
 Wait for `Demo ready`, then open the address printed in the terminal. Keep that terminal open; press Ctrl+C to stop the demo servers. Stop an existing demo from this checkout before starting another one. The launcher chooses available localhost ports, so use its printed address rather than assuming port 5173.
 
 Each run creates a **new, separate local PostgreSQL database**, starts the backend and frontend, and seeds demo accounts, three tools, a future workshop and a rental awaiting pickup. It does not clear or change the normal `hardware_store_manager` database. Each run also has its own browser cart and selected dates. A new run starts with fresh data, so run it on the day of the presentation. Demo passwords are public and must only be used locally.
