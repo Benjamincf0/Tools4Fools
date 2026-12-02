@@ -1,9 +1,27 @@
 <script setup>
-import { RouterLink, useRouter } from 'vue-router'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
+
+// On tablets and phones the links collapse into a menu opened by the hamburger button.
+const menuOpen = ref(false)
+
+// Close the menu after following a link.
+watch(
+  () => route.fullPath,
+  () => (menuOpen.value = false),
+)
+
+// Esc closes the menu. Listens on the whole document because Safari doesn't focus a clicked button.
+function closeOnEscape(event) {
+  if (event.key === 'Escape') menuOpen.value = false
+}
+onMounted(() => document.addEventListener('keydown', closeOnEscape))
+onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
 
 // Links shown to each role. Pages for other roles can add their own entries here.
 const ROLE_LINKS = [
@@ -24,30 +42,44 @@ async function logOut() {
   <header class="app-header">
     <RouterLink class="brand" :to="{ name: 'home' }">Hardware Store</RouterLink>
 
-    <nav aria-label="Main">
-      <ul>
-        <li><RouterLink class="nav-link" :to="{ name: 'workshops' }">Workshops</RouterLink></li>
-        <template v-for="link in ROLE_LINKS" :key="link.label">
-          <li v-if="auth.hasRole(link.role)">
-            <RouterLink class="nav-link" :to="link.to">{{ link.label }}</RouterLink>
-          </li>
-        </template>
-      </ul>
-    </nav>
+    <!-- Only shown on narrow screens (see the media query below). -->
+    <button
+      type="button"
+      class="menu-toggle"
+      aria-controls="main-menu"
+      :aria-expanded="menuOpen"
+      @click="menuOpen = !menuOpen"
+    >
+      <span class="visually-hidden">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
+      <span class="menu-icon" aria-hidden="true"></span>
+    </button>
 
-    <div class="account">
-      <template v-if="auth.account">
-        <span class="muted">Signed in as {{ auth.account.username }}</span>
-        <button
-          type="button"
-          class="button button-secondary button-small"
-          :disabled="auth.loading"
-          @click="logOut"
-        >
-          {{ auth.loading ? 'Logging out…' : 'Log out' }}
-        </button>
-      </template>
-      <RouterLink v-else class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+    <div id="main-menu" class="menu" :class="{ open: menuOpen }">
+      <nav aria-label="Main">
+        <ul>
+          <li><RouterLink class="nav-link" :to="{ name: 'workshops' }">Workshops</RouterLink></li>
+          <template v-for="link in ROLE_LINKS" :key="link.label">
+            <li v-if="auth.hasRole(link.role)">
+              <RouterLink class="nav-link" :to="link.to">{{ link.label }}</RouterLink>
+            </li>
+          </template>
+        </ul>
+      </nav>
+
+      <div class="account">
+        <template v-if="auth.account">
+          <span class="muted">Signed in as {{ auth.account.username }}</span>
+          <button
+            type="button"
+            class="button button-secondary button-small"
+            :disabled="auth.loading"
+            @click="logOut"
+          >
+            {{ auth.loading ? 'Logging out…' : 'Log out' }}
+          </button>
+        </template>
+        <RouterLink v-else class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+      </div>
     </div>
   </header>
 </template>
@@ -85,8 +117,98 @@ async function logOut() {
   white-space: nowrap;
 }
 
+/* The links and account controls; a dropdown panel on narrow screens. */
+.menu {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
 nav {
   flex: 1;
+}
+
+.menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--color-on-primary) 55%, transparent);
+  border-radius: 0.2rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Three bars: the span is the middle one, its ::before and ::after the others. */
+.menu-icon,
+.menu-icon::before,
+.menu-icon::after {
+  position: relative;
+  display: block;
+  width: 1.3rem;
+  height: 2px;
+  background: var(--color-on-primary);
+  transition: transform 0.15s ease;
+}
+
+.menu-icon::before,
+.menu-icon::after {
+  position: absolute;
+  content: '';
+}
+
+.menu-icon::before {
+  top: -0.4rem;
+}
+
+.menu-icon::after {
+  top: 0.4rem;
+}
+
+/* Turns the bars into an X while the menu is open. */
+.menu-toggle[aria-expanded='true'] .menu-icon {
+  background: transparent;
+}
+
+.menu-toggle[aria-expanded='true'] .menu-icon::before {
+  transform: translateY(0.4rem) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded='true'] .menu-icon::after {
+  transform: translateY(-0.4rem) rotate(-45deg);
+}
+
+/* Tablets and phones: hide the links behind the hamburger button. */
+@media (max-width: 1024px) {
+  .menu-toggle {
+    display: flex;
+  }
+
+  .menu {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 0.5rem;
+  }
+
+  .menu.open {
+    display: flex;
+  }
+
+  nav ul {
+    flex-direction: column;
+  }
+
+  .account {
+    justify-content: space-between;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--color-on-primary) 30%, transparent);
+  }
 }
 
 nav ul {
@@ -159,6 +281,7 @@ nav ul {
 }
 
 .brand:focus-visible,
+.menu-toggle:focus-visible,
 .nav-link:not(.router-link-active):focus-visible {
   outline-color: var(--color-on-primary);
 }
