@@ -2,8 +2,10 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
+import { useCartStore } from '../../stores/cart'
 
 const auth = useAuthStore()
+const cart = useCartStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -57,12 +59,18 @@ async function logOut() {
     <div id="main-menu" class="menu" :class="{ open: menuOpen }">
       <nav aria-label="Main">
         <ul>
+          <li><RouterLink class="nav-link" :to="{ name: 'tools' }">Tools</RouterLink></li>
           <li><RouterLink class="nav-link" :to="{ name: 'workshops' }">Workshops</RouterLink></li>
           <template v-for="link in ROLE_LINKS" :key="link.label">
             <li v-if="auth.hasRole(link.role)">
               <RouterLink class="nav-link" :to="link.to">{{ link.label }}</RouterLink>
             </li>
           </template>
+          <li v-if="cart.canUse">
+            <RouterLink class="nav-link" :to="{ name: 'cart' }">
+              Cart ({{ cart.totalQuantity }})
+            </RouterLink>
+          </li>
         </ul>
       </nav>
 

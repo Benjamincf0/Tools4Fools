@@ -37,8 +37,7 @@ export async function readJson(response) {
 // Spring Security rejects these without a token, so a fresh one is fetched first
 // (login rotates it, so it can't be cached).
 export async function apiSend(path, method, body) {
-  const csrf = await readJson(await apiFetch('/auth/csrf'))
-  const headers = { [csrf.headerName]: csrf.token }
+  const headers = await csrfHeaders()
 
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -49,6 +48,17 @@ export async function apiSend(path, method, body) {
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+}
+
+// POSTs a FormData body, e.g. a file upload, with the CSRF token. No Content-Type is set:
+// the browser adds multipart/form-data with the boundary it chose.
+export async function apiSendForm(path, formData) {
+  return apiFetch(path, { method: 'POST', headers: await csrfHeaders(), body: formData })
+}
+
+async function csrfHeaders() {
+  const csrf = await readJson(await apiFetch('/auth/csrf'))
+  return { [csrf.headerName]: csrf.token }
 }
 
 // Turns a network failure (backend not running) into the same kind of error as a failed request.

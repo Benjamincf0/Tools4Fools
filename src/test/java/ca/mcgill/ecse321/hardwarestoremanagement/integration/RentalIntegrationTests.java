@@ -167,6 +167,57 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(List.of("Rental " + UNKNOWN_ID + " not found"), response.getBody().getErrors());
   }
 
+  // Tool type availability (GET /tool-types/{id}/availability), which is public, so these send no login
+
+  private String availabilityUrl(int toolTypeId, Object startDate, Object endDate) {
+    return "/tool-types/" + toolTypeId + "/availability?startDate=" + startDate + "&endDate=" + endDate;
+  }
+
+  @Test
+  public void testToolTypeAvailability() {
+    // Arrange: one of the two drills is reserved from START to END
+    Rental booked = rentalRepository.save(new Rental(START, END, null, null));
+    toolReservationRepository.save(new ToolReservation(drill, booked));
+    String url = availabilityUrl(drill.getType().getId(), START, END);
+
+    // Act
+    ResponseEntity<Boolean> defaultQuantity = client.getForEntity(url, Boolean.class);
+    ResponseEntity<Boolean> two = client.getForEntity(url + "&quantity=2", Boolean.class);
+    ResponseEntity<Boolean> twoLater = client.getForEntity(
+        availabilityUrl(drill.getType().getId(), TODAY.plusDays(5), TODAY.plusDays(6)) + "&quantity=2", Boolean.class);
+
+    // Assert
+    assertEquals(HttpStatus.OK, defaultQuantity.getStatusCode());
+    assertEquals(true, defaultQuantity.getBody());
+    assertEquals(HttpStatus.OK, two.getStatusCode());
+    assertEquals(false, two.getBody());
+    assertEquals(true, twoLater.getBody());
+  }
+
+  @Test
+  public void testToolTypeAvailabilityInvalidRequest() {
+    int id = drill.getType().getId();
+
+    ResponseEntity<ErrorResponseDto> reversed = client.getForEntity(availabilityUrl(id, END, START), ErrorResponseDto.class);
+    ResponseEntity<ErrorResponseDto> noQuantity =
+        client.getForEntity(availabilityUrl(id, START, END) + "&quantity=0", ErrorResponseDto.class);
+    ResponseEntity<String> missingDates = client.getForEntity("/tool-types/" + id + "/availability", String.class);
+
+    assertEquals(HttpStatus.BAD_REQUEST, reversed.getStatusCode());
+    assertEquals(List.of("End date cannot be before the start date"), reversed.getBody().getErrors());
+    assertEquals(HttpStatus.BAD_REQUEST, noQuantity.getStatusCode());
+    assertEquals(List.of("Quantity must be at least 1"), noQuantity.getBody().getErrors());
+    assertEquals(HttpStatus.BAD_REQUEST, missingDates.getStatusCode());
+  }
+
+  @Test
+  public void testToolTypeAvailabilityNotFound() {
+    ResponseEntity<ErrorResponseDto> response =
+        client.getForEntity(availabilityUrl(UNKNOWN_ID, START, END), ErrorResponseDto.class);
+
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+  }
+
   // Rental list (GET /rentals)
 
   private ResponseEntity<RentalResponseDto[]> listRentals(String query) {

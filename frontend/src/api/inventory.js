@@ -1,4 +1,4 @@
-import { apiFetch, apiSend, readJson } from '../api.js'
+import { apiFetch, apiSend, apiSendForm, readJson } from '../api.js'
 
 // Tool types (/tool-types)
 
@@ -6,7 +6,7 @@ export async function getToolTypes() {
   return readJson(await apiFetch('/tool-types'))
 }
 
-// toolType: { name, dailyRate, requiresCertification }
+// toolType: { name, dailyRate, requiresCertification, category, description }
 export async function createToolType(toolType) {
   return readJson(await apiSend('/tool-types', 'POST', toolType))
 }
@@ -19,6 +19,12 @@ export async function deleteToolType(id) {
   return readJson(await apiSend(`/tool-types/${id}`, 'DELETE'))
 }
 
+// file: a File from an <input type="file">. Returns the updated tool type, with its imageName.
+export async function uploadToolTypeImage(id, file) {
+  const form = new FormData()
+  form.append('file', file)
+  return readJson(await apiSendForm(`/tool-types/${id}/image`, form))
+}
 // Tools (/tools)
 
 export async function getTools() {

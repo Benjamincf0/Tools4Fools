@@ -137,7 +137,32 @@ public class RentalService {
         request.endDate(), basePrice(toolType, request.quantity(), days), pricing.amount());
   }
 
-  private List<Tool> findAvailableTools(ToolType toolType, int quantity, Date startDate, Date endDate) {
+  /**
+   * Whether enough tools of this type can be rented for the whole period, using the same search as renting them.
+   *
+   * @throws HardwareStoreException 400 if the quantity or dates are invalid, 404 if the tool type does not exist
+   */
+  @Transactional(readOnly = true)
+  public boolean isToolTypeAvailable(Integer toolTypeId, Integer quantity, Date startDate, Date endDate) {
+    validateBooking(quantity, startDate, endDate);
+    ToolType toolType = findToolType(toolTypeId);
+    try {
+      findAvailableTools(toolType, quantity, startDate, endDate);
+      return true;
+    } catch (HardwareStoreException e) {
+      if (e.getStatus() != HttpStatus.CONFLICT) {
+        throw e;
+      }
+      return false;
+    }
+  }
+
+  /**
+   * Picks the tools of this type to rent.
+   *
+   * @throws HardwareStoreException 409 if fewer than quantity are available for the whole period
+   */
+  public List<Tool> findAvailableTools(ToolType toolType, int quantity, Date startDate, Date endDate) {
     List<Tool> tools = new ArrayList<>();
     for (Tool tool : toolRepository.findAll()) {
       if (tools.size() == quantity) {

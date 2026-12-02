@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @SpringBootTest
 public class ToolTypeRepositoryTests {
@@ -38,5 +39,20 @@ public class ToolTypeRepositoryTests {
     assertEquals("Drill", drillFromDB.getName());
     assertEquals(24.99, drillFromDB.getDailyRate());
     assertEquals(true, drillFromDB.getRequiresCertification());
+    assertNull(drillFromDB.getDescription());
+  }
+
+  @Test
+  public void testLongDescriptionKeepsNewlines() {
+    // Arrange: longer than a default 255-character column
+    String description = "Cordless drill.\n\n" + "Includes two batteries.\n".repeat(20);
+    ToolType drill = new ToolType("Drill", 24.99, true);
+    drill.setDescription(description);
+
+    // Act
+    drill = repository.save(drill);
+
+    // Assert
+    assertEquals(description, repository.findToolTypeById(drill.getId()).getDescription());
   }
 }
