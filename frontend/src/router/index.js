@@ -47,6 +47,12 @@ const router = createRouter({
       ],
     },
     {
+      path: '/cart',
+      name: 'cart',
+      component: () => import('../views/CartView.vue'),
+      meta: { requiresRole: ['Customer', 'Employee'] },
+    },
+    {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
@@ -132,7 +138,7 @@ const router = createRouter({
   ],
 })
 
-// Pages with meta.requiresRole need a logged-in account with that role. On a page reload the
+// Pages with meta.requiresRole need a logged-in account with that role, or any role in a list. On a page reload the
 // store is empty, so the session is restored first; without one, the user is sent to log in
 // and brought back afterwards.
 router.beforeEach(async (to) => {
@@ -142,7 +148,7 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   if (!auth.account) await auth.restoreSession()
   if (!auth.account) return { name: 'login', query: { redirect: to.fullPath } }
-  return auth.hasRole(role) ? true : { name: 'home' }
+  return [role].flat().some(auth.hasRole) ? true : { name: 'home' }
 })
 
 export default router

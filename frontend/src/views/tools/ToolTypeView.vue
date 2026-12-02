@@ -11,10 +11,15 @@ import {
   isToolTypeAvailable,
   toolTypeImageUrl,
 } from '../../services/tools'
+import { getQuote } from '../../services/rentals'
+import { useAuthStore } from '../../stores/auth'
+import { useCartStore } from '../../stores/cart'
 import { useRentalDatesStore } from '../../stores/rentalDates'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const cart = useCartStore()
 const dates = useRentalDatesStore()
 
 const toolType = ref(null)
@@ -22,11 +27,48 @@ const loading = ref(true)
 const errors = ref([])
 
 const quantity = ref(1)
-const datePicker = ref(null)
 // true or false once checked for the current dates and quantity, null before that.
 const available = ref(null)
 const availabilityErrors = ref([])
+// The price for the current dates and quantity, null until it is known.
+const quote = ref(null)
+const quoteErrors = ref([])
+const adding = ref(false)
 const cartMessage = ref('')
+const cartErrors = ref([])
+
+// The same problem, e.g. a start date that is now in the past, can come back from several requests.
+const rentalErrors = computed(() => [
+  ...new Set([...availabilityErrors.value, ...quoteErrors.value, ...cartErrors.value]),
+])
+
+// Tools of this type already in the cart for overlapping dates; they can't be rented twice.
+const quantityInCart = computed(() =>
+  toolType.value && dates.hasDates
+    ? cart.quantityDuring(toolType.value.id, dates.startDate, dates.endDate)
+    : 0,
+)
+
+// Why the tool can't be added to the cart, or '' if nothing is known to prevent it.
+const cartBlockedMessage = computed(() => {
+  if (!auth.account) {
+    return dates.hasDates
+      ? 'Please log in to add to cart'
+      : 'Please log in and select dates to add to cart'
+  }
+  if (!cart.canUse) return 'Only customers or employees may add tools to cart'
+  if (!dates.hasDates) return 'Please select dates to add to cart'
+  if (available.value === false) {
+    return quantityInCart.value
+      ? `Unavailable during selected dates (${quantityInCart.value} already in your cart)`
+      : 'Unavailable during selected dates'
+  }
+  return ''
+})
+
+const canAddToCart = computed(
+  () => !cartBlockedMessage.value && available.value === true && !adding.value,
+)
 
 // Tools > Category > #id. Until the tool type loads, only the Tools link is known.
 const breadcrumbs = computed(() => {
@@ -57,13 +99,14 @@ async function loadToolType() {
   }
 }
 
-// Runs when the tool type loads and whenever the dates or the quantity change.
+const rentalInputs = [toolType, () => dates.startDate, () => dates.endDate, quantity]
+
+// Runs when the tool type loads and whenever the dates, the quantity or the cart change.
 let latestCheck = 0
-watch([toolType, () => dates.startDate, () => dates.endDate, quantity], async () => {
+watch([...rentalInputs, quantityInCart], async () => {
   const check = ++latestCheck
   available.value = null
   availabilityErrors.value = []
-  cartMessage.value = ''
   if (!toolType.value || !dates.hasDates) return
 
   try {
@@ -71,12 +114,35 @@ watch([toolType, () => dates.startDate, () => dates.endDate, quantity], async ()
       toolType.value.id,
       dates.startDate,
       dates.endDate,
-      quantity.value,
+      quantity.value + quantityInCart.value,
     )
     // Ignore an answer for dates or a quantity that have changed since.
     if (check === latestCheck) available.value = result
   } catch (error) {
     if (check === latestCheck) availabilityErrors.value = error.messages ?? [error.message]
+  }
+})
+
+// Only customers and employees can get a quote, so this also runs when the login is restored.
+let latestQuote = 0
+watch([...rentalInputs, () => cart.canUse], async () => {
+  const request = ++latestQuote
+  quote.value = null
+  quoteErrors.value = []
+  cartMessage.value = ''
+  cartErrors.value = []
+  if (!toolType.value || !dates.hasDates || !cart.canUse) return
+
+  try {
+    const result = await getQuote({
+      toolTypeId: toolType.value.id,
+      quantity: quantity.value,
+      startDate: dates.startDate,
+      endDate: dates.endDate,
+    })
+    if (request === latestQuote) quote.value = result
+  } catch (error) {
+    if (request === latestQuote) quoteErrors.value = error.messages ?? [error.message]
   }
 })
 
@@ -87,9 +153,27 @@ function typeQuantity(event) {
   event.target.value = quantity.value
 }
 
-// TODO: add the tool type, dates and quantity to the cart once there is one.
-function addToCart() {
-  cartMessage.value = 'The cart is not available yet, so nothing was added.'
+// Adding the same tool type and dates again raises the quantity of the entry already in the cart, which
+// needs its own quote: a bulk discount can make the new price differ from the two prices added together.
+async function addToCart() {
+  const { startDate, endDate } = dates
+  const toolTypeId = toolType.value.id
+  const added = quantity.value
+  const total = added + (cart.find(toolTypeId, startDate, endDate)?.quantity ?? 0)
+
+  adding.value = true
+  cartMessage.value = ''
+  cartErrors.value = []
+  try {
+    const rental = { toolTypeId, quantity: total, startDate, endDate }
+    const { amount } = await getQuote(rental)
+    cart.setEntry({ ...rental, price: amount })
+    cartMessage.value = `Added ${added} to your cart.`
+  } catch (error) {
+    cartErrors.value = error.messages ?? [error.message]
+  } finally {
+    adding.value = false
+  }
 }
 
 onMounted(loadToolType)
@@ -119,7 +203,7 @@ onMounted(loadToolType)
 
           <div class="option">
             <p><strong>Dates Selected:</strong> {{ dates.label || 'None' }}</p>
-            <RentalDatePicker ref="datePicker" text />
+            <RentalDatePicker text />
           </div>
 
           <div class="option">
@@ -153,16 +237,30 @@ onMounted(loadToolType)
             </div>
           </div>
 
-          <ErrorMessage :messages="availabilityErrors" />
+          <div v-if="cart.canUse && dates.hasDates && !quoteErrors.length">
+            <p>
+              <strong>Total Rental Price:</strong>
+              {{ quote ? `$${quote.amount.toFixed(2)}` : 'Calculating…' }}
+            </p>
+            <p v-if="quote?.discountIds.length"><strong>Discount has been applied</strong></p>
+          </div>
 
-          <button v-if="!dates.hasDates" type="button" class="button" @click="datePicker.open()">
-            Choose Dates to Rent
-          </button>
-          <!-- Disabled until the check says the tools are available. -->
-          <button v-else type="button" class="button" :disabled="!available" @click="addToCart">
-            {{ available === false ? 'Unavailable' : 'Add to Cart' }}
-          </button>
-          <p v-if="cartMessage" class="muted" role="status">{{ cartMessage }}</p>
+          <ErrorMessage :messages="rentalErrors" />
+
+          <div class="add-to-cart">
+            <p v-if="cartBlockedMessage" id="cart-blocked">{{ cartBlockedMessage }}</p>
+            <!-- Disabled until the check says the tools are available. -->
+            <button
+              type="button"
+              class="button"
+              :disabled="!canAddToCart"
+              :aria-describedby="cartBlockedMessage ? 'cart-blocked' : undefined"
+              @click="addToCart"
+            >
+              Add to Cart
+            </button>
+            <p v-if="cartMessage" class="muted" role="status">{{ cartMessage }}</p>
+          </div>
         </section>
       </div>
 
@@ -218,6 +316,15 @@ onMounted(loadToolType)
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+  text-align: center;
+}
+
+.add-to-cart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
   text-align: center;
 }
 

@@ -1,8 +1,10 @@
 <script setup>
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
+import { useCartStore } from '../../stores/cart'
 
 const auth = useAuthStore()
+const cart = useCartStore()
 const router = useRouter()
 
 // Links shown to each role. Pages for other roles can add their own entries here.
@@ -32,6 +34,11 @@ async function logOut() {
             <RouterLink class="nav-link" :to="link.to">{{ link.label }}</RouterLink>
           </li>
         </template>
+        <li v-if="cart.canUse">
+          <RouterLink class="nav-link" :to="{ name: 'cart' }">
+            Cart ({{ cart.totalQuantity }})
+          </RouterLink>
+        </li>
       </ul>
     </nav>
 

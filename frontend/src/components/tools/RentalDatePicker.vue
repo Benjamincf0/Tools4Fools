@@ -34,9 +34,6 @@ function save() {
   dates.setDates(start.value, end.value)
   dialog.value.close()
 }
-
-// Lets a page open the dialog from its own button.
-defineExpose({ open })
 </script>
 
 <template>
@@ -85,7 +82,7 @@ defineExpose({ open })
   padding: 0.6rem 1.1rem;
   border: 0;
   border-radius: 4px;
-  background: var(--color-primary-hover);
+  background: var(--color-primary);
   color: var(--color-on-primary);
   font: inherit;
   font-weight: 600;
@@ -93,7 +90,7 @@ defineExpose({ open })
 }
 
 .date-button:hover {
-  background: var(--color-primary);
+  background: var(--color-primary-hover);
 }
 
 .text-button {
