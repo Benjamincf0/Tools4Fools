@@ -455,7 +455,9 @@ select {
   gap: 0.5rem;
 }
 
+/* On its own line, below the section heading. */
 .add-button {
+  display: block;
   margin-bottom: 1.25rem;
 }
 
