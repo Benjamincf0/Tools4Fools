@@ -46,6 +46,7 @@ async function logOut() {
     <div class="account">
       <template v-if="auth.account">
         <span class="muted">Signed in as {{ auth.account.username }}</span>
+        <RouterLink class="button button-secondary button-small" :to="{ name: 'account' }">Profile</RouterLink>
         <button
           type="button"
           class="button button-secondary button-small"
