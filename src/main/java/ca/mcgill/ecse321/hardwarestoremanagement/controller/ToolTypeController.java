@@ -41,7 +41,8 @@ public class ToolTypeController {
     public ToolTypeResponseDto create(@RequestBody ToolTypeRequestDto req, Principal principal) {
         return new ToolTypeResponseDto(
                 service.createToolType(
-                        req.name(), req.dailyRate(), req.requiresCertification(), req.category(), principal.getName()));
+                        req.name(), req.dailyRate(), req.requiresCertification(), req.category(), req.description(),
+                        principal.getName()));
     }
 
     @PutMapping("/{id}")
@@ -49,7 +50,8 @@ public class ToolTypeController {
     public ToolTypeResponseDto update(@RequestBody ToolTypeRequestDto req, @PathVariable int id, Principal principal) {
         return new ToolTypeResponseDto(
             service.updateToolType(
-                id, req.name(), req.dailyRate(), req.requiresCertification(), req.category(), principal.getName())
+                id, req.name(), req.dailyRate(), req.requiresCertification(), req.category(), req.description(),
+                principal.getName())
         );
     }
 

@@ -63,6 +63,7 @@ class ToolType {
   double dailyRate;
   boolean requiresCertification;
   ToolCategory category;
+  String description;
 }
 
 class ToolNote {

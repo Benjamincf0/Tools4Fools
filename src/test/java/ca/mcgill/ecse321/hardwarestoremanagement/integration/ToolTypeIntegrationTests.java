@@ -89,7 +89,8 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
   @Test
   public void testCreateToolType() {
     // Arrange
-    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, true, ToolCategory.POWER_TOOLS);
+    String description = "Cordless drill.\n\nIncludes two batteries.";
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, true, ToolCategory.POWER_TOOLS, description);
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response =
@@ -105,7 +106,24 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(true, body.requiresCertification());
     assertEquals(ToolCategory.POWER_TOOLS, body.category());
     assertNull(body.imageName());
-    assertEquals(ToolCategory.POWER_TOOLS, toolTypeRepo.findToolTypeById(body.id()).getCategory());
+    assertEquals(description, body.description());
+    ToolType saved = toolTypeRepo.findToolTypeById(body.id());
+    assertEquals(ToolCategory.POWER_TOOLS, saved.getCategory());
+    assertEquals(description, saved.getDescription());
+  }
+
+  @Test
+  public void testCreateToolTypeDescriptionTooLong() {
+    // Arrange
+    ToolTypeRequestDto request = new ToolTypeRequestDto("Drill", 20.0, false, null, "a".repeat(2001));
+
+    // Act
+    ResponseEntity<ErrorResponseDto> response = sendAsManager(HttpMethod.POST, "/tool-types", request, ErrorResponseDto.class);
+
+    // Assert
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals(List.of("Description must be 2000 characters or fewer."), response.getBody().getErrors());
+    assertEquals(0, toolTypeRepo.count());
   }
 
   @Test
@@ -237,7 +255,8 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
   public void testUpdateToolType() {
     // Arrange
     int id = existingToolType("Drill");
-    ToolTypeRequestDto request = new ToolTypeRequestDto("Hammer Drill", 35.0, true, ToolCategory.POWER_TOOLS);
+    ToolTypeRequestDto request =
+        new ToolTypeRequestDto("Hammer Drill", 35.0, true, ToolCategory.POWER_TOOLS, "For concrete.\nCorded.");
 
     // Act
     ResponseEntity<ToolTypeResponseDto> response = sendAsManager(HttpMethod.PUT, "/tool-types/" + id, request, ToolTypeResponseDto.class);
@@ -252,6 +271,7 @@ public class ToolTypeIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(35.0, saved.getDailyRate());
     assertEquals(true, saved.getRequiresCertification());
     assertEquals(ToolCategory.POWER_TOOLS, saved.getCategory());
+    assertEquals("For concrete.\nCorded.", saved.getDescription());
   }
 
   @Test

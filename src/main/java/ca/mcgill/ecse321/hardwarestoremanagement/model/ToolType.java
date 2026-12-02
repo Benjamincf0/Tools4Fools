@@ -1,5 +1,5 @@
 /*PLEASE DO NOT EDIT THIS CODE*/
-/*This code was generated using the UMPLE 1.38.0.9133.d14064fcc modeling language!*/
+/*This code was generated using the UMPLE 1.38.0.9138.a49b0ba93 modeling language!*/
 
 package ca.mcgill.ecse321.hardwarestoremanagement.model;
 
@@ -32,24 +32,28 @@ public class ToolType
   @Column(nullable = false)
   @org.hibernate.annotations.ColumnDefault("'OTHER'")
   private ToolCategory category = ToolCategory.OTHER;
+  // Plain text that can contain newlines, so it needs more than the default 255 characters. Null when there is none.
+  @Column(columnDefinition = "text")
+  private String description;
 
   //------------------------
   // CONSTRUCTOR
   //------------------------
 
-  public ToolType(String aName, String aImageLocation, double aDailyRate, boolean aRequiresCertification, ToolCategory aCategory)
+  public ToolType(String aName, String aImageLocation, double aDailyRate, boolean aRequiresCertification, ToolCategory aCategory, String aDescription)
   {
     name = aName;
     imageLocation = aImageLocation;
     dailyRate = aDailyRate;
     requiresCertification = aRequiresCertification;
     category = aCategory;
+    description = aDescription;
   }
 
-  // Shorthand for a tool type with no image in the OTHER category.
+  // Shorthand for a tool type with no image or description in the OTHER category.
   public ToolType(String aName, double aDailyRate, boolean aRequiresCertification)
   {
-    this(aName, null, aDailyRate, aRequiresCertification, ToolCategory.OTHER);
+    this(aName, null, aDailyRate, aRequiresCertification, ToolCategory.OTHER, null);
   }
 
   public ToolType() {}
@@ -106,6 +110,14 @@ public class ToolType
     return wasSet;
   }
 
+  public boolean setDescription(String aDescription)
+  {
+    boolean wasSet = false;
+    description = aDescription;
+    wasSet = true;
+    return wasSet;
+  }
+
   public int getId()
   {
     return id;
@@ -136,6 +148,11 @@ public class ToolType
     return category;
   }
 
+  public String getDescription()
+  {
+    return description;
+  }
+
   public void delete()
   {}
 
@@ -147,7 +164,8 @@ public class ToolType
             "name" + ":" + getName()+ "," +
             "imageLocation" + ":" + getImageLocation()+ "," +
             "dailyRate" + ":" + getDailyRate()+ "," +
-            "requiresCertification" + ":" + getRequiresCertification()+ "]" + System.getProperties().getProperty("line.separator") +
+            "requiresCertification" + ":" + getRequiresCertification()+ "," +
+            "description" + ":" + getDescription()+ "]" + System.getProperties().getProperty("line.separator") +
             "  " + "category" + "=" + (getCategory() != null ? !getCategory().equals(this)  ? getCategory().toString().replaceAll("  ","    ") : "this" : "null");
   }
 }

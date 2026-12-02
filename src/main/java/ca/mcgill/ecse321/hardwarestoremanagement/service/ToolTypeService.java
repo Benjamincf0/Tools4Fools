@@ -34,42 +34,58 @@ public class ToolTypeService {
     @Autowired
     private ImageStorageService imageStorageService;
 
-    private void validateToolType(String name, double dailyRate) {
+    public static final int MAX_DESCRIPTION_LENGTH = 2000;
+
+    private void validateToolType(String name, double dailyRate, String description) {
         if (name == null || name.isEmpty())
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Name is required.");
         if (dailyRate <= 0)
             throw new HardwareStoreException(HttpStatus.BAD_REQUEST, "Daily rate must be positive.");
+        if (description != null && description.length() > MAX_DESCRIPTION_LENGTH)
+            throw new HardwareStoreException(HttpStatus.BAD_REQUEST,
+                "Description must be " + MAX_DESCRIPTION_LENGTH + " characters or fewer.");
+    }
+
+    /** Stores a blank description as null, so there is only one way to have no description. */
+    private static String blankToNull(String description) {
+        return description == null || description.isBlank() ? null : description;
     }
 
     /**
-     * Creates a tool type. Only managers can do this. A null category means {@link ToolCategory#OTHER}.
+     * Creates a tool type. Only managers can do this. A null category means {@link ToolCategory#OTHER}, and a
+     * null or blank description means none. Newlines in the description are kept.
      *
-     * @throws HardwareStoreException 403 if the user is not a manager, 400 if the name is empty or the daily
-     *                                rate is not positive, 409 if a tool type with this name already exists
+     * @throws HardwareStoreException 403 if the user is not a manager, 400 if the name is empty, the daily rate
+     *                                is not positive or the description is too long, 409 if a tool type with
+     *                                this name already exists
      */
     @Transactional
     public ToolType createToolType(
-            String name, double dailyRate, boolean requiresCert, ToolCategory category, String username) {
+            String name, double dailyRate, boolean requiresCert, ToolCategory category, String description,
+            String username) {
         managerService.findManager(username);
-        validateToolType(name, dailyRate);
+        validateToolType(name, dailyRate, description);
         if (toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
         ToolCategory chosen = category == null ? ToolCategory.OTHER : category;
-        return toolTypeRepo.save(new ToolType(name, null, dailyRate, requiresCert, chosen));
+        return toolTypeRepo.save(
+            new ToolType(name, null, dailyRate, requiresCert, chosen, blankToNull(description)));
     }
 
     /**
-     * Updates the name, daily rate, certification requirement and category of a tool type. Only managers can
-     * do this. A null category leaves the current category unchanged.
+     * Updates the name, daily rate, certification requirement, category and description of a tool type. Only
+     * managers can do this. A null category or description leaves the current one unchanged, and a blank
+     * description removes it.
      *
      * @throws HardwareStoreException 403 if the user is not a manager, 400 if the data is invalid, 404 if the
      *                                tool type does not exist, 409 if another tool type already has this name
      */
     @Transactional
     public ToolType updateToolType(
-            int id, String name, double dailyRate, boolean requiresCert, ToolCategory category, String username) {
+            int id, String name, double dailyRate, boolean requiresCert, ToolCategory category, String description,
+            String username) {
         managerService.findManager(username);
-        validateToolType(name, dailyRate);
+        validateToolType(name, dailyRate, description);
         ToolType updatedToolType = getToolType(id);
         if (!updatedToolType.getName().equals(name) && toolTypeRepo.existsByName(name))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type already exists.");
@@ -78,6 +94,8 @@ public class ToolTypeService {
         updatedToolType.setRequiresCertification(requiresCert);
         if (category != null)
             updatedToolType.setCategory(category);
+        if (description != null)
+            updatedToolType.setDescription(blankToNull(description));
         return toolTypeRepo.save(updatedToolType);
     }
 
