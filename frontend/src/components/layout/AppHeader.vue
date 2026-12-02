@@ -71,7 +71,7 @@ async function logOut() {
           </template>
           <li v-if="cart.canUse">
             <RouterLink class="nav-link" :to="{ name: 'cart' }">
-              Cart ({{ cart.totalQuantity }})
+              Cart ({{ cart.entries.length }})
             </RouterLink>
           </li>
         </ul>

@@ -37,6 +37,12 @@ public class RentalController {
     return rentalService.quote(actorId(session), request);
   }
 
+  /** Whether the logged-in customer or employee has the certificate this tool type needs, if it needs one. */
+  @GetMapping("/certification")
+  public boolean hasRequiredCertificate(HttpSession session, @RequestParam("toolTypeId") int toolTypeId) {
+    return rentalService.hasRequiredCertificate(actorId(session), toolTypeId);
+  }
+
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public RentalDtos.Created create(HttpSession session, @Valid @RequestBody RentalDtos.CreateRequest request) {
