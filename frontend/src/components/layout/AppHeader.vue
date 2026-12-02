@@ -25,7 +25,9 @@ async function logOut() {
 
 <template>
   <header class="app-header">
-    <RouterLink class="brand" :to="{ name: 'home' }">Hardware Store</RouterLink>
+    <RouterLink class="brand" :to="{ name: 'home' }" aria-label="Tools4Fools home">
+      <img src="../../assets/tools4fools-logo.png" alt="Tools4Fools" />
+    </RouterLink>
 
     <nav aria-label="Main">
       <ul>
@@ -47,7 +49,9 @@ async function logOut() {
     <div class="account">
       <template v-if="auth.account">
         <span class="muted">Signed in as {{ auth.account.username }}</span>
-        <RouterLink class="button button-secondary button-small" :to="{ name: 'account' }">Profile</RouterLink>
+        <RouterLink class="button button-secondary button-small" :to="{ name: 'account' }"
+          >Profile</RouterLink
+        >
         <button
           type="button"
           class="button button-secondary button-small"
@@ -59,7 +63,9 @@ async function logOut() {
       </template>
       <template v-else>
         <RouterLink class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
-        <RouterLink class="button button-small account-signup" :to="{ name: 'signup' }">Sign up</RouterLink>
+        <RouterLink class="button button-small account-signup" :to="{ name: 'signup' }"
+          >Sign up</RouterLink
+        >
       </template>
     </div>
   </header>
@@ -88,14 +94,17 @@ async function logOut() {
 }
 
 .brand {
-  color: var(--color-on-primary);
-  font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
-  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
-  font-weight: 400;
-  letter-spacing: 0.065em;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.brand img {
+  display: block;
+  width: clamp(9rem, 18vw, 12rem);
+  height: auto;
+  filter: grayscale(1) contrast(5);
+  mix-blend-mode: screen;
 }
 
 nav {
