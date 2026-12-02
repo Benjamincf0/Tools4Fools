@@ -143,7 +143,7 @@ async function main() {
   await finished(launch(process.execPath, ['demo/seed.mjs'], { env: { ...process.env, DEMO_API_BASE: base } }), 'Seeding demo data')
 
   console.log('Starting frontend…')
-  const viteEnv = { ...process.env, DEMO_BACKEND_URL: base }
+  const viteEnv = { ...process.env, DEMO_BACKEND_URL: base, VITE_DEMO_RUN_ID: dbName }
   const vite = launch('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(frontendPort), '--strictPort'], { cwd: frontend, env: viteEnv })
   vite.once('exit', (code) => { if (!stopping) { console.error(`Frontend stopped (${code}).`); stop(); process.exitCode = 1 } })
   backend.once('exit', (code) => { if (!stopping) { console.error(`Backend stopped (${code}).`); stop(); process.exitCode = 1 } })

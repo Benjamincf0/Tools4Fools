@@ -2,7 +2,8 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { formatDateRange, today } from '../utils/dates'
 
-const STORAGE_KEY = 'rentalDates'
+const demoPrefix = import.meta.env.VITE_DEMO_RUN_ID ? `demo:${import.meta.env.VITE_DEMO_RUN_ID}:` : ''
+const STORAGE_KEY = `${demoPrefix}rentalDates`
 
 // The saved dates, or null if there are none, they are unreadable, or the rental would start in the past.
 function readSavedDates() {

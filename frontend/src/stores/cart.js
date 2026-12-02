@@ -3,7 +3,8 @@ import { defineStore } from 'pinia'
 import { today } from '../utils/dates'
 import { useAuthStore } from './auth'
 
-const storageKey = (accountId) => `cart:${accountId}`
+const demoPrefix = import.meta.env.VITE_DEMO_RUN_ID ? `demo:${import.meta.env.VITE_DEMO_RUN_ID}:` : ''
+const storageKey = (accountId) => `${demoPrefix}cart:${accountId}`
 
 // The account's saved entries, without rentals that would now start in the past.
 function readCart(accountId) {
