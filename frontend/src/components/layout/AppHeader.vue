@@ -55,7 +55,10 @@ async function logOut() {
           {{ auth.loading ? 'Logging out…' : 'Log out' }}
         </button>
       </template>
-      <RouterLink v-else class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+      <template v-else>
+        <RouterLink class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+        <RouterLink class="button button-small account-signup" :to="{ name: 'signup' }">Sign up</RouterLink>
+      </template>
     </div>
   </header>
 </template>
@@ -162,6 +165,11 @@ nav ul {
 }
 
 .account .button:hover:not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.account .account-signup {
   background: var(--color-surface);
   color: var(--color-primary);
 }
