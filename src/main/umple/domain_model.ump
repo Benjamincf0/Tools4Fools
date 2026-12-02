@@ -77,6 +77,22 @@ association {
   0..* Tool -> 1 ToolType type;
 }
 
+// A customer's 1-5 star review of a tool type they rented, with an optional comment. One per customer per tool type.
+class ToolTypeReview {
+  int id;
+  int rating;
+  String comment;
+  Date date;
+}
+
+association {
+  0..* ToolTypeReview reviews -> 1 Customer author;
+}
+
+association {
+  0..* ToolTypeReview reviews -> 1 ToolType toolType;
+}
+
 association {
   1 Tool <@>- 0..* ToolNote note;
 }
