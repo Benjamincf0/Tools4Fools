@@ -22,6 +22,20 @@ export function getQuote(body) {
   return apiPost('/rentals/quote', body)
 }
 
+// true if the logged-in customer or employee has the certificate this tool type needs, or it needs none.
+export function hasRequiredCertificate(toolTypeId) {
+  return apiGet(`/rentals/certification?toolTypeId=${toolTypeId}`)
+}
+
+// Reserves the tools and charges the customer in one step, so a failed payment rents nothing.
+// rental: {toolTypeId, quantity, startDate, endDate}
+// Returns {rentalId, paymentId, toolIds, startDate, endDate, originalPrice, amount}; amount is what was charged.
+export function createRental({ toolTypeId, quantity, startDate, endDate }) {
+  // The same token workshop registration uses; the backend's payment gateway approves it.
+  const paymentToken = 'sim-approved'
+  return apiPost('/rentals', { toolTypeId, quantity, startDate, endDate, paymentToken })
+}
+
 // body: {datePickedUp, tools: [{toolId, condition, notes}]}
 export function recordCheckout(rentalId, body) {
   return apiPost(`/rentals/${rentalId}/checkout`, body)
