@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 
 const username = ref('')
@@ -20,7 +20,8 @@ async function submitLogin() {
 }
 </script>
 <template>
-  <section class="card login-form" aria-labelledby="login-heading">
+  <section class="card" aria-labelledby="login-heading">
+    <RouterLink to="/">← Home</RouterLink>
     <h1 id="login-heading">{{ auth.account ? 'Your account' : 'Log in' }}</h1>
 
     <template v-if="auth.account">
@@ -30,75 +31,51 @@ async function submitLogin() {
       </button>
     </template>
 
-    <template v-else>
-      <p>Sign in to your hardware store account. <RouterLink to="/signup">Create an account</RouterLink></p>
+    <form v-else @submit.prevent="submitLogin">
+      <label class="form-field">
+        Username
+        <input v-model="username" name="username" type="text" autocomplete="username" required />
+      </label>
+      <label class="form-field">
+        Password
+        <input v-model="password" name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <p v-if="auth.error" class="message message-error" role="alert">{{ auth.error }}</p>
+      <button type="submit" class="button" :disabled="auth.loading">
+        {{ auth.loading ? 'Logging in…' : 'Log in' }}
+      </button>
+      <p>Don't have an account? <RouterLink to="/signup">Create an account</RouterLink></p>
+    </form>
 
-      <form @submit.prevent="submitLogin">
-        <label for="login-username">Username</label>
-        <input
-          id="login-username"
-          v-model="username"
-          name="username"
-          type="text"
-          autocomplete="username"
-          required
-        />
-
-        <label for="login-password">Password</label>
-        <input
-          id="login-password"
-          v-model="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
-
-        <button type="submit" class="button" :disabled="auth.loading">
-          {{ auth.loading ? 'Logging in…' : 'Log in' }}
-        </button>
-      </form>
-    </template>
-
-    <p v-if="auth.error" class="message message-error" role="alert">{{ auth.error }}</p>
+    <p v-if="auth.account && auth.error" class="message message-error" role="alert">{{ auth.error }}</p>
   </section>
 </template>
 
 <style scoped>
-/* Colours, borders, buttons and the error message come from the shared card, button and
-   message classes in components.css; only the login layout is defined here. */
-.login-form {
-  width: min(100%, 28rem);
-  padding: 2rem;
+/* Same layout as the sign-up page; colours and the form card come from components.css. */
+h1 {
+  margin: 1rem 0;
 }
 
-.login-form p {
-  margin: 0.5rem 0 1.5rem;
+.card > form {
+  padding: 1.5rem;
 }
 
-.login-form label {
+.form-field {
   display: block;
-  margin: 1rem 0 0.35rem;
   font-weight: 600;
 }
 
-.login-form input {
-  width: 100%;
-  padding: 0.7rem;
-  border: 1px solid var(--color-input-border);
-  border-radius: 6px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
+.form-field input {
+  display: block;
+  margin-top: 0.35rem;
 }
 
-.login-form .button {
-  width: 100%;
-  margin-top: 1.5rem;
-  padding: 0.75rem;
+form .button {
+  margin-top: 0.5rem;
 }
 
-.login-form .message {
-  margin: 1rem 0 0;
+form p {
+  margin: 1.25rem 0 0;
 }
 </style>
