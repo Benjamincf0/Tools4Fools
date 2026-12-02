@@ -91,7 +91,7 @@ function validate() {
 
 function requestBody() {
   const tools = entries.value.map(({ toolId, condition, notes, needsRepair }) =>
-    isReturn ? { toolId, condition, notes: notes.trim(), needsRepair } : { toolId, condition, notes: notes.trim() },
+    ({ toolId, condition, notes: notes.trim(), needsRepair: isReturn && needsRepair }),
   )
   return isReturn ? { dateReturned: date.value, tools } : { datePickedUp: date.value, tools }
 }
