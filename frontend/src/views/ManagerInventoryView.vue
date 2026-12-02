@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import {
   createTool,
   createToolType,
@@ -295,6 +296,15 @@ onMounted(loadInventory)
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
                 <td class="row-actions">
+                  <RouterLink
+                    class="button button-secondary button-small"
+                    :to="{
+                      name: 'tool-type',
+                      params: { category: type.category.toLowerCase(), id: type.id },
+                    }"
+                  >
+                    View<span class="visually-hidden"> {{ type.name }}</span>
+                  </RouterLink>
                   <button
                     type="button"
                     class="button button-secondary button-small"

@@ -35,6 +35,15 @@ export function listToolsForInspection() {
   return apiGet(`/tools?${INSPECTION_STATUSES.map((status) => `status=${status}`).join('&')}`)
 }
 
+export function getToolType(toolTypeId) {
+  return apiGet(`/tool-types/${toolTypeId}`)
+}
+
+// The uploaded image, or the default one when the tool type has none (imageName is null).
+export function toolTypeImageUrl(toolType) {
+  return toolType.imageName ? `/api/tool-types/${toolType.id}/image` : '/images/default.png'
+}
+
 export function getTool(toolId) {
   return apiGet(`/tools/${toolId}`)
 }
