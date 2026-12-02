@@ -20,6 +20,8 @@ const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMO
 const CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
 // Must match the backend's ImageStorageService checks: PNG only, at most 5 MB.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+// Must match the backend's ToolTypeService.MAX_DESCRIPTION_LENGTH.
+const MAX_DESCRIPTION_LENGTH = 2000
 
 const toolTypes = ref([])
 const tools = ref([])
@@ -57,7 +59,13 @@ const formStatuses = computed(() =>
 )
 
 function emptyTypeForm() {
-  return { name: '', dailyRate: 0, requiresCertification: false, category: 'OTHER' }
+  return {
+    name: '',
+    dailyRate: 0,
+    requiresCertification: false,
+    category: 'OTHER',
+    description: '',
+  }
 }
 
 function emptyToolForm() {
@@ -109,6 +117,7 @@ function editType(type) {
     dailyRate: type.dailyRate,
     requiresCertification: type.requiresCertification,
     category: type.category,
+    description: type.description ?? '', // null when there is none
   }
   savedImageName.value = type.imageName
   pickedImage.value = null
@@ -218,48 +227,65 @@ onMounted(loadInventory)
         <h2 id="types-heading">Tool types</h2>
 
         <!-- Same form for adding and editing; editingTypeId decides which. -->
-        <form @submit.prevent="saveType">
+        <form class="type-form" @submit.prevent="saveType">
           <h3>{{ editingTypeId ? 'Edit tool type' : 'Add tool type' }}</h3>
-          <label>
-            Name
-            <input v-model.trim="typeForm.name" required />
-          </label>
-          <label>
-            Daily rate ($)
-            <input v-model.number="typeForm.dailyRate" type="number" min="0" step="0.01" required />
-          </label>
-          <label>
-            Category
-            <select v-model="typeForm.category">
-              <option v-for="(text, value) in TOOL_CATEGORIES" :key="value" :value="value">
-                {{ text }}
-              </option>
-            </select>
-          </label>
-          <!-- The name is read-only: Change opens the file picker, and the file is uploaded on save. -->
-          <div class="image-field">
-            <label for="type-image-name">Image</label>
-            <div class="image-picker">
-              <input id="type-image-name" :value="imageName" readonly />
-              <button
-                type="button"
-                class="button button-secondary"
-                :disabled="busy"
-                @click="imageInput.click()"
-              >
-                Change<span class="visually-hidden"> image</span>
-              </button>
+          <div class="type-fields">
+            <label>
+              Name
+              <input v-model.trim="typeForm.name" required />
+            </label>
+            <label>
+              Daily rate ($)
+              <input
+                v-model.number="typeForm.dailyRate"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+              />
+            </label>
+            <label>
+              Category
+              <select v-model="typeForm.category">
+                <option v-for="(text, value) in TOOL_CATEGORIES" :key="value" :value="value">
+                  {{ text }}
+                </option>
+              </select>
+            </label>
+            <!-- The name is read-only: Change opens the file picker, and the file is uploaded on save. -->
+            <div class="image-field">
+              <label for="type-image-name">Image</label>
+              <div class="image-picker">
+                <input id="type-image-name" :value="imageName" readonly />
+                <button
+                  type="button"
+                  class="button button-secondary button-small"
+                  :disabled="busy"
+                  @click="imageInput.click()"
+                >
+                  Change<span class="visually-hidden"> image</span>
+                </button>
+              </div>
+              <input
+                ref="imageInput"
+                type="file"
+                accept="image/png"
+                class="visually-hidden"
+                tabindex="-1"
+                aria-hidden="true"
+                @change="pickImage"
+              />
             </div>
-            <input
-              ref="imageInput"
-              type="file"
-              accept="image/png"
-              class="visually-hidden"
-              tabindex="-1"
-              aria-hidden="true"
-              @change="pickImage"
-            />
           </div>
+          <!-- Plain text; newlines are kept and shown on the tool type's page. -->
+          <label class="description-field">
+            Description
+            <textarea
+              v-model="typeForm.description"
+              rows="5"
+              :maxlength="MAX_DESCRIPTION_LENGTH"
+            ></textarea>
+          </label>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
             Requires workshop certification
@@ -473,13 +499,47 @@ label.checkbox input {
 }
 
 input:not([type='checkbox']),
-select {
+select,
+textarea {
   padding: 0.5rem;
   border: 1px solid var(--color-input-border);
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+
+/* Wider than the other forms (components.css), so all four fields fit on one line. */
+.card:not(.login-form) > form.type-form {
+  max-width: none;
+}
+
+.type-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.4fr);
+  gap: 0.75rem 1rem;
+  width: 100%;
+}
+
+.type-fields input:not([type='file']),
+.type-fields select {
+  width: 100%;
+  min-width: 0;
+}
+
+.description-field {
+  width: 100%;
+}
+
+.description-field textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+@media (max-width: 760px) {
+  .type-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .image-field {
@@ -499,7 +559,6 @@ select {
 
 /* Read-only: shows which file will be used, but can't be typed in. */
 .image-picker input[readonly] {
-  width: 12rem;
   background: var(--color-background);
   color: var(--color-text-muted);
 }

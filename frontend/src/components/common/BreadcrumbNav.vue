@@ -22,7 +22,6 @@ defineProps({
 <style scoped>
 .breadcrumbs {
   margin-bottom: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9rem;
 }
 

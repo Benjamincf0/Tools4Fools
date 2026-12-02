@@ -2,6 +2,8 @@ package ca.mcgill.ecse321.hardwarestoremanagement.controller;
 
 import java.io.IOException;
 import java.security.Principal;
+import java.sql.Date;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeRequestDto;
 import ca.mcgill.ecse321.hardwarestoremanagement.dto.ToolTypeResponseDto;
+import ca.mcgill.ecse321.hardwarestoremanagement.service.RentalService;
 import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolTypeService;
 
 @RestController
@@ -30,6 +33,8 @@ import ca.mcgill.ecse321.hardwarestoremanagement.service.ToolTypeService;
 public class ToolTypeController {
     @Autowired
     private ToolTypeService service;
+    @Autowired
+    private RentalService rentalService;
 
     @GetMapping
     public List<ToolTypeResponseDto> getAll() {
@@ -58,6 +63,12 @@ public class ToolTypeController {
     @GetMapping("/{id}")
     public ToolTypeResponseDto get(@PathVariable int id) {
         return new ToolTypeResponseDto(service.getToolType(id));
+    }
+
+    @GetMapping("/{id}/availability")
+    public boolean isAvailable(@PathVariable int id, @RequestParam LocalDate startDate, @RequestParam LocalDate endDate,
+            @RequestParam(defaultValue = "1") int quantity) {
+        return rentalService.isToolTypeAvailable(id, quantity, Date.valueOf(startDate), Date.valueOf(endDate));
     }
 
     // Multipart form with the PNG image in a "file" field.

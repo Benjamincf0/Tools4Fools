@@ -11,12 +11,12 @@ export const TOOL_CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
 
 // Must match the backend's ToolCategory enum. Listed in display order.
 export const TOOL_CATEGORIES = {
-  HAND_TOOLS: 'Hand tools',
-  POWER_TOOLS: 'Power tools',
-  LAWN_AND_GARDEN: 'Lawn and garden',
+  HAND_TOOLS: 'Hand Tools',
+  POWER_TOOLS: 'Power Tools',
+  LAWN_AND_GARDEN: 'Lawn and Garden',
   PLUMBING: 'Plumbing',
   ELECTRICAL: 'Electrical',
-  LADDERS_AND_SCAFFOLDING: 'Ladders and scaffolding',
+  LADDERS_AND_SCAFFOLDING: 'Ladders and Scaffolding',
   OTHER: 'Other',
 }
 
@@ -57,6 +57,12 @@ export function getToolTypes() {
 
 export function getToolType(toolTypeId) {
   return apiGet(`/tool-types/${toolTypeId}`)
+}
+
+// true if this many tools of the type can be rented for the whole period. Dates are yyyy-MM-dd.
+export function isToolTypeAvailable(toolTypeId, startDate, endDate, quantity = 1) {
+  const query = new URLSearchParams({ startDate, endDate, quantity })
+  return apiGet(`/tool-types/${toolTypeId}/availability?${query}`)
 }
 
 // The uploaded image, or the default one when the tool type has none (imageName is null).

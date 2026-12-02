@@ -6,7 +6,7 @@ export async function getToolTypes() {
   return readJson(await apiFetch('/tool-types'))
 }
 
-// toolType: { name, dailyRate, requiresCertification, category }
+// toolType: { name, dailyRate, requiresCertification, category, description }
 export async function createToolType(toolType) {
   return readJson(await apiSend('/tool-types', 'POST', toolType))
 }

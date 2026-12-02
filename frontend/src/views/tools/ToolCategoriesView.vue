@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink } from 'vue-router'
+import RentalDatePicker from '../../components/tools/RentalDatePicker.vue'
 import { TOOL_CATEGORIES, categoryImageUrl, categorySlug } from '../../services/tools'
 </script>
 
@@ -10,6 +11,7 @@ import { TOOL_CATEGORIES, categoryImageUrl, categorySlug } from '../../services/
         <h1>Tools</h1>
         <p>Choose a category to see the tools you can rent.</p>
       </div>
+      <RentalDatePicker />
     </header>
 
     <ul class="tile-grid">

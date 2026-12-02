@@ -23,7 +23,7 @@ public class SecurityConfiguration {
         .requestMatchers(HttpMethod.POST, "/accounts").permitAll()
         .requestMatchers(HttpMethod.GET, "/workshops", "/workshops/*").permitAll()
         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
-        .requestMatchers(HttpMethod.GET, "/tool-types", "/tool-types/*", "/tool-types/*/image").permitAll()
+        .requestMatchers(HttpMethod.GET, "/tool-types", "/tool-types/*", "/tool-types/*/image", "/tool-types/*/availability").permitAll()
         .anyRequest().authenticated()) // Requires login for all other requests.
       .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint((request, response, exception) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED))) // Returns 401 for protected requests without login.
       .logout(logout -> logout.logoutUrl("/auth/logout").logoutSuccessHandler((request, response, authentication) -> response.setStatus(HttpServletResponse.SC_NO_CONTENT)));

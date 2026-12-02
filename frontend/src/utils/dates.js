@@ -18,6 +18,15 @@ export function formatDate(value) {
   })
 }
 
+// Formats two yyyy-MM-dd dates as a short month/day/year range, e.g. "12/1/2026 - 12/4/2026".
+export function formatDateRange(start, end) {
+  const short = (value) => {
+    const [year, month, day] = value.split('-').map(Number)
+    return `${month}/${day}/${year}`
+  }
+  return `${short(start)} - ${short(end)}`
+}
+
 // The day before a yyyy-MM-dd date, e.g. the last day a discount applies, since its end date is excluded.
 export function dayBefore(value) {
   const [year, month, day] = value.split('-').map(Number)
