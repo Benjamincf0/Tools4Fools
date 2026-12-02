@@ -11,6 +11,7 @@ const ROLE_LINKS = [
   { role: 'Employee', label: 'Tool inspection', to: { name: 'employee-tools' } },
   { role: 'Manager', label: 'Inventory', to: { name: 'manager-inventory' } },
   { role: 'Manager', label: 'Discounts', to: { name: 'manager-discounts' } },
+  { role: 'Manager', label: 'Manage workshops', to: { name: 'manager-workshops' } },
   { role: 'Customer', label: 'Rewards', to: { name: 'customer-rewards' } },
 ]
 

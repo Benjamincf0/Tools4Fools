@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   createTool,
   createToolType,
@@ -22,7 +22,14 @@ const loading = ref(true) // true until the first load finishes
 const busy = ref(false) // true while a create/update/delete is in progress, to disable buttons
 const error = ref('')
 const success = ref('')
+const messageArea = ref(null) // wraps the messages, to scroll them into view
 const statusFilter = ref('') // '' hides removed tools, 'ALL' shows every tool
+
+// Each form stays hidden until Add or Edit is clicked.
+const typeFormOpen = ref(false)
+const toolFormOpen = ref(false)
+const typeFormEl = ref(null)
+const toolFormEl = ref(null)
 
 // The id being edited, or null when the form adds a new item.
 const editingTypeId = ref(null)
@@ -44,7 +51,7 @@ const formStatuses = computed(() =>
 )
 
 function emptyTypeForm() {
-  return { name: '', dailyRate: 0, requiresCertification: false }
+  return { name: '', dailyRate: '', requiresCertification: false }
 }
 
 function emptyToolForm() {
@@ -85,7 +92,26 @@ async function run(action, message) {
     return false
   } finally {
     busy.value = false
+    showMessage()
   }
+}
+
+// The messages are above the forms, so on a small screen they can be scrolled out of view.
+async function showMessage() {
+  await nextTick()
+  messageArea.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
+// Opens a form and scrolls to it, since Edit can be clicked far down a table.
+async function openForm(open, formEl) {
+  open.value = true
+  await nextTick()
+  formEl.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+
+function addType() {
+  resetTypeForm()
+  openForm(typeFormOpen, typeFormEl)
 }
 
 // Fills the form with a row's values and switches it to edit mode.
@@ -96,9 +122,12 @@ function editType(type) {
     dailyRate: type.dailyRate,
     requiresCertification: type.requiresCertification,
   }
+  openForm(typeFormOpen, typeFormEl)
 }
 
+// Closes the form and clears it.
 function resetTypeForm() {
+  typeFormOpen.value = false
   editingTypeId.value = null
   typeForm.value = emptyTypeForm()
 }
@@ -120,6 +149,11 @@ async function removeType(type) {
   if (ok && editingTypeId.value === type.id) resetTypeForm()
 }
 
+function addTool() {
+  resetToolForm()
+  openForm(toolFormOpen, toolFormEl)
+}
+
 function editTool(tool) {
   editingToolId.value = tool.id
   toolForm.value = {
@@ -128,9 +162,11 @@ function editTool(tool) {
     status: tool.status,
     condition: tool.condition,
   }
+  openForm(toolFormOpen, toolFormEl)
 }
 
 function resetToolForm() {
+  toolFormOpen.value = false
   editingToolId.value = null
   toolForm.value = emptyToolForm()
 }
@@ -167,8 +203,10 @@ onMounted(loadInventory)
       </div>
     </header>
 
-    <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
-    <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    <div ref="messageArea">
+      <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
+      <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    </div>
 
     <p v-if="loading" class="muted" role="status">Loading inventory…</p>
 
@@ -177,7 +215,10 @@ onMounted(loadInventory)
         <h2 id="types-heading">Tool types</h2>
 
         <!-- Same form for adding and editing; editingTypeId decides which. -->
-        <form @submit.prevent="saveType">
+        <button v-if="!typeFormOpen" type="button" class="button add-button" @click="addType">
+          Add tool type
+        </button>
+        <form v-else ref="typeFormEl" @submit.prevent="saveType">
           <h3>{{ editingTypeId ? 'Edit tool type' : 'Add tool type' }}</h3>
           <label>
             Name
@@ -185,7 +226,7 @@ onMounted(loadInventory)
           </label>
           <label>
             Daily rate ($)
-            <input v-model.number="typeForm.dailyRate" type="number" min="0" step="0.01" required />
+            <input v-model.number="typeForm.dailyRate" type="number" min="0.01" step="0.01" required />
           </label>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
@@ -195,7 +236,7 @@ onMounted(loadInventory)
             <button type="submit" class="button" :disabled="busy">
               {{ editingTypeId ? 'Save' : 'Add' }}
             </button>
-            <button v-if="editingTypeId" type="button" class="button button-secondary" @click="resetTypeForm">
+            <button type="button" class="button button-secondary" @click="resetTypeForm">
               Cancel
             </button>
           </div>
@@ -218,23 +259,25 @@ onMounted(loadInventory)
                 <td>{{ type.name }}</td>
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
-                <td class="row-actions">
-                  <button
-                    type="button"
-                    class="button button-secondary button-small"
-                    :disabled="busy"
-                    @click="editType(type)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="button button-danger button-small"
-                    :disabled="busy"
-                    @click="removeType(type)"
-                  >
-                    Delete
-                  </button>
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="editType(type)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-danger button-small"
+                      :disabled="busy"
+                      @click="removeType(type)"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -246,7 +289,15 @@ onMounted(loadInventory)
         <h2 id="tools-heading">Tools</h2>
 
         <p v-if="toolTypes.length === 0" class="empty-state">Add a tool type before adding tools.</p>
-        <form v-else @submit.prevent="saveTool">
+        <button
+          v-else-if="!toolFormOpen"
+          type="button"
+          class="button add-button"
+          @click="addTool"
+        >
+          Add tool
+        </button>
+        <form v-else ref="toolFormEl" @submit.prevent="saveTool">
           <h3>{{ editingToolId ? 'Edit tool' : 'Add tool' }}</h3>
           <label>
             Tool type
@@ -278,7 +329,7 @@ onMounted(loadInventory)
             <button type="submit" class="button" :disabled="busy">
               {{ editingToolId ? 'Save' : 'Add' }}
             </button>
-            <button v-if="editingToolId" type="button" class="button button-secondary" @click="resetToolForm">
+            <button type="button" class="button button-secondary" @click="resetToolForm">
               Cancel
             </button>
           </div>
@@ -311,24 +362,26 @@ onMounted(loadInventory)
                 <td>{{ tool.toolTypeName }}</td>
                 <td><ToolStatusBadge :status="tool.status" /></td>
                 <td>{{ label(tool.condition) }}</td>
-                <td class="row-actions">
-                  <button
-                    type="button"
-                    class="button button-secondary button-small"
-                    :disabled="busy"
-                    @click="editTool(tool)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    v-if="tool.status !== 'REMOVED'"
-                    type="button"
-                    class="button button-danger button-small"
-                    :disabled="busy"
-                    @click="removeTool(tool)"
-                  >
-                    Remove
-                  </button>
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="editTool(tool)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      v-if="tool.status !== 'REMOVED'"
+                      type="button"
+                      class="button button-danger button-small"
+                      :disabled="busy"
+                      @click="removeTool(tool)"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -396,11 +449,16 @@ select {
   font: inherit;
 }
 
-.actions,
-.row-actions {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* On its own line, below the section heading. */
+.add-button {
+  display: block;
+  margin-bottom: 1.25rem;
 }
 
 .filter {
