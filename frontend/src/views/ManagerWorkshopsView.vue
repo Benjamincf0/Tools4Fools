@@ -135,83 +135,101 @@ onMounted(loadPage)
 </script>
 
 <template>
-  <main>
-    <h1>Workshops</h1>
+  <main class="page">
+    <header class="page-header">
+      <div>
+        <h1>Manage workshops</h1>
+        <p>Schedule, edit and cancel training workshops.</p>
+      </div>
+    </header>
 
-    <p v-if="error" class="message error" role="alert">{{ error }}</p>
-    <p v-if="success" class="message success" role="status">{{ success }}</p>
+    <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
+    <p v-if="success" class="message message-success" role="status">{{ success }}</p>
 
-    <p v-if="loading">Loading workshops…</p>
+    <p v-if="loading" class="muted" role="status">Loading workshops…</p>
 
     <template v-else>
-      <p v-if="employees.length === 0 || toolTypes.length === 0">
-        Scheduling a workshop needs at least one employee account and one tool type.
-      </p>
+      <section class="card" aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading">Schedule</h2>
 
-      <!-- Same form for scheduling and editing; editingId decides which. -->
-      <form v-else @submit.prevent="save">
-        <h2>{{ editingId ? 'Edit workshop' : 'Schedule a workshop' }}</h2>
-        <label>
-          Instructor
-          <!-- .number sends ids as numbers, as the backend expects. -->
-          <select v-model.number="form.teacherId" required>
-            <option value="" disabled>Select an employee</option>
-            <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.username }}</option>
-          </select>
-        </label>
-        <label>
-          Tool taught
-          <select v-model.number="form.toolTypeId" required>
-            <option value="" disabled>Select a tool type</option>
-            <option v-for="t in toolTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
-          </select>
-        </label>
-        <label>
-          Start date
-          <input v-model="form.startDate" type="date" required />
-        </label>
-        <label>
-          End date
-          <input v-model="form.endDate" type="date" :min="form.startDate" required />
-        </label>
-        <label>
-          Start time
-          <input v-model="form.startTime" type="time" required />
-        </label>
-        <label>
-          End time
-          <input v-model="form.endTime" type="time" required />
-        </label>
-        <label>
-          Capacity
-          <input v-model.number="form.capacity" type="number" min="1" required />
-        </label>
-        <label>
-          Price ($)
-          <input v-model.number="form.price" type="number" min="0" step="0.01" required />
-        </label>
-        <div class="actions">
-          <button type="submit" :disabled="busy">{{ editingId ? 'Save' : 'Schedule' }}</button>
-          <button v-if="editingId" type="button" @click="resetForm">Cancel editing</button>
-        </div>
-      </form>
+        <p v-if="employees.length === 0 || toolTypes.length === 0" class="empty-state">
+          Scheduling a workshop needs at least one employee account and one tool type.
+        </p>
 
-      <section aria-labelledby="upcoming-heading">
+        <!-- Same form for scheduling and editing; editingId decides which. -->
+        <form v-else @submit.prevent="save">
+          <h3>{{ editingId ? 'Edit workshop' : 'Schedule a workshop' }}</h3>
+          <label>
+            Instructor
+            <!-- .number sends ids as numbers, as the backend expects. -->
+            <select v-model.number="form.teacherId" required>
+              <option value="" disabled>Select an employee</option>
+              <option v-for="e in employees" :key="e.id" :value="e.id">{{ e.username }}</option>
+            </select>
+          </label>
+          <label>
+            Tool taught
+            <select v-model.number="form.toolTypeId" required>
+              <option value="" disabled>Select a tool type</option>
+              <option v-for="t in toolTypes" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </label>
+          <label>
+            Start date
+            <input v-model="form.startDate" type="date" required />
+          </label>
+          <label>
+            End date
+            <input v-model="form.endDate" type="date" :min="form.startDate" required />
+          </label>
+          <label>
+            Start time
+            <input v-model="form.startTime" type="time" required />
+          </label>
+          <label>
+            End time
+            <input v-model="form.endTime" type="time" required />
+          </label>
+          <label>
+            Capacity
+            <input v-model.number="form.capacity" type="number" min="1" required />
+          </label>
+          <label>
+            Price ($)
+            <input v-model.number="form.price" type="number" min="0" step="0.01" required />
+          </label>
+          <div class="actions">
+            <button type="submit" class="button" :disabled="busy">
+              {{ editingId ? 'Save' : 'Schedule' }}
+            </button>
+            <button
+              v-if="editingId"
+              type="button"
+              class="button button-secondary"
+              @click="resetForm"
+            >
+              Cancel editing
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="upcoming-heading">
         <h2 id="upcoming-heading">Upcoming workshops</h2>
 
-        <p v-if="workshops.length === 0">No upcoming workshops.</p>
-        <div v-else class="table-wrap">
-          <table>
+        <p v-if="workshops.length === 0" class="empty-state">No upcoming workshops.</p>
+        <div v-else class="table-wrapper">
+          <table class="data-table">
             <thead>
               <tr>
-                <th>Dates</th>
-                <th>Time</th>
-                <th>Instructor</th>
-                <th>Tool</th>
-                <th>Price</th>
-                <th>Seats left</th>
+                <th scope="col">Dates</th>
+                <th scope="col">Time</th>
+                <th scope="col">Instructor</th>
+                <th scope="col">Tool</th>
+                <th scope="col">Price</th>
+                <th scope="col">Seats left</th>
                 <!-- Header text only read by screen readers. -->
-                <th><span class="visually-hidden">Actions</span></th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -227,9 +245,28 @@ onMounted(loadPage)
                 <td>{{ w.availableSeats }} / {{ w.capacity }}</td>
                 <td>
                   <div class="actions">
-                    <button type="button" :disabled="busy" @click="edit(w)">Edit</button>
-                    <button type="button" :disabled="busy" @click="cancel(w)">Cancel</button>
-                    <button type="button" class="danger" :disabled="busy" @click="remove(w)">
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="edit(w)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="cancel(w)"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-danger button-small"
+                      :disabled="busy"
+                      @click="remove(w)"
+                    >
                       Delete
                     </button>
                   </div>
@@ -244,31 +281,27 @@ onMounted(loadPage)
 </template>
 
 <style scoped>
-main {
-  max-width: 60rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
+section h2 {
+  margin-bottom: 1rem;
+  font-size: 1.2rem;
 }
 
-section {
-  margin-top: 2rem;
-}
-
+/* Schedule/edit form: fields side by side, wrapping on narrow screens. */
 form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem 1rem;
-  margin-top: 1rem;
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+  background: var(--color-background);
 }
 
-form h2 {
+form h3 {
   width: 100%;
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 label {
@@ -281,73 +314,16 @@ label {
 input,
 select {
   padding: 0.5rem;
-  border: 1px solid #9ca3af;
+  border: 1px solid var(--color-input-border);
   border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
   font: inherit;
-}
-
-button {
-  padding: 0.5rem 0.9rem;
-  border: 0;
-  border-radius: 6px;
-  background: #174a6e;
-  color: white;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-button.danger {
-  background: #b42318;
 }
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-/* Lets wide tables scroll sideways on narrow screens. */
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-}
-
-.message {
-  padding: 0.75rem;
-  border-radius: 6px;
-}
-
-.error {
-  background: #fde8e8;
-  color: #8a1c1c;
-}
-
-.success {
-  background: #e3f4e8;
-  color: #1d5b33;
-}
-
-/* Hidden on screen but still read by screen readers. */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
 }
 </style>
