@@ -11,7 +11,7 @@ import {
   isToolTypeAvailable,
   toolTypeImageUrl,
 } from '../../services/tools'
-import { getQuote } from '../../services/rentals'
+import { getQuote, hasRequiredCertificate } from '../../services/rentals'
 import { useAuthStore } from '../../stores/auth'
 import { useCartStore } from '../../stores/cart'
 import { useRentalDatesStore } from '../../stores/rentalDates'
@@ -30,6 +30,9 @@ const quantity = ref(1)
 // true or false once checked for the current dates and quantity, null before that.
 const available = ref(null)
 const availabilityErrors = ref([])
+// Whether the user has the certificate this tool type needs (true if it needs none), null until it is known.
+const certified = ref(null)
+const certificateErrors = ref([])
 // The price for the current dates and quantity, null until it is known.
 const quote = ref(null)
 const quoteErrors = ref([])
@@ -39,7 +42,12 @@ const cartErrors = ref([])
 
 // The same problem, e.g. a start date that is now in the past, can come back from several requests.
 const rentalErrors = computed(() => [
-  ...new Set([...availabilityErrors.value, ...quoteErrors.value, ...cartErrors.value]),
+  ...new Set([
+    ...certificateErrors.value,
+    ...availabilityErrors.value,
+    ...quoteErrors.value,
+    ...cartErrors.value,
+  ]),
 ])
 
 // Tools of this type already in the cart for overlapping dates; they can't be rented twice.
@@ -57,6 +65,9 @@ const cartBlockedMessage = computed(() => {
       : 'Please log in and select dates to add to cart'
   }
   if (!cart.canUse) return 'Only customers or employees may add tools to cart'
+  if (certified.value === false) {
+    return 'You must complete a certification workshop for this tool before you can rent it'
+  }
   if (!dates.hasDates) return 'Please select dates to add to cart'
   if (available.value === false) {
     return quantityInCart.value
@@ -67,7 +78,11 @@ const cartBlockedMessage = computed(() => {
 })
 
 const canAddToCart = computed(
-  () => !cartBlockedMessage.value && available.value === true && !adding.value,
+  () =>
+    !cartBlockedMessage.value &&
+    certified.value === true &&
+    available.value === true &&
+    !adding.value,
 )
 
 // Tools > Category > #id. Until the tool type loads, only the Tools link is known.
@@ -98,6 +113,28 @@ async function loadToolType() {
     loading.value = false
   }
 }
+
+// Runs when the tool type loads and when the user logs in or out.
+let latestCertificateCheck = 0
+watch([toolType, () => cart.canUse, () => auth.account?.id], async () => {
+  const check = ++latestCertificateCheck
+  certified.value = null
+  certificateErrors.value = []
+  if (!toolType.value || !cart.canUse) return
+  if (!toolType.value.requiresCertification) {
+    certified.value = true
+    return
+  }
+
+  try {
+    const result = await hasRequiredCertificate(toolType.value.id)
+    if (check === latestCertificateCheck) certified.value = result
+  } catch (error) {
+    if (check === latestCertificateCheck) {
+      certificateErrors.value = error.messages ?? [error.message]
+    }
+  }
+})
 
 const rentalInputs = [toolType, () => dates.startDate, () => dates.endDate, quantity]
 

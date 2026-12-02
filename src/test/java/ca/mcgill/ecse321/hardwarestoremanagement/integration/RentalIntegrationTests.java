@@ -734,6 +734,29 @@ public class RentalIntegrationTests extends AuthenticatedIntegrationTest {
     assertEquals(0, paymentRepository.count());
   }
 
+  private <T> ResponseEntity<T> getCertification(HttpHeaders headers, Class<T> responseType) {
+    return client.exchange("/rentals/certification?toolTypeId=" + drill.getType().getId(), HttpMethod.GET,
+        new HttpEntity<>(headers), responseType);
+  }
+
+  @Test
+  public void testCertification() {
+    requireCertificationForDrills();
+
+    ResponseEntity<Boolean> uncertified = getCertification(authHeaders, Boolean.class);
+    ResponseEntity<Boolean> certified = getCertification(logInAsCertifiedCustomer(), Boolean.class);
+
+    assertEquals(HttpStatus.OK, uncertified.getStatusCode());
+    assertEquals(false, uncertified.getBody());
+    assertEquals(HttpStatus.OK, certified.getStatusCode());
+    assertEquals(true, certified.getBody());
+  }
+
+  @Test
+  public void testCertificationWithoutLogin() {
+    assertEquals(HttpStatus.UNAUTHORIZED, getCertification(new HttpHeaders(), String.class).getStatusCode());
+  }
+
   @Test
   public void testCreateRentalWithoutRequiredCertificate() {
     requireCertificationForDrills();
