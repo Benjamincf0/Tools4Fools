@@ -5,6 +5,10 @@ export async function getWorkshops() {
   return readJson(await apiFetch('/workshops'))
 }
 
+export async function getWorkshop(id) {
+  return readJson(await apiFetch(`/workshops/${id}`))
+}
+
 // workshop: { startDate, endDate, startTime, endTime, capacity, price, teacherId, toolTypeId }
 export async function createWorkshop(workshop) {
   return readJson(await apiSend('/workshops', 'POST', workshop))

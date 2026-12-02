@@ -107,6 +107,18 @@ const router = createRouter({
       component: () => import('../views/ManagerWorkshopsView.vue'),
       meta: managerOnly,
     },
+    {
+      path: '/manager/workshops/new',
+      name: 'manager-workshop-new',
+      component: () => import('../views/ManagerWorkshopFormView.vue'),
+      meta: managerOnly,
+    },
+    {
+      path: '/manager/workshops/:id/edit',
+      name: 'manager-workshop-edit',
+      component: () => import('../views/ManagerWorkshopFormView.vue'),
+      meta: managerOnly,
+    },
   ],
 })
 
