@@ -105,7 +105,7 @@ const router = createRouter({
       path: '/manager/workshops',
       name: 'manager-workshops',
       component: () => import('../views/ManagerWorkshopsView.vue'),
-      meta: { role: 'Manager' },
+      meta: managerOnly,
     },
   ],
 })
