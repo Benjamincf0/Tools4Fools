@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { getToolTypes } from '../api/inventory'
 import {
   cancelWorkshop,
@@ -17,6 +17,7 @@ const loading = ref(true) // true until the first load finishes
 const busy = ref(false) // true while a create/update/cancel/delete is in progress, to disable buttons
 const error = ref('')
 const success = ref('')
+const messageArea = ref(null) // wraps the messages, to scroll them into view
 
 // The id being edited, or null when the form adds a new workshop.
 const editingId = ref(null)
@@ -83,7 +84,14 @@ async function run(action, message) {
     return false
   } finally {
     busy.value = false
+    showMessage()
   }
+}
+
+// The messages are above the forms, so on a small screen they can be scrolled out of view.
+async function showMessage() {
+  await nextTick()
+  messageArea.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 // Fills the form with a workshop's values and switches it to edit mode.
@@ -143,8 +151,10 @@ onMounted(loadPage)
       </div>
     </header>
 
-    <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
-    <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    <div ref="messageArea">
+      <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
+      <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    </div>
 
     <p v-if="loading" class="muted" role="status">Loading workshops…</p>
 

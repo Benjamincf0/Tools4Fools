@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import {
   createTool,
   createToolType,
@@ -22,6 +22,7 @@ const loading = ref(true) // true until the first load finishes
 const busy = ref(false) // true while a create/update/delete is in progress, to disable buttons
 const error = ref('')
 const success = ref('')
+const messageArea = ref(null) // wraps the messages, to scroll them into view
 const statusFilter = ref('') // '' hides removed tools, 'ALL' shows every tool
 
 // The id being edited, or null when the form adds a new item.
@@ -85,7 +86,14 @@ async function run(action, message) {
     return false
   } finally {
     busy.value = false
+    showMessage()
   }
+}
+
+// The messages are above the forms, so on a small screen they can be scrolled out of view.
+async function showMessage() {
+  await nextTick()
+  messageArea.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 // Fills the form with a row's values and switches it to edit mode.
@@ -167,8 +175,10 @@ onMounted(loadInventory)
       </div>
     </header>
 
-    <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
-    <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    <div ref="messageArea">
+      <p v-if="error" class="message message-error" role="alert">{{ error }}</p>
+      <p v-if="success" class="message message-success" role="status">{{ success }}</p>
+    </div>
 
     <p v-if="loading" class="muted" role="status">Loading inventory…</p>
 
