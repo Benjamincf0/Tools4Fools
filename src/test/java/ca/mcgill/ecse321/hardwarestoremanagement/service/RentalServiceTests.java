@@ -1,6 +1,7 @@
 package ca.mcgill.ecse321.hardwarestoremanagement.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -1047,5 +1048,81 @@ public class RentalServiceTests {
     assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
     assertEquals(List.of("Payment token is required"), e.getErrors());
     verifyNoInteractions(paymentGateway);
+  }
+
+  // Availability
+
+  @Test
+  public void testFindAvailableToolsStopsAtQuantity() {
+    Tool secondDrill = new Tool("003DRILL", ToolStatus.IN_CIRCULATION, ToolCondition.GOOD, drillType);
+    secondDrill.setId(3);
+    when(toolRepository.findAll()).thenReturn(List.of(saw, drill, secondDrill));
+    when(toolService.isAvailable(DRILL_ID, START, END)).thenReturn(true);
+
+    assertEquals(List.of(drill), service.findAvailableTools(drillType, 1, START, END));
+    verify(toolService, never()).isAvailable(SAW_ID, START, END);
+    verify(toolService, never()).isAvailable(3, START, END);
+  }
+
+  @Test
+  public void testFindAvailableToolsNotEnough() {
+    when(toolRepository.findAll()).thenReturn(List.of(drill, saw));
+    when(toolService.isAvailable(DRILL_ID, START, END)).thenReturn(true);
+
+    HardwareStoreException e = assertThrows(HardwareStoreException.class,
+        () -> service.findAvailableTools(drillType, 2, START, END));
+
+    assertEquals(HttpStatus.CONFLICT, e.getStatus());
+    assertEquals(List.of("Only 1 Drill tools are available for these dates"), e.getErrors());
+  }
+
+  @Test
+  public void testIsToolTypeAvailable() {
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+
+    assertTrue(service.isToolTypeAvailable(DRILL_TYPE_ID, 2, START, END));
+  }
+
+  @Test
+  public void testIsToolTypeAvailableNotEnoughTools() {
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    stubTwoAvailableDrills();
+
+    assertFalse(service.isToolTypeAvailable(DRILL_TYPE_ID, 3, START, END));
+  }
+
+  @Test
+  public void testIsToolTypeAvailableInvalidRequest() {
+    HardwareStoreException e = assertThrows(HardwareStoreException.class, () -> service.isToolTypeAvailable(
+        DRILL_TYPE_ID, 0, Date.valueOf("2026-11-05"), Date.valueOf("2026-11-04")));
+
+    assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
+    assertEquals(List.of("Quantity must be at least 1", "End date cannot be before the start date",
+        "Start date cannot be in the past"), e.getErrors());
+    verifyNoInteractions(toolRepository, toolService);
+  }
+
+  @Test
+  public void testIsToolTypeAvailableToolTypeNotFound() {
+    HardwareStoreException e =
+        assertThrows(HardwareStoreException.class, () -> service.isToolTypeAvailable(99, 1, START, END));
+
+    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
+    assertEquals(List.of("Tool type 99 not found"), e.getErrors());
+  }
+
+  /** Only "not enough tools" means unavailable; other errors must not be hidden. */
+  @Test
+  public void testIsToolTypeAvailableOtherErrorIsThrown() {
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+    when(toolRepository.findAll()).thenReturn(List.of(drill));
+    when(toolService.isAvailable(DRILL_ID, START, END))
+        .thenThrow(new HardwareStoreException(HttpStatus.NOT_FOUND, "Tool 1 not found"));
+
+    HardwareStoreException e =
+        assertThrows(HardwareStoreException.class, () -> service.isToolTypeAvailable(DRILL_TYPE_ID, 1, START, END));
+
+    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
   }
 }

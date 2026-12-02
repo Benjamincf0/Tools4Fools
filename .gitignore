@@ -35,3 +35,9 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Uploaded images (app.uploads.dir) ###
+/uploads/
+
+### Local helper scripts ###
+seed-test-accounts.ps1

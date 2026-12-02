@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import {
   createTool,
   createToolType,
@@ -9,12 +10,18 @@ import {
   getToolTypes,
   updateTool,
   updateToolType,
+  uploadToolTypeImage,
 } from '../api/inventory'
 import ToolStatusBadge from '../components/tools/ToolStatusBadge.vue'
+import { DEFAULT_IMAGE_NAME, TOOL_CATEGORIES } from '../services/tools'
 
 // Must match the backend's ToolStatus and ToolCondition enums.
 const STATUSES = ['IN_CIRCULATION', 'AWAITING_INSPECTION', 'UNDER_REPAIR', 'REMOVED']
 const CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'DAMAGED']
+// Must match the backend's ImageStorageService checks: PNG only, at most 5 MB.
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+// Must match the backend's ToolTypeService.MAX_DESCRIPTION_LENGTH.
+const MAX_DESCRIPTION_LENGTH = 2000
 
 const toolTypes = ref([])
 const tools = ref([])
@@ -37,6 +44,14 @@ const typeForm = ref(emptyTypeForm())
 const editingToolId = ref(null)
 const toolForm = ref(emptyToolForm())
 
+// The tool type's current image, and a newly picked file that is uploaded when the form is saved.
+const savedImageName = ref(null)
+const pickedImage = ref(null)
+const imageInput = ref(null) // the hidden <input type="file"> the Change button opens
+const imageName = computed(
+  () => pickedImage.value?.name ?? savedImageName.value ?? DEFAULT_IMAGE_NAME,
+)
+
 // Tools shown in the table, recomputed whenever the list or the filter changes.
 const filteredTools = computed(() => {
   if (statusFilter.value === 'ALL') return tools.value
@@ -51,7 +66,13 @@ const formStatuses = computed(() =>
 )
 
 function emptyTypeForm() {
-  return { name: '', dailyRate: '', requiresCertification: false }
+  return {
+    name: '',
+    dailyRate: '',
+    requiresCertification: false,
+    category: 'OTHER',
+    description: '',
+  }
 }
 
 function emptyToolForm() {
@@ -121,7 +142,11 @@ function editType(type) {
     name: type.name,
     dailyRate: type.dailyRate,
     requiresCertification: type.requiresCertification,
+    category: type.category,
+    description: type.description ?? '', // null when there is none
   }
+  savedImageName.value = type.imageName
+  pickedImage.value = null
   openForm(typeFormOpen, typeFormEl)
 }
 
@@ -130,13 +155,38 @@ function resetTypeForm() {
   typeFormOpen.value = false
   editingTypeId.value = null
   typeForm.value = emptyTypeForm()
+  savedImageName.value = null
+  pickedImage.value = null
 }
 
-// Creates or updates depending on whether a row is being edited.
+// Keeps the file the manager picked; it is uploaded when the form is saved.
+function pickImage(event) {
+  const file = event.target.files[0]
+  // Clearing the input lets the same file be picked again after an error.
+  event.target.value = ''
+  if (!file) return
+  if (file.size > MAX_IMAGE_BYTES) {
+    success.value = ''
+    error.value = 'Image must be 5 MB or smaller.'
+    return
+  }
+  error.value = ''
+  pickedImage.value = file
+}
+
+// Creates or updates depending on whether a row is being edited, then uploads a newly picked image.
 async function saveType() {
   const id = editingTypeId.value
   const ok = await run(
-    () => (id ? updateToolType(id, typeForm.value) : createToolType(typeForm.value)),
+    async () => {
+      const saved = id
+        ? await updateToolType(id, typeForm.value)
+        : await createToolType(typeForm.value)
+      // The tool type now exists, so if the upload fails, saving again updates it instead of
+      // trying to add it a second time.
+      editingTypeId.value = saved.id
+      if (pickedImage.value) await uploadToolTypeImage(saved.id, pickedImage.value)
+    },
     id ? 'Tool type updated.' : 'Tool type added.',
   )
   if (ok) resetTypeForm()
@@ -218,15 +268,64 @@ onMounted(loadInventory)
         <button v-if="!typeFormOpen" type="button" class="button add-button" @click="addType">
           Add tool type
         </button>
-        <form v-else ref="typeFormEl" @submit.prevent="saveType">
+        <form v-else ref="typeFormEl" class="type-form" @submit.prevent="saveType">
           <h3>{{ editingTypeId ? 'Edit tool type' : 'Add tool type' }}</h3>
-          <label>
-            Name
-            <input v-model.trim="typeForm.name" required />
-          </label>
-          <label>
-            Daily rate ($)
-            <input v-model.number="typeForm.dailyRate" type="number" min="0.01" step="0.01" required />
+          <div class="type-fields">
+            <label>
+              Name
+              <input v-model.trim="typeForm.name" required />
+            </label>
+            <label>
+              Daily rate ($)
+              <input
+                v-model.number="typeForm.dailyRate"
+                type="number"
+                min="0.01"
+                step="0.01"
+                required
+              />
+            </label>
+            <label>
+              Category
+              <select v-model="typeForm.category">
+                <option v-for="(text, value) in TOOL_CATEGORIES" :key="value" :value="value">
+                  {{ text }}
+                </option>
+              </select>
+            </label>
+            <!-- The name is read-only: Change opens the file picker, and the file is uploaded on save. -->
+            <div class="image-field">
+              <label for="type-image-name">Image</label>
+              <div class="image-picker">
+                <input id="type-image-name" :value="imageName" readonly />
+                <button
+                  type="button"
+                  class="button button-secondary button-small"
+                  :disabled="busy"
+                  @click="imageInput.click()"
+                >
+                  Change<span class="visually-hidden"> image</span>
+                </button>
+              </div>
+              <input
+                ref="imageInput"
+                type="file"
+                accept="image/png"
+                class="visually-hidden"
+                tabindex="-1"
+                aria-hidden="true"
+                @change="pickImage"
+              />
+            </div>
+          </div>
+          <!-- Plain text; newlines are kept and shown on the tool type's page. -->
+          <label class="description-field">
+            Description
+            <textarea
+              v-model="typeForm.description"
+              rows="5"
+              :maxlength="MAX_DESCRIPTION_LENGTH"
+            ></textarea>
           </label>
           <label class="checkbox">
             <input v-model="typeForm.requiresCertification" type="checkbox" />
@@ -248,6 +347,8 @@ onMounted(loadInventory)
             <thead>
               <tr>
                 <th scope="col">Name</th>
+                <th scope="col">Category</th>
+                <th scope="col">Image</th>
                 <th scope="col">Daily rate</th>
                 <th scope="col">Certification</th>
                 <!-- Header text only read by screen readers. -->
@@ -257,10 +358,21 @@ onMounted(loadInventory)
             <tbody>
               <tr v-for="type in toolTypes" :key="type.id">
                 <td>{{ type.name }}</td>
+                <td>{{ TOOL_CATEGORIES[type.category] ?? type.category }}</td>
+                <td :class="{ muted: !type.imageName }">{{ type.imageName ?? DEFAULT_IMAGE_NAME }}</td>
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
                 <td>
                   <div class="actions">
+                    <RouterLink
+                      class="button button-secondary button-small"
+                      :to="{
+                        name: 'tool-type',
+                        params: { category: type.category.toLowerCase(), id: type.id },
+                      }"
+                    >
+                      View<span class="visually-hidden"> {{ type.name }}</span>
+                    </RouterLink>
                     <button
                       type="button"
                       class="button button-secondary button-small"
@@ -440,13 +552,68 @@ label.checkbox input {
 }
 
 input:not([type='checkbox']),
-select {
+select,
+textarea {
   padding: 0.5rem;
   border: 1px solid var(--color-input-border);
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+}
+
+/* Wider than the other forms (components.css), so all four fields fit on one line. */
+.card:not(.login-form) > form.type-form {
+  max-width: none;
+}
+
+.type-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 2.4fr);
+  gap: 0.75rem 1rem;
+  width: 100%;
+}
+
+.type-fields input:not([type='file']),
+.type-fields select {
+  width: 100%;
+  min-width: 0;
+}
+
+.description-field {
+  width: 100%;
+}
+
+.description-field textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+@media (max-width: 760px) {
+  .type-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.image-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.image-field > label {
+  display: block;
+}
+
+.image-picker {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Read-only: shows which file will be used, but can't be typed in. */
+.image-picker input[readonly] {
+  background: var(--color-background);
+  color: var(--color-text-muted);
 }
 
 .actions {
