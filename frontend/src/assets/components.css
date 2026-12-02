@@ -294,10 +294,9 @@
 }
 
 /* Forms */
-.card:not(.login-form) > form:not(.card),
+.card > form:not(.card),
 form.card {
   position: relative;
-  border-left: 4px solid var(--color-primary);
   border-radius: 2px;
   background-color: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
   box-shadow:
@@ -305,13 +304,14 @@ form.card {
     6px 7px 0 color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
-.card:not(.login-form) > form:not(.card) {
+.card > form:not(.card) {
   width: 100%;
   max-width: 38rem;
   margin-top: 0.75rem;
+  padding: 0.5rem 1.5rem 1.5rem;
 }
 
-.card:not(.login-form) > form:not(.card)::before,
+.card > form:not(.card)::before,
 form.card::before {
   position: absolute;
   top: -0.5rem;
@@ -326,7 +326,7 @@ form.card::before {
   pointer-events: none;
 }
 
-.card:not(.login-form) > form:not(.card)::after,
+.card > form:not(.card)::after,
 form.card::after {
   position: absolute;
   top: auto;
