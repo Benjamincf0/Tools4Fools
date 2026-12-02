@@ -22,6 +22,16 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 | Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
 | Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - | - |
 
+## Running the demo
+
+With Java 27, Node.js and local PostgreSQL installed and PostgreSQL running, start a fresh local demo from the repository root:
+
+```sh
+node demo/start.mjs
+```
+
+The command prints the localhost address and demo accounts. See [demo setup](demo/README.md) for prerequisites and [the presentation walkthrough](demo/PRESENTATION.md) for the manager, customer and employee flows.
+
 ## Running the backend
 
 The backend requires Java 27 and PostgreSQL. Create a local database named

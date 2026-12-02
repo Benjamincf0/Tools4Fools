@@ -7,7 +7,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // Backend calls use /api/..., which is removed before forwarding to Spring Boot.
 const backendProxy = {
   '/api': {
-    target: 'http://localhost:8080',
+    target: process.env.DEMO_BACKEND_URL || 'http://localhost:8080',
     changeOrigin: true,
     rewrite: (path) => path.replace(/^\/api/, ''),
   },

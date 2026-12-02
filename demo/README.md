@@ -1,0 +1,29 @@
+# Start the demo
+
+From the repository root, run:
+
+```sh
+node demo/start.mjs
+```
+
+Wait for `Demo ready`, then open the address printed in the terminal. Keep that terminal open; press Ctrl+C to stop the demo servers. Stop an existing demo from this checkout before starting another one. The launcher chooses available localhost ports, so use its printed address rather than assuming port 5173.
+
+Each run creates a **new, separate local PostgreSQL database**, starts the backend and frontend, and seeds demo accounts, three tools, a future workshop and a rental awaiting pickup. It does not clear or change the normal `hardware_store_manager` database. A new run starts with fresh data, so run it on the day of the presentation. Demo passwords are public and must only be used locally.
+
+## One-time laptop setup
+
+Install Java 27, Node.js (see `frontend/package.json`), and PostgreSQL with `createdb` on the PATH. Start PostgreSQL before running the demo. The PostgreSQL account must be allowed to create databases. The first run also installs frontend packages using `npm ci` and may need network access for Gradle and npm dependencies.
+
+By default the launcher connects to PostgreSQL at `localhost:5432` as `postgres` with password `123456`, matching the project's default local configuration. If that account cannot create databases and `PGUSER` is not set, it also tries the current operating-system username. If your settings differ, set `PGHOST`, `PGPORT`, `PGUSER`, and `PGPASSWORD` before running it. For example, in PowerShell:
+
+```powershell
+$env:PGUSER = 'postgres'
+$env:PGPASSWORD = 'your-local-postgres-password'
+node demo/start.mjs
+```
+
+The launcher prints its database name, which begins with `ecse321_demo_`. Demo databases remain after shutdown so your rehearsal data is not silently deleted. If you want to clean them up later, stop the demo and delete only the specific database name printed by the launcher, for example with `dropdb -h localhost -U postgres <printed-database-name>`. Do not run the project's database tests against a demo database: they clear its tables.
+
+Log in as `demo_manager`, `demo_customer` or `demo_employee`; the shared local demo password is `DemoPass321!`. The prepared rental begins on the day the launcher runs in Montreal. The prepared workshop is four days later. Payments are simulated.
+
+`seed.mjs` is used automatically by the launcher against the newly started local backend. If run separately, it expects a fresh demo database with a bootstrapped `demo_manager`; it refuses to seed an existing inventory or employee list and does not erase records.
