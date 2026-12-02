@@ -111,6 +111,12 @@ const router = createRouter({
       meta: employeeOnly,
     },
     {
+      path: '/manager/employees/new',
+      name: 'manager-create-employee',
+      component: () => import('../views/EmployeeAccountsView.vue'),
+      meta: managerOnly,
+    },
+    {
       path: '/manager/inventory',
       name: 'manager-inventory',
       component: () => import('../views/ManagerInventoryView.vue'),
