@@ -218,23 +218,25 @@ onMounted(loadInventory)
                 <td>{{ type.name }}</td>
                 <td>${{ type.dailyRate.toFixed(2) }}</td>
                 <td>{{ type.requiresCertification ? 'Required' : 'Not required' }}</td>
-                <td class="row-actions">
-                  <button
-                    type="button"
-                    class="button button-secondary button-small"
-                    :disabled="busy"
-                    @click="editType(type)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="button button-danger button-small"
-                    :disabled="busy"
-                    @click="removeType(type)"
-                  >
-                    Delete
-                  </button>
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="editType(type)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-danger button-small"
+                      :disabled="busy"
+                      @click="removeType(type)"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -311,24 +313,26 @@ onMounted(loadInventory)
                 <td>{{ tool.toolTypeName }}</td>
                 <td><ToolStatusBadge :status="tool.status" /></td>
                 <td>{{ label(tool.condition) }}</td>
-                <td class="row-actions">
-                  <button
-                    type="button"
-                    class="button button-secondary button-small"
-                    :disabled="busy"
-                    @click="editTool(tool)"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    v-if="tool.status !== 'REMOVED'"
-                    type="button"
-                    class="button button-danger button-small"
-                    :disabled="busy"
-                    @click="removeTool(tool)"
-                  >
-                    Remove
-                  </button>
+                <td>
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="button button-secondary button-small"
+                      :disabled="busy"
+                      @click="editTool(tool)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      v-if="tool.status !== 'REMOVED'"
+                      type="button"
+                      class="button button-danger button-small"
+                      :disabled="busy"
+                      @click="removeTool(tool)"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -396,8 +400,7 @@ select {
   font: inherit;
 }
 
-.actions,
-.row-actions {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

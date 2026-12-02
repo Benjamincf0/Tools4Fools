@@ -225,12 +225,14 @@ onMounted(loadPage)
                 <td>{{ toolTypeName(w.toolTypeId) }}</td>
                 <td>${{ w.price.toFixed(2) }}</td>
                 <td>{{ w.availableSeats }} / {{ w.capacity }}</td>
-                <td class="row-actions">
-                  <button type="button" :disabled="busy" @click="edit(w)">Edit</button>
-                  <button type="button" :disabled="busy" @click="cancel(w)">Cancel</button>
-                  <button type="button" class="danger" :disabled="busy" @click="remove(w)">
-                    Delete
-                  </button>
+                <td>
+                  <div class="actions">
+                    <button type="button" :disabled="busy" @click="edit(w)">Edit</button>
+                    <button type="button" :disabled="busy" @click="cancel(w)">Cancel</button>
+                    <button type="button" class="danger" :disabled="busy" @click="remove(w)">
+                      Delete
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -303,8 +305,7 @@ button.danger {
   background: #b42318;
 }
 
-.actions,
-.row-actions {
+.actions {
   display: flex;
   gap: 0.5rem;
 }
