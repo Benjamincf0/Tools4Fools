@@ -33,6 +33,16 @@ public class GlobalExceptionHandler {
     return ResponseEntity.badRequest().body(new ErrorResponseDto(List.of("Invalid request fields")));
   }
 
+  @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+  public ResponseEntity<ErrorResponseDto> handleMissingPart(org.springframework.web.multipart.support.MissingServletRequestPartException e) {
+    return ResponseEntity.badRequest().body(new ErrorResponseDto(List.of("Missing file: " + e.getRequestPartName())));
+  }
+
+  @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+  public ResponseEntity<ErrorResponseDto> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+    return ResponseEntity.status(413).body(new ErrorResponseDto(List.of("File must be 5 MB or smaller")));
+  }
+
   @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
   public ResponseEntity<ErrorResponseDto> handleConflict(org.springframework.dao.DataIntegrityViolationException e) {
     return ResponseEntity.status(409).body(new ErrorResponseDto(List.of("Request conflicts with existing data")));

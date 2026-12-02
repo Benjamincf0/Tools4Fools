@@ -53,13 +53,17 @@ class Tool {
   String serialNumber;
   ToolStatus status;
   ToolCondition condition;
+
 }
 
 class ToolType {
   int id;
   String name;
+  String imageLocation;
   double dailyRate;
   boolean requiresCertification;
+  ToolCategory category;
+  String description;
 }
 
 class ToolNote {
@@ -192,6 +196,8 @@ association {
 }
 
 enum DiscountRuleType {TOOL_QUANTITY, WORKSHOP_QUANTITY, PURCHASE_AMOUNT, TOOLS_RENTED_IN_LAST_MONTH, WORKSHOPS_ATTENDED_IN_LAST_YEAR};
+
+enum ToolCategory {HAND_TOOLS, POWER_TOOLS, LAWN_AND_GARDEN, PLUMBING, ELECTRICAL, LADDERS_AND_SCAFFOLDING, OTHER};
 
 // FR4: a paid workshop seat; duplicate seats are prevented by the persistence constraint.
 class WorkshopRegistration {
