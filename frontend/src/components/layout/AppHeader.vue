@@ -29,6 +29,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', closeOnEscape))
 const ROLE_LINKS = [
   { role: 'Employee', label: 'Rentals', to: { name: 'employee-rentals' } },
   { role: 'Employee', label: 'Tool inspection', to: { name: 'employee-tools' } },
+  { role: 'Manager', label: 'Employees', to: { name: 'manager-create-employee' } },
   { role: 'Manager', label: 'Inventory', to: { name: 'manager-inventory' } },
   { role: 'Manager', label: 'Discounts', to: { name: 'manager-discounts' } },
   { role: 'Manager', label: 'Manage workshops', to: { name: 'manager-workshops' } },
@@ -77,6 +78,9 @@ async function logOut() {
       <div class="account">
         <template v-if="auth.account">
           <span class="muted">Signed in as {{ auth.account.username }}</span>
+          <RouterLink class="button button-secondary button-small" :to="{ name: 'account' }">
+            Profile
+          </RouterLink>
           <button
             type="button"
             class="button button-secondary button-small"
@@ -86,7 +90,12 @@ async function logOut() {
             {{ auth.loading ? 'Logging out…' : 'Log out' }}
           </button>
         </template>
-        <RouterLink v-else class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+        <template v-else>
+          <RouterLink class="button button-small" :to="{ name: 'login' }">Log in</RouterLink>
+          <RouterLink class="button button-small account-signup" :to="{ name: 'signup' }">
+            Sign up
+          </RouterLink>
+        </template>
       </div>
     </div>
   </header>
@@ -284,6 +293,11 @@ nav ul {
 }
 
 .account .button:hover:not(:disabled) {
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.account .account-signup {
   background: var(--color-surface);
   color: var(--color-primary);
 }

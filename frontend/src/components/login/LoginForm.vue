@@ -31,7 +31,7 @@ async function submitLogin() {
     </template>
 
     <template v-else>
-      <p>Sign in to your hardware store account.</p>
+      <p>Sign in to your hardware store account. <RouterLink to="/signup">Create an account</RouterLink></p>
 
       <form @submit.prevent="submitLogin">
         <label for="login-username">Username</label>
