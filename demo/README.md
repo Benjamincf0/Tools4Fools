@@ -16,7 +16,7 @@ Each run creates a **new, separate local PostgreSQL database**, starts the backe
 
 Install Java 27, Node.js (see `frontend/package.json`), and PostgreSQL with `createdb` on the PATH. Start PostgreSQL before running the demo. The PostgreSQL account must be allowed to create databases. The first run also installs frontend packages using `npm ci` and may need network access for Gradle and npm dependencies.
 
-By default the launcher connects to PostgreSQL at `localhost:5432` as `postgres` with password `123456`, matching the project's default local configuration. If that account cannot create databases and `PGUSER` is not set, it also tries the current operating-system username. If your settings differ, set `PGHOST`, `PGPORT`, `PGUSER`, and `PGPASSWORD` before running it. For example, in PowerShell:
+By default the launcher connects to PostgreSQL at `localhost:5432` as `postgres` with password `123456`, matching the project's default local configuration. If that account cannot create databases and `PGUSER` is not set, it also tries the current operating-system username. If your settings differ, set `PGHOST`, `PGPORT`, `PGUSER`, and `PGPASSWORD` before running it; `PGHOST` must refer to localhost. For example, in PowerShell:
 
 ```powershell
 $env:PGUSER = 'postgres'

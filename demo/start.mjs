@@ -98,6 +98,9 @@ function stop() {
 }
 
 async function main() {
+  if (!['localhost', '127.0.0.1', '::1'].includes(pgHost) || !/^\d+$/.test(pgPort) || +pgPort < 1 || +pgPort > 65535) {
+    throw new Error('The demo requires a local PostgreSQL host and a valid port.')
+  }
   console.log('Creating a fresh local demo database…')
   const pgEnv = { ...process.env, PGHOST: pgHost, PGPORT: pgPort, PGUSER: pgUser, PGPASSWORD: pgPassword, PGCONNECT_TIMEOUT: '5' }
   try {
@@ -125,7 +128,7 @@ async function main() {
   const base = `http://127.0.0.1:${backendPort}`
   const backendEnv = {
     ...process.env,
-    SPRING_DATASOURCE_URL: `jdbc:postgresql://${pgHost}:${pgPort}/${dbName}`,
+    SPRING_DATASOURCE_URL: `jdbc:postgresql://${pgHost === '::1' ? '[::1]' : pgHost}:${pgPort}/${dbName}`,
     SPRING_DATASOURCE_USERNAME: pgUser,
     SPRING_DATASOURCE_PASSWORD: pgPassword,
     HARDWARESTORE_BOOTSTRAP_MANAGER_USERNAME: 'demo_manager',
