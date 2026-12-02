@@ -35,6 +35,26 @@ export function listToolsForInspection() {
   return apiGet(`/tools?${INSPECTION_STATUSES.map((status) => `status=${status}`).join('&')}`)
 }
 
+// Categories appear in URLs in lowercase, e.g. POWER_TOOLS is /tools/power_tools, matching the
+// image names in public/images/categories.
+export function categorySlug(category) {
+  return category.toLowerCase()
+}
+
+// The category for a URL segment, or null if there is no such category.
+export function categoryFromSlug(slug) {
+  const category = String(slug).toUpperCase()
+  return category in TOOL_CATEGORIES ? category : null
+}
+
+export function categoryImageUrl(category) {
+  return `/images/categories/${categorySlug(category)}.png`
+}
+
+export function getToolTypes() {
+  return apiGet('/tool-types')
+}
+
 export function getToolType(toolTypeId) {
   return apiGet(`/tool-types/${toolTypeId}`)
 }

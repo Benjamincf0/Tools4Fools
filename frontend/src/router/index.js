@@ -25,10 +25,26 @@ const router = createRouter({
       component: () => import('../views/WorkshopsView.vue'),
     },
     {
-      // category is the lowercase ToolCategory, e.g. /tools/power_tools/3. Only the id is used for now.
-      path: '/tools/:category/:id',
-      name: 'tool-type',
-      component: () => import('../views/ToolTypeView.vue'),
+      // Nested under /tools so the Tools link in the header stays highlighted on every tools page.
+      // category is the lowercase ToolCategory, e.g. /tools/power_tools/3.
+      path: '/tools',
+      children: [
+        {
+          path: '',
+          name: 'tools',
+          component: () => import('../views/tools/ToolCategoriesView.vue'),
+        },
+        {
+          path: ':category',
+          name: 'tool-category',
+          component: () => import('../views/tools/ToolCategoryView.vue'),
+        },
+        {
+          path: ':category/:id',
+          name: 'tool-type',
+          component: () => import('../views/tools/ToolTypeView.vue'),
+        },
+      ],
     },
     {
       path: '/about',

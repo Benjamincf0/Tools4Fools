@@ -25,6 +25,7 @@ async function logOut() {
 
     <nav aria-label="Main">
       <ul>
+        <li><RouterLink class="nav-link" :to="{ name: 'tools' }">Tools</RouterLink></li>
         <li><RouterLink class="nav-link" :to="{ name: 'workshops' }">Workshops</RouterLink></li>
         <template v-for="link in ROLE_LINKS" :key="link.label">
           <li v-if="auth.hasRole(link.role)">
