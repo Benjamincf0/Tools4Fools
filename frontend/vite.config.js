@@ -21,6 +21,7 @@ export default defineConfig({
   ],
   server: {
     proxy: backendProxy,
+    allowedHosts: process.env.VITE_DEMO_RUN_ID ? ['localhost.'] : [],
   },
   preview: {
     proxy: backendProxy,

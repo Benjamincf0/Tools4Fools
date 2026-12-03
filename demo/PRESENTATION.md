@@ -1,27 +1,25 @@
-# Four-minute demo
+# Four-minute demo: discounts and reviews
 
 ## Before presenting
 
-- Run the setup in `demo/README.md` on the presentation laptop on the day of the demo.
-- Check that both servers are running. Use `demo_manager`, `demo_customer` and `demo_employee`; the shared local demo password is `DemoPass321!`.
-- Confirm an upcoming workshop has available seats and that the employee can see the prepared rental under Awaiting pickup. Do not process it before presenting unless you reset the demo database.
-- Use separate browser profiles or log out between roles. Payments are simulated.
+- Run `node demo/start.mjs` on the presentation laptop on the day of the demo. Wait for all three tabs to open and finish loading.
+- The **manager / Discounts** tab is for Yaroslav; the **customer / Reviews** tab is for Hamza. The **employee / Rentals** tab is also ready with a rental awaiting pickup. All three use separate local browser sessions and the same seeded database. Keep the addresses exactly as printed.
+- Confirm the manager tab shows an active 10% bulk discount, and the customer tab shows the cordless drill and an enabled review form. Do not submit the customer's review before presenting unless you restart the demo for fresh data.
+- The preloaded customer has picked up a drill, so the app permits that account to leave a review. Prices and payments in the demo are simulated.
 
-## Yaroslav — manager (0:00–2:00)
+## Yaroslav — discounts (0:00–2:00)
 
-- **0:00–0:20:** Introduce the hardware store system and log in as `demo_manager`.
-- **0:20–1:00:** Open Inventory. Show the preloaded cordless drill type and physical tools. Explain that the type describes the product and rate while each tool has its own serial number. If time permits, add another type.
-- **1:00–1:35:** Open Manage workshops. Show the prepared workshop and its instructor, date, price and capacity. If there is time, schedule another workshop with a non-overlapping instructor time at least two days away.
-- **1:35–1:55:** Open Employees and show where a manager creates an employee account.
-- **1:55–2:00:** Hand over: “Now we’ll see the customer and employee flows.”
+- **0:00–0:20:** Introduce Tools4Fools and point out that you are signed in as a manager on the Discounts page.
+- **0:20–0:55:** Show the active 10% discount. Explain its bulk-rental rule, threshold of two tools, eligible cordless drill, and dates.
+- **0:55–1:40:** Select New discount and demonstrate the available rule, amount, applicable tool and date fields. Create a second discount only if the rehearsal confirms you have time; otherwise show the fields and return to the list.
+- **1:40–2:00:** Point out the active, scheduled and ended tabs, then hand over to Hamza.
 
-## Hamza — customer and employee (2:00–4:00)
+## Hamza — reviews (2:00–4:00)
 
-- **2:00–2:15:** Log out and log in as `demo_customer`. Mention signup is available from the header.
-- **2:15–2:40:** Open Tools → Power Tools → Cordless drill. Choose today and tomorrow, add one to the cart and open it. One drill is already reserved for the prepared employee rental; two remain for the customer demo.
-- **2:40–3:00:** Open Workshops, select the prepared future workshop and register. Use a customer who has not already registered.
-- **3:00–3:15:** Log out and log in as `demo_employee`.
-- **3:15–3:40:** Open Rentals → Awaiting pickup, find the prepared rental, open Record checkout, and record pickup.
-- **3:40–4:00:** Open the checked-out rental, process its return, and show the tool awaiting inspection if time permits.
+- **2:00–2:20:** Switch to the already signed-in customer tab. Introduce the cordless drill and scroll to Reviews.
+- **2:20–2:40:** Explain that this customer previously rented and picked up the tool, making them eligible to review it.
+- **2:40–3:15:** Choose a star rating, enter a short comment such as “Easy to use and worked well,” and select Leave review. Show the new review and updated average.
+- **3:15–3:40:** Change the rating or comment and select Update review. Point out the option to delete it.
+- **3:40–4:00:** Summarize: the manager controls discounts; eligible customers can review tools they have rented.
 
-The prepared rental belongs to the same demo customer and is separate from the cart. The customer checkout button creates another rental if you choose to demonstrate it; use that instead of the workshop if the team prefers to emphasize the complete rental path.
+To rehearse again from a clean state, stop the demo with Ctrl+C and rerun `node demo/start.mjs`. Each run creates a fresh local demo database and new browser storage; earlier demo databases remain until deliberately removed.

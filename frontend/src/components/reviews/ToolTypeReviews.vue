@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import ErrorMessage from '../common/ErrorMessage.vue'
 import StarRating from './StarRating.vue'
@@ -93,6 +93,13 @@ async function remove() {
 }
 
 onMounted(loadReviews)
+let demoScrolled = false
+watch([summary, mine], ([loadedSummary, loadedMine]) => {
+  if (!demoScrolled && import.meta.env.VITE_DEMO_RUN_ID && route.hash === '#reviews-heading' && loadedSummary && loadedMine) {
+    demoScrolled = true
+    nextTick(() => document.getElementById('reviews-heading')?.scrollIntoView({ block: 'start' }))
+  }
+})
 // The login is restored after the page loads, so this also runs once the account is known.
 watch(() => auth.account?.username, loadMine, { immediate: true })
 </script>

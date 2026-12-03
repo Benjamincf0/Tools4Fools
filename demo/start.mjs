@@ -97,6 +97,14 @@ function stop() {
   }
 }
 
+function openTab(url) {
+  const command = process.platform === 'win32' ? 'rundll32.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+  const args = process.platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url]
+  const child = spawn(command, args, { stdio: 'ignore', detached: true })
+  child.on('error', () => console.error(`Could not open ${url}; open it manually.`))
+  child.unref()
+}
+
 async function main() {
   if (!['localhost', '127.0.0.1', '::1'].includes(pgHost) || !/^\d+$/.test(pgPort) || +pgPort < 1 || +pgPort > 65535) {
     throw new Error('The demo requires a local PostgreSQL host and a valid port.')
@@ -136,6 +144,7 @@ async function main() {
     HARDWARESTORE_BOOTSTRAP_MANAGER_EMAIL: 'manager@example.com',
     SERVER_ADDRESS: '127.0.0.1',
     SERVER_PORT: String(backendPort),
+    SERVER_SERVLET_SESSION_COOKIE_NAME: `DEMO_${dbName}`,
   }
   console.log('Starting backend…')
   const backend = launch(process.platform === 'win32' ? 'gradlew.bat' : './gradlew',
@@ -151,7 +160,18 @@ async function main() {
   vite.once('exit', (code) => { if (!stopping) { console.error(`Frontend stopped (${code}).`); stop(); process.exitCode = 1 } })
   backend.once('exit', (code) => { if (!stopping) { console.error(`Backend stopped (${code}).`); stop(); process.exitCode = 1 } })
   await waitForFrontend(`http://127.0.0.1:${frontendPort}/`, vite)
-  console.log(`\nDemo ready: http://127.0.0.1:${frontendPort}/`)
+  // Cookies are host-scoped, not port-scoped. Separate loopback hostnames keep the two accounts independent.
+  const managerUrl = `http://127.0.0.1:${frontendPort}/__demo/manager`
+  const employeeUrl = `http://localhost.:${frontendPort}/__demo/employee`
+  const customerUrl = `http://localhost:${frontendPort}/__demo/customer`
+  console.log(`\nYaroslav — manager / discounts: ${managerUrl}`)
+  console.log(`Employee / rentals: ${employeeUrl}`)
+  console.log(`Hamza — customer / reviews: ${customerUrl}`)
+  if (process.env.DEMO_SKIP_BROWSER !== '1') {
+    openTab(managerUrl)
+    openTab(employeeUrl)
+    openTab(customerUrl)
+  }
   console.log('Logins: demo_manager, demo_customer, demo_employee — password DemoPass321!')
   console.log('Keep this terminal open. Press Ctrl+C to stop the servers.')
 }

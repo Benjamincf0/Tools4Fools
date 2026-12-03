@@ -47,18 +47,25 @@ async function main() {
   const instructor = (await manager.request('/accounts/employees')).find((item) => item.username === employee.username)
   if (!instructor) throw new Error('The created employee was not found as an instructor.')
   const type = await manager.request('/tool-types', 'POST', { name: 'Cordless drill', dailyRate: 20, requiresCertification: false, category: 'POWER_TOOLS', description: 'A cordless drill for home projects.' })
-  for (const serialNumber of ['DEMO-DRILL-001', 'DEMO-DRILL-002', 'DEMO-DRILL-003']) {
+  for (const serialNumber of ['DEMO-DRILL-001', 'DEMO-DRILL-002', 'DEMO-DRILL-003', 'DEMO-DRILL-004']) {
     await manager.request('/tools', 'POST', { typeId: type.id, serialNumber, status: 'IN_CIRCULATION', condition: 'GOOD' })
   }
   const workshopDate = day(4)
   const workshop = await manager.request('/workshops', 'POST', { startDate: workshopDate, endDate: workshopDate, startTime: '10:00', endTime: '11:00', capacity: 10, price: 25, teacherId: instructor.id, toolTypeId: type.id })
+  await manager.request('/discounts', 'POST', { percentageDiscount: 10, fixedDiscount: 0, ruleType: 'TOOL_QUANTITY', threshold: 2, startDate: day(0), endDate: day(30), combinable: false, appliesToWorkshop: false, eligibleToolTypeIds: [type.id] })
 
   const customer = new Session()
   await customer.request('/accounts', 'POST', { username: 'demo_customer', email: 'customer@example.com', password })
   await customer.request('/auth/login', 'POST', { username: 'demo_customer', password })
   const rental = await customer.request('/rentals', 'POST', { toolTypeId: type.id, quantity: 1, startDate: day(0), endDate: day(1), paymentToken: 'sim-approved' })
+  const employeeSession = new Session()
+  await employeeSession.request('/auth/login', 'POST', { username: 'demo_employee', password })
+  await employeeSession.request(`/rentals/${rental.rentalId}/checkout`, 'POST', { datePickedUp: day(0), tools: rental.toolIds.map((toolId) => ({ toolId, condition: 'GOOD', notes: '', needsRepair: false })) })
+  const pendingRental = await customer.request('/rentals', 'POST', { toolTypeId: type.id, quantity: 1, startDate: day(0), endDate: day(1), paymentToken: 'sim-approved' })
+  const canReview = await customer.request(`/tool-types/${type.id}/reviews/mine`)
+  if (!canReview.canReview) throw new Error(`The demo customer cannot review the seeded tool: ${canReview.reason}`)
 
-  console.log(`Demo ready: workshop #${workshop.id} on ${workshopDate}; rental #${rental.rentalId} awaits pickup.`)
+  console.log(`Demo ready: workshop #${workshop.id} on ${workshopDate}; rental #${rental.rentalId} is picked up and the customer can review the tool; rental #${pendingRental.rentalId} is ready for employee pickup.`)
   console.log('Accounts: demo_manager, demo_customer, demo_employee')
   console.log(`Password: ${password}`)
 }
