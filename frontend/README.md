@@ -42,6 +42,10 @@ role back to the home page (or to log in first).
 | Manager | `/manager/inventory` (tool types and tools), `/manager/discounts` (loyalty discounts) |
 | Customer | `/customer/rewards` (progress toward loyalty discounts) |
 
+Each tool page (`/tools/:category/:id`) ends with its reviews, which everyone can read. Customers who have picked up
+a rental of that tool can leave, edit or delete one 1–5 star review with an optional comment
+(`components/reviews/ToolTypeReviews.vue`).
+
 ### Backend calls
 
 Start the backend first (`./gradlew bootRun` from the repository root). Call backend endpoints through

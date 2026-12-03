@@ -29,6 +29,17 @@ public interface ToolReservationRepository extends CrudRepository<ToolReservatio
     @Query("SELECT DISTINCT tr.key.reserves FROM ToolReservation tr WHERE tr.key.reservedFor.id = :toolId")
     List<Service> findServicesByToolId(@Param("toolId") int toolId);
 
+    /** Whether the customer picked up a paid, unrefunded rental that included a tool of this type. */
+    @Query("""
+        SELECT COUNT(tr) > 0 FROM ToolReservation tr
+        JOIN Rental r ON r.id = tr.key.reserves.id
+        JOIN Payment p ON p.service.id = r.id
+        WHERE p.customer.id = :customerId
+          AND p.refunded = false
+          AND r.datePickedUp IS NOT NULL
+          AND tr.key.reservedFor.type.id = :toolTypeId""")
+    boolean hasCustomerRentedToolType(@Param("customerId") int customerId, @Param("toolTypeId") int toolTypeId);
+
     boolean existsByKey_ReservedFor(Tool tool);
 
     boolean existsByKey_Reserves(Service service);
