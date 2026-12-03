@@ -55,7 +55,7 @@
               <h3>This store literally changed my life</h3>
             </header>
             <p class="review-body">This is totally a real review.</p>
-            <p class="review-meta">Dana R. on Nov 18, 2026</p>
+            <p class="review-meta">Marwan K. on Nov 18, 2026</p>
           </article>
 
           <article class="review">
