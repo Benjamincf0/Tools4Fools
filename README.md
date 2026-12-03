@@ -17,7 +17,7 @@ Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki
 | Name | Role | Total Time Spent | D1 | D2 | D3 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - | - |
-| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 31h | 6h | 12h | 9h | 4h |
 | Jradi, Justin | Fullstack Dev | 24h | 10h | 14h | - | - |
 | Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - |
 | Patel, Ayush | Backend, Persistence | 30h | 7h | 8h | 10h | 5h |
