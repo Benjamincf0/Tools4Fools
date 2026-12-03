@@ -68,6 +68,8 @@ describe('tool type reviews', () => {
     expect(root.textContent).toContain('4.5 out of 5 · 2 reviews')
     expect(root.textContent).toContain('Great drill')
     expect(root.querySelector('[aria-label="4.5 out of 5 stars"]')).not.toBeNull()
+    const tomsStars = root.querySelectorAll('[aria-label="4 out of 5 stars"]')[0].textContent
+    expect(tomsStars.replace(/\s/g, '')).toBe('★★★★☆')
     expect(root.textContent).toContain('to leave a review')
     expect(root.querySelector('form')).toBeNull()
     expect(mocks.getMyReview).not.toHaveBeenCalled()
