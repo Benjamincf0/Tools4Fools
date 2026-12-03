@@ -54,8 +54,8 @@
               <p class="stars small" aria-label="5 out of 5 stars"><span class="on">★</span><span class="on">★</span><span class="on">★</span><span class="on">★</span><span class="on">★</span></p>
               <h3>This store literally changed my life</h3>
             </header>
-            <p class="review-body">I</p>
-            <p class="review-meta">Dana R. on Nov 18, 2026</p>
+            <p class="review-body">This is totally a real review.</p>
+            <p class="review-meta">Marwan K. on Nov 18, 2026</p>
           </article>
 
           <article class="review">
