@@ -36,7 +36,7 @@ export function createRental({ toolTypeId, quantity, startDate, endDate }) {
   return apiPost('/rentals', { toolTypeId, quantity, startDate, endDate, paymentToken })
 }
 
-// body: {datePickedUp, tools: [{toolId, condition, notes}]}
+// body: {datePickedUp, tools: [{toolId, condition, notes, needsRepair: false}]}
 export function recordCheckout(rentalId, body) {
   return apiPost(`/rentals/${rentalId}/checkout`, body)
 }
