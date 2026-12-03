@@ -12,10 +12,14 @@ const router = useRouter()
 async function submitLogin() {
   const loggedIn = await auth.login(username.value, password.value)
   password.value = ''
+  if (!loggedIn) return
+
   // Only follow in-app paths, so a crafted ?redirect= can't send the user to another site.
   const redirect = route.query.redirect
-  if (loggedIn && typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
     router.push(redirect)
+  } else {
+    router.push({ name: 'home' })
   }
 }
 </script>
