@@ -27,6 +27,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepositor
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EligibleToolTypeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeReviewRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +47,9 @@ public class ToolTypeServiceTests {
 
   @Mock
   private EligibleToolTypeRepository eligibleToolTypeRepo;
+
+  @Mock
+  private ToolTypeReviewRepository reviewRepo;
 
   @Mock
   private ManagerService managerService;
@@ -335,6 +339,7 @@ public class ToolTypeServiceTests {
     service.deleteToolType(ID, MANAGER);
 
     // Assert
+    verify(reviewRepo).deleteByToolType(existing);
     verify(toolTypeRepo).delete(existing);
   }
 

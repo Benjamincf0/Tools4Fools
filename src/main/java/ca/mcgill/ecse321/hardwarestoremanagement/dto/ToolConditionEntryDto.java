@@ -13,11 +13,12 @@ public class ToolConditionEntryDto {
   public ToolConditionEntryDto() {
   }
 
-  public ToolConditionEntryDto(Integer toolId, ToolCondition condition, String notes, boolean needsRepair) {
+  // Boolean, not boolean: Jackson builds entries through this constructor, and checkouts leave needsRepair out.
+  public ToolConditionEntryDto(Integer toolId, ToolCondition condition, String notes, Boolean needsRepair) {
     this.toolId = toolId;
     this.condition = condition;
     this.notes = notes;
-    this.needsRepair = needsRepair;
+    this.needsRepair = Boolean.TRUE.equals(needsRepair);
   }
 
   public Integer getToolId() {
