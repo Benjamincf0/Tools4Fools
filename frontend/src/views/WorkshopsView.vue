@@ -119,10 +119,9 @@ onMounted(async () => {
         <p>Instructor ID: {{ selected.teacherId }} · Tool type: {{ toolType(selected.toolTypeId) }}</p>
         <p>${{ price(selected.price) }} · {{ selected.availableSeats }} seats available</p>
         <p>Registration closes 24 hours before the workshop starts.</p>
-        <p>Payment is simulated; no real money is charged. Any eligible discount is calculated by the server.</p>
         <p v-if="!auth.account"><RouterLink :to="{ name: 'login', query: { redirect: `/workshops?selected=${selected.id}` } }">Log in</RouterLink> before registering.</p>
         <button v-else class="button" type="button" :disabled="busy || selected.availableSeats === 0 || !!receipt" @click="register">
-          {{ busy ? 'Registering…' : 'Register with simulated payment' }}
+          {{ busy ? 'Registering…' : 'Register' }}
         </button>
       </section>
     </template>
