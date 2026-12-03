@@ -1050,6 +1050,59 @@ public class RentalServiceTests {
     verifyNoInteractions(paymentGateway);
   }
 
+  // Certification
+
+  @Test
+  public void testHasRequiredCertificate() {
+    saw.getType().setRequiresCertification(true);
+    Customer customer = new Customer();
+    customer.setId(23);
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(SAW_TYPE_ID)).thenReturn(saw.getType());
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, SAW_TYPE_ID)).thenReturn(true);
+
+    assertTrue(service.hasRequiredCertificate(ACCOUNT_ID, SAW_TYPE_ID));
+  }
+
+  @Test
+  public void testHasRequiredCertificateMissing() {
+    saw.getType().setRequiresCertification(true);
+    Customer customer = new Customer();
+    customer.setId(23);
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(customer));
+    when(toolTypeRepository.findToolTypeById(SAW_TYPE_ID)).thenReturn(saw.getType());
+    when(certificateRepository.existsByHolder_IdAndCertifiedFor_Id(23, SAW_TYPE_ID)).thenReturn(false);
+
+    assertFalse(service.hasRequiredCertificate(ACCOUNT_ID, SAW_TYPE_ID));
+  }
+
+  @Test
+  public void testHasRequiredCertificateNotRequired() {
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(new Customer()));
+    when(toolTypeRepository.findToolTypeById(DRILL_TYPE_ID)).thenReturn(drillType);
+
+    assertTrue(service.hasRequiredCertificate(ACCOUNT_ID, DRILL_TYPE_ID));
+    verifyNoInteractions(certificateRepository);
+  }
+
+  @Test
+  public void testHasRequiredCertificateEmployeeWithoutCustomerRole() {
+    saw.getType().setRequiresCertification(true);
+    when(accountRepository.findAccountById(ACCOUNT_ID)).thenReturn(accountWith(employee));
+    when(toolTypeRepository.findToolTypeById(SAW_TYPE_ID)).thenReturn(saw.getType());
+
+    assertFalse(service.hasRequiredCertificate(ACCOUNT_ID, SAW_TYPE_ID));
+    verify(customerRepository, never()).save(any());
+  }
+
+  @Test
+  public void testHasRequiredCertificateToolTypeNotFound() {
+    HardwareStoreException e =
+        assertThrows(HardwareStoreException.class, () -> service.hasRequiredCertificate(ACCOUNT_ID, 99));
+
+    assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
+  }
+
   // Availability
 
   @Test

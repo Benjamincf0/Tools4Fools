@@ -33,9 +33,6 @@ export const useCartStore = defineStore('cart', () => {
 
   // [{toolTypeId, quantity, startDate, endDate, price}], where price is the amount last quoted for the entry.
   const entries = ref([])
-  const totalQuantity = computed(() =>
-    entries.value.reduce((total, entry) => total + entry.quantity, 0),
-  )
 
   // Switches carts on login and logout. sync, so one account's entries are never saved under another's ID.
   watch(
@@ -86,8 +83,9 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   // How many tools of this type are already in the cart for dates that share a day with these.
-  function quantityDuring(toolTypeId, startDate, endDate) {
-    return entries.value
+  // Pass a list to count only some of the entries.
+  function quantityDuring(toolTypeId, startDate, endDate, among = entries.value) {
+    return among
       .filter(
         (entry) =>
           entry.toolTypeId === toolTypeId &&
@@ -97,5 +95,5 @@ export const useCartStore = defineStore('cart', () => {
       .reduce((total, entry) => total + entry.quantity, 0)
   }
 
-  return { canUse, entries, totalQuantity, find, setEntry, remove, quantityDuring }
+  return { canUse, entries, find, setEntry, remove, quantityDuring }
 })

@@ -117,8 +117,7 @@ public class RentalService {
     }
     ToolType toolType = findToolType(request.toolTypeId());
     Customer customer = findOrCreateCustomer(actorId);
-    if (toolType.getRequiresCertification()
-        && !certificateRepository.existsByHolder_IdAndCertifiedFor_Id(customer.getId(), toolType.getId())) {
+    if (!hasRequiredCertificate(customer, toolType)) {
       throw new HardwareStoreException(HttpStatus.FORBIDDEN,
           "A certificate for " + toolType.getName() + " is required to rent this tool");
     }
@@ -135,6 +134,24 @@ public class RentalService {
     List<Integer> toolIds = reserveTools(tools, rental);
     return new RentalDtos.Created(rental.getId(), payment.getId(), toolIds, request.startDate(),
         request.endDate(), basePrice(toolType, request.quantity(), days), pricing.amount());
+  }
+
+  /**
+   * Whether the account may rent this tool type: true if it needs no certificate or the customer has one.
+   *
+   * @throws HardwareStoreException 403 if the account is not a customer or employee, 404 if the tool type does not
+   *                                exist
+   */
+  @Transactional(readOnly = true)
+  public boolean hasRequiredCertificate(int actorId, Integer toolTypeId) {
+    ToolType toolType = findToolType(toolTypeId);
+    return hasRequiredCertificate(findExistingCustomer(actorId), toolType);
+  }
+
+  /** The customer is null for an employee who hasn't bought anything yet, so they have no certificates. */
+  private boolean hasRequiredCertificate(Customer customer, ToolType toolType) {
+    return !toolType.getRequiresCertification() || (customer != null
+        && certificateRepository.existsByHolder_IdAndCertifiedFor_Id(customer.getId(), toolType.getId()));
   }
 
   /**
