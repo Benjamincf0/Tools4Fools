@@ -1,26 +1,27 @@
 # ECSE 321 Project - Team 7
 
-Our project is a hardware-store management system for tool rentals and training workshops. Customers and employees can browse and rent tools, register for workshops, and receive applicable bundle discounts and loyalty incentives. Employees record tool returns and inspections, while the manager maintains inventory and schedules workshops. Deliverable 1 covers the requirements, use cases, domain model, PostgreSQL persistence, persistence tests, and build system.
+Our project is a hardware-store management system for tool rentals and training workshops. Customers and employees can browse and rent tools, register for workshops, and receive applicable bundle discounts and loyalty incentives. Employees record tool returns and inspections, while the manager maintains inventory and schedules workshops. The repository holds the Spring Boot backend, the Vue 3 frontend in [`frontend/`](frontend/README.md), and a one-command local demo in [`demo/`](demo/README.md).
 
-Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki) provides important information about our system, including 
-- Use-case diagrams
-- A UML class diagram
-- [Project Reports: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
+Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki) provides important information about our system, including:
+- [Use-case diagrams](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Use-Case-Diagrams)
+- [UML class diagram](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/UML-Class-Diagram)
+- [RESTful service endpoints](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/RESTful-service-endpoints)
 - [Software Quality Plan and Report](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Software-Quality-Plan-and-Report)
-
-The above list will be updated in the (likely) scenario our wiki gets updated with more information.
+- [Project Reports: meeting notes and key design decisions](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Project-Report)
+- [Accessibility: colour contrast (NFR4)](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Accessibility-NFR4)
+- One page per frontend feature (inventory, workshops, rentals, tool inspection, discounts, rewards, reviews), listed on the [wiki home page](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki)
 
 ## Overview
 
 **Team Organization**
-| Name | Role | Total Time Spent | D1 | D2 | D3 | D4 | Presentation |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| Name | Role | Total Time Spent | D1 | D2 | D3 | Presentation |
+| --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - | - |
-| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - | - |
-| Jradi, Justin | Fullstack Dev | 24h | 10h | 14h | - | - | - |
-| Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - | - |
-| Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - | - |
-| Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - | - |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | - | - |
+| Jradi, Justin | Fullstack Dev | 24h | 10h | 14h | - | - |
+| Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - |
+| Patel, Ayush | Backend, Persistence | 30h | 7h | 8h | 10h | 5h |
+| Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - |
 
 ## Running the demo
 
@@ -28,6 +29,12 @@ With Java 27, Node.js and local PostgreSQL installed and PostgreSQL running, sta
 
 ```sh
 node demo/start.mjs
+```
+
+The launcher connects to PostgreSQL as `postgres` with password `123456`. If your local password is different, pass it in:
+
+```sh
+PGPASSWORD='your-password' node demo/start.mjs
 ```
 
 The command prints the localhost address and demo accounts. See [demo setup](demo/README.md) for prerequisites and [the presentation walkthrough](demo/PRESENTATION.md) for the manager, customer and employee flows.
@@ -43,6 +50,30 @@ The backend requires Java 27 and PostgreSQL. Create a local database named
 ```
 
 The local API is available at `http://localhost:8080`.
+
+- Spaces after `spring.datasource.password=` count as part of the password. If startup fails with
+  `password authentication failed for user "postgres"`, check that the line ends right after the password.
+- The first manager account is created at startup when no manager exists yet:
+
+  ```sh
+  HARDWARESTORE_BOOTSTRAP_MANAGERUSERNAME=manager \
+  HARDWARESTORE_BOOTSTRAP_MANAGERPASSWORD=manager-pass \
+  HARDWARESTORE_BOOTSTRAP_MANAGEREMAIL=manager@store.com \
+  ./gradlew bootRun
+  ```
+
+## Running the frontend
+
+The frontend needs Node.js. With the backend running, start it from the repository root:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. The dev server forwards every `/api/...` request to the backend on port 8080. See the
+[frontend README](frontend/README.md) for its pages, how to call the backend and the colour rules.
 
 ## Deployment
 
@@ -78,6 +109,16 @@ A JaCoCo coverage report is generated after every test run at
 The GitHub Actions workflow runs the same tests against its own temporary
 PostgreSQL 17 database.
 
+### Frontend checks
+
+From `frontend/`:
+
+```sh
+npm run test:frontend   # Vitest component tests
+npm run lint            # oxlint and ESLint (fixes what it can)
+npm run check:contrast  # NFR4 colour pairs
+```
+
 ### Testing summary
 
 The repository test suite covers all project repositories. Each test verifies
@@ -90,6 +131,7 @@ execution so that test data does not affect other tests.
 The most recent testing results (including branch coverage) are available [here](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Software-Quality-Plan-and-Report).
 
 
-## Account and workshop APIs
+## API reference
 
-See the [existing wiki endpoint reference](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/RESTful-service-endpoints) for account routes, password/session rules, workshop registration, and demo-payment limitations.
+See the [RESTful service endpoints](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/RESTful-service-endpoints) wiki page for every endpoint: accounts and login,
+inventory, workshops, rentals, checkout and return, loyalty discounts and tool type reviews.
