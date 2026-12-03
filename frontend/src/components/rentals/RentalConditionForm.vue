@@ -90,9 +90,13 @@ function validate() {
 }
 
 function requestBody() {
-  const tools = entries.value.map(({ toolId, condition, notes, needsRepair }) =>
-    ({ toolId, condition, notes: notes.trim(), needsRepair: isReturn && needsRepair }),
-  )
+  // Only returns can flag a repair; checkouts always send false.
+  const tools = entries.value.map(({ toolId, condition, notes, needsRepair }) => ({
+    toolId,
+    condition,
+    notes: notes.trim(),
+    needsRepair: isReturn && needsRepair,
+  }))
   return isReturn ? { dateReturned: date.value, tools } : { datePickedUp: date.value, tools }
 }
 

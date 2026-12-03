@@ -167,6 +167,11 @@ const router = createRouter({
   ],
 })
 
+// These entry links exist only in the isolated demo build.
+if (import.meta.env.VITE_DEMO_RUN_ID) {
+  router.addRoute({ path: '/__demo/:role', name: 'demo-entry', component: () => import('../views/DemoEntryView.vue') })
+}
+
 // Pages with meta.requiresRole need a logged-in account with that role, or any role in a list. On a page reload the
 // store is empty, so the session is restored first; without one, the user is sent to log in
 // and brought back afterwards.
