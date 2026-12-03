@@ -595,3 +595,11 @@ a.tile:hover .tile-title {
     padding: 1rem;
   }
 }
+
+.home-p {
+  padding-top: 20px;
+}
+
+.home-button {
+  margin-bottom: 40px;
+}
