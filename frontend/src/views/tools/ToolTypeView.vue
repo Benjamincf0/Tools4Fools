@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BreadcrumbNav from '../../components/common/BreadcrumbNav.vue'
 import ErrorMessage from '../../components/common/ErrorMessage.vue'
 import RentalDatePicker from '../../components/tools/RentalDatePicker.vue'
+import ToolTypeReviews from '../../components/reviews/ToolTypeReviews.vue'
 import {
   TOOL_CATEGORIES,
   categorySlug,
@@ -306,6 +307,8 @@ onMounted(loadToolType)
         <p v-if="toolType.description" class="description-text">{{ toolType.description }}</p>
         <p v-else class="muted">No description yet.</p>
       </section>
+
+      <ToolTypeReviews :tool-type-id="toolType.id" />
     </template>
   </main>
 </template>

@@ -15,6 +15,7 @@ import ca.mcgill.ecse321.hardwarestoremanagement.repository.CertificateRepositor
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.EligibleToolTypeRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeRepository;
+import ca.mcgill.ecse321.hardwarestoremanagement.repository.ToolTypeReviewRepository;
 import ca.mcgill.ecse321.hardwarestoremanagement.repository.WorkshopRepository;
 
 @Service
@@ -29,6 +30,8 @@ public class ToolTypeService {
     private CertificateRepository certificateRepo;
     @Autowired
     private EligibleToolTypeRepository eligibleToolTypeRepo;
+    @Autowired
+    private ToolTypeReviewRepository reviewRepo;
     @Autowired
     private ManagerService managerService;
     @Autowired
@@ -168,6 +171,8 @@ public class ToolTypeService {
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type has certificates issued for it.");
         if (eligibleToolTypeRepo.existsByKey_ToolType(t))
             throw new HardwareStoreException(HttpStatus.CONFLICT, "Tool type is used by a discount.");
+        // Reviews belong to the tool type, so they never stop it from being deleted.
+        reviewRepo.deleteByToolType(t);
         toolTypeRepo.delete(t);
         if (t.getImageLocation() != null)
             imageStorageService.delete(t.getImageLocation());
