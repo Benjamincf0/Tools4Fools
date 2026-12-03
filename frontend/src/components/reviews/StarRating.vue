@@ -20,7 +20,7 @@ const label = computed(() => {
       :key="star"
       :class="star <= filled ? 'star-filled' : 'star-empty'"
       aria-hidden="true"
-      >★</span
+      >{{ star <= filled ? '★' : '☆' }}</span
     >
   </span>
 </template>
@@ -37,7 +37,8 @@ const label = computed(() => {
   color: var(--color-primary);
 }
 
+/* A hollow star, so filled and empty differ by shape and not only by colour. */
 .star-empty {
-  color: var(--color-text-muted);
+  color: var(--color-input-border);
 }
 </style>
