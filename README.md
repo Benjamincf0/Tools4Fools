@@ -15,12 +15,12 @@ The above list will be updated in the (likely) scenario our wiki gets updated wi
 **Team Organization**
 | Name | Role | Total Time Spent | D1 | D2 | D3 | Presentation |
 | --- | --- | --- | --- | --- | --- | --- |
-| Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - |
-| Curis-Friedman, Benjamin | Fullstack dev, QA | 18h | 6h | 12h | 9h | - |
+| Cloutier, Dominic | Fullstack dev, QA | 30h | 7h | 12h | 10h | 1h |
+| Curis-Friedman, Benjamin | Fullstack dev, QA | 28h | 6h | 12h | 9h | 1h |
 | Jradi, Justin | Fullstack Dev | 32h | 10h | 14h | 7h | 1h |
-| Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - |
-| Patel, Ayush | Backend, Persistence | 15h | 7h | 8h | - | - |
-| Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - |
+| Marinenko, Yaroslav | QA, Frontend | 25h | 5h | 10h | 9h | 1h |
+| Patel, Ayush | Backend, Persistence | 25h | 7h | 8h | 9h | 1h |
+| Rehman, Hamza | Use-case documentation and wiki | 26h | 6h | 10h | 9h | 1h |
 
 ## Running the demo
 
