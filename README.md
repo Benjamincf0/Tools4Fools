@@ -46,6 +46,11 @@ The local API is available at `http://localhost:8080`.
 
 ## Deployment
 
+The frontend is deployed at https://ecse321-project-07-frontend.onrender.com.
+It serves the Vue application and forwards `/api` requests to the backend.
+The Render service uses the `docker.io/domclout/ecse321-frontend:d3` image;
+frontend updates require a new image push and a manual Render deploy.
+
 The backend is deployed at https://ecse321-project-07-api.onrender.com.
 For example, `GET /workshops` lists upcoming workshops. The base URL has
 no public home page, so opening it without logging in returns 401.
