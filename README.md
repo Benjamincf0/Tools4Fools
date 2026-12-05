@@ -18,7 +18,7 @@ Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki
 | --- | --- | --- | --- | --- | --- | --- |
 | Cloutier, Dominic | Fullstack dev, QA | 19h | 7h | 12h | - | - |
 | Curis-Friedman, Benjamin | Fullstack dev, QA | 31h | 6h | 12h | 9h | 4h |
-| Jradi, Justin | Fullstack Dev | 24h | 10h | 14h | - | - |
+| Jradi, Justin | Fullstack Dev | 32h | 10h | 14h | 7h | 1h |
 | Marinenko, Yaroslav | QA, Frontend | 15h | 5h | 10h | - | - |
 | Patel, Ayush | Backend, Persistence | 30h | 7h | 8h | 10h | 5h |
 | Rehman, Hamza | Use-case documentation and wiki | 16h | 6h | 10h | - | - |
@@ -76,6 +76,11 @@ Open `http://localhost:5173`. The dev server forwards every `/api/...` request t
 [frontend README](frontend/README.md) for its pages, how to call the backend and the colour rules.
 
 ## Deployment
+
+The frontend is deployed at https://ecse321-project-07-frontend.onrender.com.
+It serves the Vue application and forwards `/api` requests to the backend.
+The Render service uses the `docker.io/domclout/ecse321-frontend:d3` image;
+frontend updates require a new image push and a manual Render deploy.
 
 The backend is deployed at https://ecse321-project-07-api.onrender.com.
 For example, `GET /workshops` lists upcoming workshops. The base URL has
