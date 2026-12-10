@@ -11,6 +11,12 @@ Our [project wiki](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki
 - [Accessibility: colour contrast (NFR4)](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki/Accessibility-NFR4)
 - One page per frontend feature (inventory, workshops, rentals, tool inspection, discounts, rewards, reviews), listed on the [wiki home page](https://github.com/McGill-ECSE321-F26/ecse321-project-07/wiki)
 
+## Screenshots
+
+| Home page | Tool catalogue | Manager inventory |
+| --- | --- | --- |
+| ![Customer home page](docs/screenshots/home.png) | ![Tool categories](docs/screenshots/tools.png) | ![Manager inventory page](docs/screenshots/inventory.png) |
+
 ## Overview
 
 **Team Organization**
